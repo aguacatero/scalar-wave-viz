@@ -20,6 +20,10 @@
   "use strict";
 
   var DEBOUNCE_MS = 150;
+  var POST_PREEMPT_429_MAX_RETRIES = 3;
+  var POST_PREEMPT_429_BACKOFF_MS = [250, 500, 1000];
+  var POST_PREEMPT_429_DEADLINE_MS = 2000;
+  var POST_PREEMPT_ARM_WINDOW_MS = 5000;
   var DEFAULT_1D_PARAMS = { voltage_v: 1000.0, gap_m: 0.01, area_m2: 0.01 };
 
   var FALLBACK_PRESETS = {
@@ -73,6 +77,40 @@
   var active2DPresetId = "p0_p1_canonical_40mm";
   var lastCanvasBounds = null;
   var suppressWaveCallback = false;
+
+  // --- V2-B Narrow Additive Single-Slot Coordination State (§7.2.1) ---
+  var externalSweepOwnerToken = 0;
+  var externalSweepPreemptCallback = null;
+  var preemptedSweepAtMs = null;
+  var v1RetryTimerId = null;
+
+  function clearV1RetryTimer() {
+    if (v1RetryTimerId !== null) {
+      clearTimeout(v1RetryTimerId);
+      v1RetryTimerId = null;
+    }
+  }
+
+  function preemptExternalSweep(clearArm) {
+    if (typeof externalSweepPreemptCallback === "function") {
+      var cb = externalSweepPreemptCallback;
+      externalSweepPreemptCallback = null;
+      externalSweepOwnerToken += 1;
+      var hadInFlightSweepFetch = false;
+      try {
+        hadInFlightSweepFetch = cb() === true;
+      } catch (_preemptErr) {
+        hadInFlightSweepFetch = false;
+      }
+      if (clearArm) {
+        preemptedSweepAtMs = null;
+      } else if (hadInFlightSweepFetch) {
+        preemptedSweepAtMs = Date.now();
+      }
+    } else if (clearArm) {
+      preemptedSweepAtMs = null;
+    }
+  }
 
   function getPublicStateSnapshot() {
     return {
@@ -594,6 +632,12 @@
 
   // --- Section 4.2 Synchronous Pre-Debounce Invalidation ---
   function invalidatePending(nextMode, nextView, nextEndpoint, nextState) {
+    // V2-B §7.2.1: Synchronously preempt any active V2 clearance sweep before advancing V1 state.
+    // Arm post-preemption 429 recovery ONLY when transitioning to an active V1 solve/study intent.
+    var shouldClearArm = (nextMode === "schematic_3d" || nextView === "scalar_wave_contrast" || !nextEndpoint);
+    preemptExternalSweep(shouldClearArm);
+    clearV1RetryTimer();
+
     clientStateGeneration += 1;
     activeModelMode = nextMode;
     activeViewContext = nextView;
@@ -635,6 +679,8 @@
   }
 
   function enterOfflineModeAndRender(endpointToRun) {
+    preemptExternalSweep(true);
+    clearV1RetryTimer();
     if (transportMode !== "offline") {
       transportMode = "offline";
       transportEpoch += 1;
@@ -669,40 +715,9 @@
     }
   }
 
-  function dispatchCurrentRequest() {
-    if (activeModelMode === "schematic_3d" || activeViewContext === "scalar_wave_contrast" || !activeEndpoint) {
+  function executeLiveFetch(captured, payload) {
+    if (!isCapturedCurrent(captured) || isScalarWaveViewActive() || transportMode !== "live") {
       return;
-    }
-    var reqId = nextRequestId++;
-    latestDispatchedRequestId = reqId;
-
-    var captured = {
-      gen: clientStateGeneration,
-      reqId: reqId,
-      fp: currentCanonicalFingerprint,
-      mode: activeModelMode,
-      view: activeViewContext,
-      endpoint: activeEndpoint,
-      transportMode: transportMode,
-      transportEpoch: transportEpoch
-    };
-
-    // Offline dispatch path (true serverless file:// or static HTTP fallback)
-    if (transportMode === "offline") {
-      executeOfflineRequest(captured);
-      return;
-    }
-
-    var payload;
-    if (captured.mode === "parallel_plate_1d") {
-      payload = {
-        request_id: reqId,
-        mode: "parallel_plate_1d",
-        parameters: read1DParametersFromUI()
-      };
-    } else {
-      var req2d = read2DRequestFromUI(captured.endpoint);
-      payload = Object.assign({ request_id: reqId }, req2d);
     }
 
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -756,6 +771,51 @@
               var errMsg = (!parseFailed && data && data.error && data.error.message)
                 ? data.error.message
                 : ("Server returned HTTP " + String(response.status) + ".");
+
+              // V2-B §7.2.1: 503 worker-unavailable takes strict 0-retry fail-closed precedence.
+              if (response.status === 503) {
+                preemptedSweepAtMs = null;
+                clearV1RetryTimer();
+                handleCurrentError(captured, errCode, errMsg, 503);
+                return;
+              }
+
+              // V2-B §7.2.1: Bounded post-preemption 429 recovery (max 3 retries, [250, 500, 1000] ms,
+              // 2000 ms hard deadline). Normal non-sweep V1 requests have allowPostPreempt429Recovery === false (0 retries).
+              if (response.status === 429 && captured.allowPostPreempt429Recovery) {
+                if (captured.retryAttempt < POST_PREEMPT_429_MAX_RETRIES) {
+                  var delayMs = POST_PREEMPT_429_BACKOFF_MS[captured.retryAttempt];
+                  if (Date.now() + delayMs <= captured.retryDeadlineMs) {
+                    captured.retryAttempt += 1;
+                    clearV1RetryTimer();
+                    v1RetryTimerId = setTimeout(function () {
+                      v1RetryTimerId = null;
+                      if (!isCapturedCurrent(captured) || isScalarWaveViewActive() || transportMode !== "live") {
+                        return;
+                      }
+                      if (Date.now() > captured.retryDeadlineMs) {
+                        handleCurrentError(
+                          captured,
+                          "HTTP_429_RETRY_EXHAUSTED",
+                          "Solver worker remained busy past 2000 ms post-preemption recovery deadline.",
+                          429
+                        );
+                        return;
+                      }
+                      executeLiveFetch(captured, payload);
+                    }, delayMs);
+                    return;
+                  }
+                }
+                handleCurrentError(
+                  captured,
+                  "HTTP_429_RETRY_EXHAUSTED",
+                  errMsg || "Solver worker remained busy after bounded post-preemption retries.",
+                  429
+                );
+                return;
+              }
+
               handleCurrentError(captured, errCode, errMsg, response.status);
               return;
             }
@@ -808,6 +868,56 @@
     );
   }
 
+  function dispatchCurrentRequest() {
+    if (activeModelMode === "schematic_3d" || activeViewContext === "scalar_wave_contrast" || !activeEndpoint) {
+      return;
+    }
+    var reqId = nextRequestId++;
+    latestDispatchedRequestId = reqId;
+
+    var nowMs = Date.now();
+    var armedPostPreempt = (
+      transportMode === "live" &&
+      preemptedSweepAtMs !== null &&
+      (nowMs - preemptedSweepAtMs) <= POST_PREEMPT_ARM_WINDOW_MS
+    );
+    preemptedSweepAtMs = null;
+
+    var captured = {
+      gen: clientStateGeneration,
+      reqId: reqId,
+      fp: currentCanonicalFingerprint,
+      mode: activeModelMode,
+      view: activeViewContext,
+      endpoint: activeEndpoint,
+      transportMode: transportMode,
+      transportEpoch: transportEpoch,
+      allowPostPreempt429Recovery: armedPostPreempt,
+      retryAttempt: 0,
+      retryDeadlineMs: armedPostPreempt ? (nowMs + POST_PREEMPT_429_DEADLINE_MS) : 0
+    };
+
+    // Offline dispatch path (true serverless file:// or static HTTP fallback)
+    if (transportMode === "offline") {
+      executeOfflineRequest(captured);
+      return;
+    }
+
+    var payload;
+    if (captured.mode === "parallel_plate_1d") {
+      payload = {
+        request_id: reqId,
+        mode: "parallel_plate_1d",
+        parameters: read1DParametersFromUI()
+      };
+    } else {
+      var req2d = read2DRequestFromUI(captured.endpoint);
+      payload = Object.assign({ request_id: reqId }, req2d);
+    }
+
+    executeLiveFetch(captured, payload);
+  }
+
   function executeOfflineRequest(captured) {
     if (!isCapturedCurrent(captured)) return;
     var h = getHelpers();
@@ -850,6 +960,8 @@
 
   function handleCurrentError(captured, code, message, httpStatus) {
     if (!isCapturedCurrent(captured)) return;
+    preemptedSweepAtMs = null;
+    clearV1RetryTimer();
     clearComputedReadouts();
     lastError = {
       code: String(code || "SOLVER_ERROR"),
@@ -864,6 +976,8 @@
   // --- Rendering Verified Responses ---
   function renderVerifiedResponse(captured, resp) {
     if (!isCapturedCurrent(captured)) return;
+    preemptedSweepAtMs = null;
+    clearV1RetryTimer();
     clearErrorBanner();
     lastError = null;
     lastRenderedResponse = resp;
@@ -1430,6 +1544,7 @@
     if (retryBtn) {
       retryBtn.addEventListener("click", function () {
         if (window.location && window.location.protocol === "file:") return;
+        preemptExternalSweep(true);
         if (transportMode !== "live") {
           transportMode = "live";
           transportEpoch += 1;
@@ -1437,7 +1552,7 @@
         syncTransportUI();
         if (activeModelMode !== "schematic_3d" && !isScalarWaveViewActive()) {
           scheduleV1Request("/api/v1/solve", true);
-        } else if (solveState === "pending" || debounceTimerId !== null || activeAbortController !== null) {
+        } else if (solveState === "pending" || debounceTimerId !== null || activeAbortController !== null || v1RetryTimerId !== null) {
           invalidatePending(activeModelMode, activeViewContext, null, "idle");
         }
       });
@@ -1530,24 +1645,52 @@
       });
     }
 
-    // Expose public inspection/integration API for explorer.js, V2-A read-only observer, and Playwright tests
+    // Expose public inspection/integration API for explorer.js, V2-A/V2-B coordination, and Playwright tests
     window.__v1SolverUI = {
       isComputed2DActive: isComputed2DActive,
       setMode: setMode,
       setTransportMode: function (mode) {
         if (mode !== "live" && mode !== "offline") return;
+        preemptExternalSweep(true);
         if (mode === transportMode) {
           syncTransportUI();
           return;
         }
         transportMode = mode;
         transportEpoch += 1;
-        // V2-SPEC-R3-M2: Deterministic Pending-Work Settlement Barrier prevents stranding V1 in "pending"
-        // when transport changes while a prior-epoch request is active or debounced.
-        if (solveState === "pending" || debounceTimerId !== null || activeAbortController !== null) {
+        // V2-SPEC-R3-M2 & V2-B §7.2.1: Deterministic Pending-Work Settlement Barrier prevents stranding V1
+        // in "pending" when transport changes while a prior-epoch request, debounce, or retry timer is active.
+        if (solveState === "pending" || debounceTimerId !== null || activeAbortController !== null || v1RetryTimerId !== null) {
           invalidatePending(activeModelMode, activeViewContext, null, "idle");
         }
         syncTransportUI();
+      },
+      beginExternalSweepCoordination: function (onPreempt) {
+        if (isScalarWaveViewActive() || transportMode !== "live") {
+          return null;
+        }
+        preemptExternalSweep(true);
+        // Cancel any pending V1 debounce, in-flight fetch, or retry timer without losing active model/view
+        invalidatePending(activeModelMode, activeViewContext, null, "idle");
+        externalSweepOwnerToken += 1;
+        externalSweepPreemptCallback = typeof onPreempt === "function" ? onPreempt : null;
+        return externalSweepOwnerToken;
+      },
+      endExternalSweepCoordination: function (token) {
+        if (typeof token !== "number" || token !== externalSweepOwnerToken) {
+          return false;
+        }
+        externalSweepPreemptCallback = null;
+        return true;
+      },
+      allocateRequestId: function () {
+        return nextRequestId++;
+      },
+      hasExternalSweepOwner: function () {
+        return typeof externalSweepPreemptCallback === "function";
+      },
+      hasPendingRetryTimer: function () {
+        return v1RetryTimerId !== null;
       },
       subscribe: function (listener) {
         if (typeof listener !== "function") {

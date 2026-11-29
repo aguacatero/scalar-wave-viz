@@ -703,11 +703,11 @@
         </div>
       </section>
 
-      <!-- Tab 6: Whole-Device Force Story (V2-A) -->
+      <!-- Tab 6: Whole-Device Force Story (V2) -->
       <section class="tab-panel" id="tab-v2-story" role="tabpanel" aria-labelledby="tab-btn-v2-story">
         <div class="panel-card v2-card">
           <div class="card-header-with-badge">
-            <h2 class="card-title">Whole-Device Force Story (V2-A)</h2>
+            <h2 class="card-title">Whole-Device Force Story (V2)</h2>
             <span class="provenance-pill pill-provisional" id="v2-epistemic-badge">PROVISIONAL ILLUSTRATIVE SCENE</span>
           </div>
           <p class="card-desc">Follow where opposing forces and momentum go across <strong>Boundary A (DUT)</strong>, <strong>Boundary B (Chamber/Environment)</strong>, and <strong>Boundary C (Closed System)</strong>. 1D (N), 2D (N/m), and pending 3D Exodus contexts are strictly segregated.</p>
@@ -806,6 +806,200 @@
             </div>
           </div>
 
+          <!-- Slice V2-B: Competing-Mechanism (H2) & Reference Propulsion Comparators -->
+          <div class="panel-card v2-card" id="v2-comparators-section" role="region" aria-label="Competing Mechanism and Reference Propulsion Comparators">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">Competing-Mechanism (H2) &amp; Reference Comparators (N)</h3>
+              <span class="provenance-pill pill-whatif">WHAT-IF PARAMETER</span>
+            </div>
+            <p class="card-desc">Order-of-magnitude conditional comparators in SI Newtons (N) with strict validity gates. Never extrapolated outside valid regimes and never presented as calibrated apparatus measurements.</p>
+
+            <div class="v2-cards-stack">
+              <!-- H2-ION: Atmospheric Collisional Ion-Wind Upper Scale -->
+              <article class="v2-comp-card" id="v2-comp-h2-ion">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">H2-ION: Atmospheric Ion-Wind Upper Scale (<i>F</i> = <i>I</i>&middot;<i>d</i>/&mu;)</h4>
+                  <span class="provenance-pill pill-whatif">CONDITIONAL CONFOUNDER MODEL</span>
+                </div>
+                <div class="v1-field-group">
+                  <label for="v2-comp-ion-regime" class="slider-label">Pressure Regime (Validity Gate):</label>
+                  <select id="v2-comp-ion-regime" class="v1-select">
+                    <option value="atmospheric_1atm_collisional">Atmospheric ~1 atm Collisional Air (760 Torr — Valid)</option>
+                    <option value="rarefied_or_high_vacuum">Rarefied / High Vacuum (&le; 10&minus;5 Torr — Model Invalid)</option>
+                  </select>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-current" class="slider-label">Discharge Current (<i>I</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-current-val">50 &mu;A</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-current" min="0" max="500" step="5" value="50" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-gap" class="slider-label">Effective Gap (<i>d</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-gap-val">20 mm</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-gap" min="5" max="100" step="1" value="20" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-mobility" class="slider-label">Ion Mobility (&mu;) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-mobility-val">2.00e-4 m&sup2;/(V&middot;s)</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-mobility" min="1.2" max="2.5" step="0.05" value="2.0" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-ion-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- H2-WIRE: Geomagnetic Lorentz Lead Upper Bound -->
+              <article class="v2-comp-card" id="v2-comp-h2-wire">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">H2-WIRE: Geomagnetic Lorentz Lead Bound (<i>F</i><sub>max</sub> = <i>I</i>&middot;<i>L</i>&middot;<i>B</i>)</h4>
+                  <span class="provenance-pill pill-whatif">CONDITIONAL CONFOUNDER MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-current" class="slider-label">Lead Current (<i>I</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-current-val">10 mA</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-current" min="0" max="100" step="1" value="10" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-length" class="slider-label">Unshielded Lead Length (<i>L</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-length-val">300 mm</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-length" min="50" max="1000" step="10" value="300" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-bfield" class="slider-label">Ambient Magnetic Field (<i>B</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-bfield-val">50 &mu;T</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-bfield" min="25" max="65" step="1" value="50" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-wire-output" aria-live="polite">—</div>
+                <p class="v2-comp-note">Electrostatic lead sag/pull &amp; H2-DRIFT (thermal buoyancy, outgassing, dielectric creep): <span class="v2-status-chip v2-chip-muted">UNKNOWN_UNMODELED</span> (<code>value: null</code>).</p>
+              </article>
+
+              <!-- REF-PHOTON: Collimated EM Radiation Pressure -->
+              <article class="v2-comp-card" id="v2-comp-ref-photon">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">REF-PHOTON: Collimated EM Radiation Pressure (<i>F</i> = <i>P</i>/<i>c</i>)</h4>
+                  <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-photon-power" class="slider-label">Radiated Beam Power (<i>P</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-photon-power-val">100 W</span>
+                  </div>
+                  <input type="range" id="v2-comp-photon-power" min="0" max="1000" step="10" value="100" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-photon-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- REF-ION-EXHAUST: Ideal Ion Thruster Propellant Exhaust -->
+              <article class="v2-comp-card" id="v2-comp-ref-ion-exhaust">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">REF-ION-EXHAUST: Ideal Ion Thruster (<i>F</i> = <i>I</i><sub>b</sub>&radic;(2<i>m</i><sub>i</sub><i>V</i>/<i>q</i><sub>i</sub>))</h4>
+                  <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-exhaust-current" class="slider-label">Ion Beam Current (<i>I</i><sub>b</sub>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-exhaust-current-val">10 mA</span>
+                  </div>
+                  <input type="range" id="v2-comp-exhaust-current" min="0" max="100" step="1" value="10" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-exhaust-voltage" class="slider-label">Acceleration Voltage (<i>V</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-exhaust-voltage-val">1000 V</span>
+                  </div>
+                  <input type="range" id="v2-comp-exhaust-voltage" min="100" max="5000" step="50" value="1000" class="input-range">
+                </div>
+                <div class="v1-field-group">
+                  <label for="v2-comp-exhaust-mass" class="slider-label">Propellant Ion Species (<i>m</i><sub>i</sub>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                  <select id="v2-comp-exhaust-mass" class="v1-select">
+                    <option value="2.1801714e-25" selected>Xenon (Xe+, 2.180e-25 kg)</option>
+                    <option value="1.3915e-25">Krypton (Kr+, 1.392e-25 kg)</option>
+                    <option value="6.6335e-26">Argon (Ar+, 6.634e-26 kg)</option>
+                    <option value="4.6517e-26">Nitrogen (N2+, 4.652e-26 kg)</option>
+                    <option value="1.6726219e-27">Hydrogen (H+, 1.673e-27 kg)</option>
+                  </select>
+                </div>
+                <div class="v2-comp-result" id="v2-comp-exhaust-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- Peer-Reviewed High-Vacuum Null Reference -->
+              <div class="v2-exp-ref-strip" id="v2-comp-exp-ref">
+                <div class="v2-hyp-head">
+                  <strong>Experimental High-Vacuum Null Reference</strong>
+                  <span class="provenance-pill pill-established">EXPERIMENTAL MEASUREMENT</span>
+                </div>
+                <p class="v2-comp-note">Tajmar &amp; Schreiber (2020), <a href="https://doi.org/10.1016/j.elstat.2020.103477" target="_blank" rel="noopener noreferrer"><em>J. Electrostat.</em> 107, 103477</a>: high-vacuum torsion-balance null bound <strong>&plusmn;0.3 mg (&approx; &plusmn;3 &mu;N)</strong> under studied configurations.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slice V2-B: Coordinated Live 3-Point H2-WALL Chamber-Clearance Sweep -->
+          <div class="panel-card v2-card" id="v2-clearance-sweep-section" role="region" aria-label="Coordinated Live 2D Chamber Clearance Sweep">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">H2-WALL 2D Chamber-Clearance Sweep (N/m)</h3>
+              <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+            </div>
+            <p class="card-desc">Sequential 3-point live P1 sweep (<code>asymmetric_hv_80mm_bench</code> electrodes, &minus;20 kV / 0 V, pinned <code>n = 101</code>, <code>W &isin; {80, 120, 160} mm</code>). Separate 2D per-unit-depth benchmark (N/m) &mdash; NEVER equated to 3D &mu;N balance measurements.</p>
+
+            <div class="v2-sweep-actions">
+              <button type="button" id="v2-sweep-btn-run" class="btn btn-primary btn-sm">Run Live 3-Point Sweep (80 / 120 / 160 mm)</button>
+              <button type="button" id="v2-sweep-btn-cancel" class="btn btn-secondary btn-sm" disabled>Cancel Sweep</button>
+            </div>
+
+            <div id="v2-sweep-status-banner" class="v1-banner v1-banner-warn" role="status" aria-live="polite">
+              Ready to run live 3-point 2D clearance sweep via POST /api/v1/solve (coordinated single backend compute slot).
+            </div>
+
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table v2-ledger-table" id="v2-sweep-table" aria-label="2D Chamber Clearance Sweep Results in N/m">
+                <thead>
+                  <tr>
+                    <th scope="col">Box Width <i>W</i></th>
+                    <th scope="col">F<sub>enc,x</sub> (N/m)</th>
+                    <th scope="col">|F<sub>net</sub>| (N/m)</th>
+                    <th scope="col">Step Status</th>
+                  </tr>
+                </thead>
+                <tbody id="v2-sweep-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Completed 3-Point Trend Summary (Strictly hidden unless sweepState === "COMPLETED") -->
+            <div id="v2-sweep-trend-card" class="v2-sweep-trend hidden" role="status" aria-live="polite"></div>
+
+            <!-- Offline Bundled B2 Preset Comparison (Shown when SOLVER BRIDGE OFFLINE) -->
+            <div id="v2-sweep-offline-card" class="v2-sweep-offline hidden" role="region" aria-label="Offline Bundled B2 Preset Comparison">
+              <div class="v2-hyp-head">
+                <strong>SOLVER BRIDGE OFFLINE &mdash; Bundled B2 Preset Comparison (W = 80 mm, n = 101)</strong>
+                <span class="v1-pill v1-pill-transport offline">OFFLINE FALLBACK</span>
+              </div>
+              <p class="v2-comp-note">Live custom-width sweeps (120 / 160 mm) require <code>python run_v1_solver.py</code>. Comparing committed B2 snapshots at W = 80 mm, n = 101:</p>
+              <div id="v2-sweep-offline-comparison"></div>
+            </div>
+          </div>
+
+          <!-- Slice V2-B: Interactive 6-Control Null-Control Laboratory -->
+          <div class="panel-card v2-card" id="v2-null-control-lab" role="region" aria-label="6-Control Null-Control Laboratory">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">Null-Control Laboratory (6 Discriminating Tests)</h3>
+              <span class="provenance-pill pill-established">EXPERIMENTAL DESIGN</span>
+            </div>
+            <p class="card-desc">Inspect how each experimental control separates genuine body-fixed thrust claims (H1) from ordinary laboratory confounders (H2) and closed-boundary electrostatics (H0). Use Left/Right/Home/End keys on the tabs.</p>
+
+            <div class="v2-nc-tabs" id="v2-nc-tablist" role="tablist" aria-label="Null-Control Discriminating Tests"></div>
+            <div id="v2-nc-tabpanel" class="v2-nc-panel" role="tabpanel" tabindex="0"></div>
+          </div>
+
           <!-- Deeper Depth: Contested H1 Audit, Boundary Conservation Laws & Charter Crosswalk -->
           <details class="v2-details-card">
             <summary>Deeper: US11511891B2 Eq. (4)/Eq. (11) Contested-Derivation Audit</summary>
@@ -846,7 +1040,7 @@
                   <tbody id="v2-charter-crosswalk-tbody"></tbody>
                 </table>
               </div>
-              <p class="v2-p2-gate-note"><strong>Track B Scientific Gate Notice:</strong> 3D Exodus quantitative whole-device electrostatic forces remain <code>PENDING_SCIENTIFIC_ACCEPTANCE</code> (Track B P2). Interactive H2 comparators, clearance sweeps, and the 6-control Null-Control Lab are scoped to future Slice V2-B (not yet authorized).</p>
+              <p class="v2-p2-gate-note"><strong>Track B Scientific Gate Notice:</strong> 3D Exodus quantitative whole-device electrostatic forces remain <code>PENDING_SCIENTIFIC_ACCEPTANCE</code> (Track B P2). Interactive H2 comparators, the coordinated 2D clearance sweep, and the 6-control Null-Control Laboratory above remain strictly segregated from unaccepted 3D P2 calculations.</p>
             </div>
           </details>
         </div>

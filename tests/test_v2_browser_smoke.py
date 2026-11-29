@@ -24,6 +24,7 @@ import os
 import re
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -1092,6 +1093,632 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
             self.assertEqual(pos_after["lastValidationErrors"], [])
             self.assertEqual(pos_after["snapshot"]["convergence_study_provenance"]["status"], "STABLE_WITHIN_STUDY_TOLERANCE")
             self.assertIsNotNone(pos_after["lastDrawn2DContours"])
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    # =========================================================================
+    # Slice V2-B Playwright End-to-End, Actual-Worker & Concurrency Tests
+    # =========================================================================
+
+    def test_v2b_actual_worker_live_3point_sweep_and_nc_wall_qualification(self):
+        """V2-B §7.2.1 & §5: Real end-to-end 3-point live sweep against actual worker + qualified NC-WALL framing."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+            self.assertTrue(page.locator("#v2-clearance-sweep-section").is_visible())
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden())
+
+            # Click the real UI button to run the 3-point live sweep (ZERO HTTP mocking)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI && window.__v2ForceStoryUI.getSweepState().state === 'COMPLETED'",
+                timeout=20000,
+            )
+
+            sw = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(sw["state"], "COMPLETED")
+            self.assertTrue(sw["trendSummaryVisible"])
+            self.assertFalse(page.evaluate("() => window.__v1SolverUI.hasExternalSweepOwner()"))
+            self.assertEqual(len(sw["steps"]), 3)
+
+            mags = []
+            for st, exp_w in zip(sw["steps"], (0.08, 0.12, 0.16)):
+                self.assertEqual(st["status"], "COMPUTED")
+                self.assertAlmostEqual(st["box_width_m"], exp_w, places=6)
+                self.assertEqual(st["force_closure_status"], "BALANCED_WITHIN_TOLERANCE")
+                self.assertLess(st["residual_norm_n_per_m"], 1e-4)
+                mags.append(abs(st["enclosure_fx_n_per_m"]))
+
+            self.assertGreater(mags[0], mags[1])
+            self.assertGreater(mags[1], mags[2])
+            self.assertAlmostEqual(mags[0], 8.38e-2, delta=5e-3)
+            self.assertAlmostEqual(mags[1], 1.96e-2, delta=2e-3)
+            self.assertAlmostEqual(mags[2], 8.43e-3, delta=1e-3)
+
+            # Verify qualified case-specific 2D trend text (never universal monotonicity or 3D uN conflation)
+            trend_text = page.locator("#v2-sweep-trend-card").inner_text()
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_visible())
+            self.assertIn("Case-Specific 2D Enclosure Reaction Trend (N/m)", trend_text)
+            self.assertIn("does NOT establish universal monotonicity", trend_text)
+            self.assertIn("NEVER equated to 3D micro-Newton torsion-balance measurements", trend_text)
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_actual_worker_bidirectional_contention_and_real_429_recovery(self):
+        """V2-B §7.2.1 (V2-SPEC-R2-M2): Actual-worker V2->V1 preemption AND V1->V2 sweep hitting REAL server HTTP 429."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        mgr = self.live_server.worker_manager
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # --- Part A: REAL V2 -> V1 preemption recovery against actual worker _compute_in_progress ---
+            # Warm up worker once so subprocess spawn time doesn't add jitter
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            self._wait_solve_state(page, "ready")
+
+            resp_statuses_a: list[int] = []
+
+            def on_resp_a(resp):
+                if "/api/v1/solve" in resp.url:
+                    resp_statuses_a.append(resp.status)
+
+            page.on("response", on_resp_a)
+
+            # Start real live 3-point sweep (step 1 = n=101 Laplace solve inside real child worker)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+
+            # Wait until the ACTUAL WorkerManager enters _compute_in_progress (real worker holds compute slot)
+            deadline = time.monotonic() + 5.0
+            entered_worker = False
+            while time.monotonic() < deadline:
+                with mgr._admission_lock:
+                    if mgr._compute_in_progress:
+                        entered_worker = True
+                        break
+                time.sleep(0.005)
+            self.assertTrue(entered_worker, "Real worker never entered _compute_in_progress during live sweep")
+
+            # Preempt active live sweep with a real V1 2D mode request while real worker is still computing step 1!
+            page.evaluate("() => window.__v1SolverUI.setMode('grounded_box_2d')")
+
+            # Wait for V1's bounded post-preemption 429 retry to recover once the real worker finishes
+            self._wait_solve_state(page, "ready", timeout_ms=15000)
+            page.remove_listener("response", on_resp_a)
+
+            # Verify REAL server HTTP 429 occurred AND recovered cleanly with REAL HTTP 200 (zero HTTP mocks!)
+            self.assertIn(429, resp_statuses_a, f"Expected real server 429 contention during V2->V1 preemption, got {resp_statuses_a}")
+            self.assertIn(200, resp_statuses_a, f"Expected real server 200 recovery after 429, got {resp_statuses_a}")
+
+            sw_after_a = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            snap_after_a = page.evaluate("() => window.__v2ForceStoryUI.getSnapshot()")
+            self.assertEqual(sw_after_a["state"], "CANCELLED")
+            self.assertFalse(sw_after_a["trendSummaryVisible"])
+            self.assertEqual(snap_after_a["context_id"], "grounded_box_2d")
+            self.assertEqual(snap_after_a["rows"][0]["quantity"]["status"], "COMPUTED_VECTOR_2D")
+
+            # --- Part B: REAL V1 -> V2 sweep recovery after preempting an in-flight V1 /api/v1/study ---
+            resp_statuses_b: list[int] = []
+
+            def on_resp_b(resp):
+                if "/api/v1/solve" in resp.url:
+                    resp_statuses_b.append(resp.status)
+
+            page.on("response", on_resp_b)
+
+            # Trigger a real V1 multi-grid convergence study (holds real worker slot for ~500-800 ms)
+            page.click("#tab-btn-solver")
+            page.click("#v1-2d-btn-study")
+            deadline_b = time.monotonic() + 5.0
+            entered_study = False
+            while time.monotonic() < deadline_b:
+                with mgr._admission_lock:
+                    if mgr._compute_in_progress:
+                        entered_study = True
+                        break
+                time.sleep(0.005)
+            self.assertTrue(entered_study, "Real worker never entered _compute_in_progress during V1 study")
+
+            # Immediately launch live V2 sweep while real worker is still finishing V1 study -> real 429 -> backoff -> COMPLETED!
+            page.click("#tab-btn-v2-story")
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI && window.__v2ForceStoryUI.getSweepState().state === 'COMPLETED'",
+                timeout=20000,
+            )
+            page.remove_listener("response", on_resp_b)
+
+            self.assertIn(429, resp_statuses_b, f"Expected real server 429 contention during V1->V2 sweep, got {resp_statuses_b}")
+            self.assertGreaterEqual(resp_statuses_b.count(200), 3)
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_sweep_adversarial_429_exhaustion_503_zero_retry_and_payload_fail_closed(self):
+        """V2-B §7.2.1: Exhausted 429 -> PARTIAL_ABORTED_BUSY, 503 -> 0 retries PARTIAL_ABORTED_POISONED, malformed/withheld 200 -> fail closed."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # Precompute a genuine verified 80 mm step-1 payload from real adapter for step 1 success
+            step1_req = {
+                "request_id": 1,
+                "mode": "grounded_box_2d",
+                "parameters": {
+                    "n": 101,
+                    "box_width_m": 0.08,
+                    "left_electrode": {"center_x_m": -0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": -20000.0},
+                    "right_electrode": {"center_x_m": 0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": 0.0},
+                },
+                "probe_xy_m": [0.0, 0.0],
+                "include_convergence_study": False,
+            }
+            _, step1_real = adapter.solve_normalized_request(adapter.validate_and_normalize_request("/api/v1/solve", step1_req))
+
+            # --- Case 1: Step 1 succeeds (200), Step 2 hits sustained 429 -> bounded 3 retries -> PARTIAL_ABORTED_BUSY ---
+            step2_429_hits = {"count": 0}
+
+            def route_step2_429(route):
+                post = json.loads(route.request.post_data or "{}")
+                w = post["parameters"]["box_width_m"]
+                if abs(w - 0.08) < 1e-9:
+                    resp = json.loads(json.dumps(step1_real))
+                    resp["request_id"] = post["request_id"]
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(resp))
+                else:
+                    step2_429_hits["count"] += 1
+                    route.fulfill(
+                        status=429,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Busy"}, "request_id": post["request_id"]}),
+                    )
+
+            page.route("**/api/v1/solve", route_step2_429)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_BUSY'",
+                timeout=10000,
+            )
+            page.unroute("**/api/v1/solve", route_step2_429)
+
+            sw_busy = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            # Initial attempt + up to 3 bounded retries = 4 hits (or fewer if 2000ms deadline reached)
+            self.assertGreaterEqual(step2_429_hits["count"], 2)
+            self.assertLessEqual(step2_429_hits["count"], 4)
+            self.assertEqual(sw_busy["steps"][0]["status"], "COMPUTED")
+            self.assertEqual(sw_busy["steps"][1]["status"], "NOT_RUN_SWEEP_TERMINATED")
+            self.assertIsNone(sw_busy["steps"][1]["value"])
+            self.assertEqual(sw_busy["steps"][2]["status"], "NOT_RUN_SWEEP_TERMINATED")
+            self.assertIsNone(sw_busy["steps"][2]["value"])
+            self.assertFalse(sw_busy["trendSummaryVisible"])
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden())
+            self.assertIn("PARTIAL SWEEP — INCOMPLETE", page.locator("#v2-sweep-status-banner").inner_text())
+
+            # --- Case 2: Step 1 succeeds (200), Step 2 hits 503 WORKER_UNAVAILABLE_POISONED -> 0 retries! ---
+            step2_503_hits = {"count": 0}
+
+            def route_step2_503(route):
+                post = json.loads(route.request.post_data or "{}")
+                w = post["parameters"]["box_width_m"]
+                if abs(w - 0.08) < 1e-9:
+                    resp = json.loads(json.dumps(step1_real))
+                    resp["request_id"] = post["request_id"]
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(resp))
+                else:
+                    step2_503_hits["count"] += 1
+                    route.fulfill(
+                        status=503,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_UNAVAILABLE_POISONED", "message": "Poisoned"}, "request_id": post["request_id"]}),
+                    )
+
+            page.route("**/api/v1/solve", route_step2_503)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_POISONED'",
+                timeout=8000,
+            )
+            page.wait_for_timeout(350)
+            page.unroute("**/api/v1/solve", route_step2_503)
+
+            self.assertEqual(step2_503_hits["count"], 1, "HTTP 503 must perform strictly 0 retries")
+            sw_503 = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertFalse(sw_503["trendSummaryVisible"])
+            self.assertEqual(sw_503["steps"][1]["status"], "NOT_RUN_SWEEP_TERMINATED")
+            self.assertIsNone(sw_503["steps"][1]["value"])
+
+            # --- Case 3: Malformed HTTP 200 sweep payload (wrong units) AND withheld primary force budget fail closed ---
+            for bad_label, mutator in (
+                ("wrong_units", lambda r: r["force_budget"].update({"units": "N"})),
+                ("withheld_primary", lambda r: r.update({"force_budget": None, "force_budget_status": "WITHHELD_INVALID_CONTOUR_TOPOLOGY", "force_budget_diagnostic": "Contour touched mask"})),
+            ):
+                def route_bad_200(route):
+                    post = json.loads(route.request.post_data or "{}")
+                    resp = json.loads(json.dumps(step1_real))
+                    resp["request_id"] = post["request_id"]
+                    mutator(resp)
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(resp))
+
+                page.route("**/api/v1/solve", route_bad_200)
+                page.click("#v2-sweep-btn-run")
+                page.wait_for_function(
+                    "() => window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_ERROR'",
+                    timeout=8000,
+                )
+                page.unroute("**/api/v1/solve", route_bad_200)
+
+                sw_bad = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+                self.assertFalse(sw_bad["trendSummaryVisible"], bad_label)
+                self.assertEqual(sw_bad["steps"][0]["status"], "NOT_RUN_SWEEP_TERMINATED", bad_label)
+                self.assertIsNone(sw_bad["steps"][0]["value"], bad_label)
+
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_v1_post_preemption_supersede_503_normal429_and_late_deadline_timers(self):
+        """V2-B §7.2.1: Normal non-sweep V1 429 (0 retries), post-preempt 503 (0 retries), superseding intent cancel, & late-timer deadline fail-closed."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            # --- Case A: Normal non-sweep V1 429 MUST fail immediately with 0 retries (PR #28 preservation) ---
+            normal_429_hits = {"count": 0}
+
+            def route_normal_429(route):
+                normal_429_hits["count"] += 1
+                post = json.loads(route.request.post_data or "{}")
+                route.fulfill(
+                    status=429,
+                    content_type="application/json",
+                    body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Busy"}, "request_id": post.get("request_id")}),
+                )
+
+            page.route("**/api/v1/solve", route_normal_429)
+            page.evaluate("() => window.__v1SolverUI.setMode('grounded_box_2d')")
+            self._wait_solve_state(page, "error")
+            page.wait_for_timeout(400)
+            page.unroute("**/api/v1/solve", route_normal_429)
+            self.assertEqual(normal_429_hits["count"], 1, "Normal non-sweep V1 429 must have strictly 0 retries")
+            self.assertEqual(page.evaluate("() => window.__v1SolverUI.getState().lastError.code"), "WORKER_BUSY")
+
+            # --- Case B: V1 post-preemption 503 -> 0 retries immediate fail-closed ---
+            preempt_503_hits = {"count": 0}
+            held_b = []
+
+            def route_sweep_hang_then_503(route):
+                post = json.loads(route.request.post_data or "{}")
+                if post.get("mode") == "grounded_box_2d":
+                    # Hold sweep step 1 genuinely in flight (never sleep inside Playwright sync route handler!)
+                    held_b.append(route)
+                else:
+                    preempt_503_hits["count"] += 1
+                    route.fulfill(
+                        status=503,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_UNAVAILABLE_POISONED", "message": "Poisoned"}, "request_id": post.get("request_id")}),
+                    )
+
+            page.route("**/api/v1/solve", route_sweep_hang_then_503)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            self.assertEqual(len(held_b), 1, "Sweep step 1 must be genuinely in flight before preemption")
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            self._wait_solve_state(page, "error")
+            page.wait_for_timeout(350)
+            page.unroute("**/api/v1/solve", route_sweep_hang_then_503)
+            for r in held_b:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+            self.assertEqual(preempt_503_hits["count"], 1, "Post-preemption V1 503 must perform strictly 0 retries")
+            self.assertEqual(page.evaluate("() => window.__v1SolverUI.getState().lastError.code"), "WORKER_UNAVAILABLE_POISONED")
+
+            # --- Case C: Superseding newer V1 intent (Chapter 5 wave toggle) during V1 post-preempt retry backoff ---
+            sup_hits = {"v1_hits": 0}
+            held_c = []
+
+            def route_sweep_then_429_supersede(route):
+                post = json.loads(route.request.post_data or "{}")
+                if post.get("mode") == "grounded_box_2d":
+                    held_c.append(route)
+                else:
+                    sup_hits["v1_hits"] += 1
+                    route.fulfill(
+                        status=429,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Busy"}, "request_id": post.get("request_id")}),
+                    )
+
+            page.route("**/api/v1/solve", route_sweep_then_429_supersede)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            self.assertEqual(len(held_c), 1)
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            # Wait for first 429 to arm the 250 ms retry timer
+            page.wait_for_function("() => window.__v1SolverUI.hasPendingRetryTimer() === true", timeout=5000)
+            # Supersede via Chapter 5 scalar-wave contrast toggle -> synchronously cancels retry timer!
+            page.evaluate("() => window.__explorer.toggleScalarWaveContrast(true)")
+            self.assertFalse(page.evaluate("() => window.__v1SolverUI.hasPendingRetryTimer()"))
+            hits_at_cancel = sup_hits["v1_hits"]
+            page.wait_for_timeout(450)
+            page.unroute("**/api/v1/solve", route_sweep_then_429_supersede)
+            for r in held_c:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+            self.assertEqual(sup_hits["v1_hits"], hits_at_cancel, "Superseded V1 retry timer must dispatch 0 extra fetches")
+            page.evaluate("() => window.__explorer.toggleScalarWaveContrast(false)")
+
+            # --- Case D: Late timer execution past 2000 ms hard deadline fails closed WITHOUT firing late fetch ---
+            late_hits = {"v1_hits": 0, "sweep_hits": 0}
+            held_d = []
+            mode_d = {"phase": "v1_late"}
+
+            def route_late_deadline(route):
+                post = json.loads(route.request.post_data or "{}")
+                if post.get("mode") == "parallel_plate_1d":
+                    late_hits["v1_hits"] += 1
+                    route.fulfill(
+                        status=429,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Busy"}, "request_id": post.get("request_id")}),
+                    )
+                else:
+                    late_hits["sweep_hits"] += 1
+                    if mode_d["phase"] == "v1_late":
+                        held_d.append(route)
+                    else:
+                        route.fulfill(
+                            status=429,
+                            content_type="application/json",
+                            body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Busy"}, "request_id": post.get("request_id")}),
+                        )
+
+            # Instrument Date.now() offset hook so we can simulate event-loop timer stall past 2000 ms
+            page.evaluate(
+                """() => {
+                  window.__origDateNow = Date.now;
+                  window.__clockOffsetMs = 0;
+                  Date.now = () => window.__origDateNow() + window.__clockOffsetMs;
+                }"""
+            )
+            page.route("**/api/v1/solve", route_late_deadline)
+
+            # Subcase D1: V1 post-preempt timer fires late past 2000 ms deadline
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            self.assertEqual(len(held_d), 1)
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            page.wait_for_function("() => window.__v1SolverUI.hasPendingRetryTimer() === true", timeout=5000)
+            hits_before_late_v1 = late_hits["v1_hits"]
+            page.evaluate("() => { window.__clockOffsetMs += 2500; }")
+            self._wait_solve_state(page, "error", timeout_ms=5000)
+            self.assertEqual(late_hits["v1_hits"], hits_before_late_v1, "Late V1 timer past 2000 ms deadline must NOT fire late fetch")
+            self.assertEqual(page.evaluate("() => window.__v1SolverUI.getState().lastError.code"), "HTTP_429_RETRY_EXHAUSTED")
+
+            # Subcase D2: V2 sweep timer fires late past 2000 ms deadline
+            mode_d["phase"] = "sweep_late"
+            page.evaluate("() => { window.__clockOffsetMs = 0; }")
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            hits_before_late_sw = late_hits["sweep_hits"]
+            page.evaluate("() => { window.__clockOffsetMs += 2500; }")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_BUSY'",
+                timeout=5000,
+            )
+            self.assertEqual(late_hits["sweep_hits"], hits_before_late_sw, "Late sweep timer past 2000 ms deadline must NOT fire late fetch")
+
+            page.unroute("**/api/v1/solve", route_late_deadline)
+            for r in held_d:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+            page.evaluate("() => { if (window.__origDateNow) Date.now = window.__origDateNow; }")
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_mid_sweep_preemption_stale_token_transport_offline_and_static_fallback(self):
+        """V2-B §7.2.1: Stale endExternalSweepCoordination(oldToken) isolation, direct offline switch, wave preemption, & static HTTP fallback."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # --- Case 1: Rapid sweep cancel & restart + stale oldToken cannot release newer sweep ownership ---
+            token_check = page.evaluate(
+                """() => {
+                  const t1 = window.__v1SolverUI.beginExternalSweepCoordination(() => false);
+                  const t2 = window.__v1SolverUI.beginExternalSweepCoordination(() => false);
+                  const staleRelease = window.__v1SolverUI.endExternalSweepCoordination(t1);
+                  const stillOwnedAfterStale = window.__v1SolverUI.hasExternalSweepOwner();
+                  const currentRelease = window.__v1SolverUI.endExternalSweepCoordination(t2);
+                  const ownedAfterCurrent = window.__v1SolverUI.hasExternalSweepOwner();
+                  return { t1, t2, staleRelease, stillOwnedAfterStale, currentRelease, ownedAfterCurrent };
+                }"""
+            )
+            self.assertNotEqual(token_check["t1"], token_check["t2"])
+            self.assertFalse(token_check["staleRelease"])
+            self.assertTrue(token_check["stillOwnedAfterStale"])
+            self.assertTrue(token_check["currentRelease"])
+            self.assertFalse(token_check["ownedAfterCurrent"])
+
+            # --- Case 2: Mid-sweep direct setTransportMode("offline") -> immediate abort, 0 stray fetches, offline B2 comparison ---
+            offline_hits = {"count": 0}
+            held_off = []
+
+            def route_slow_sweep(route):
+                offline_hits["count"] += 1
+                held_off.append(route)
+
+            page.route("**/api/v1/solve", route_slow_sweep)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            self.assertEqual(len(held_off), 1)
+            page.evaluate("() => window.__v1SolverUI.setTransportMode('offline')")
+            hits_after_offline = offline_hits["count"]
+            page.wait_for_timeout(300)
+            page.unroute("**/api/v1/solve", route_slow_sweep)
+            for r in held_off:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+
+            self.assertEqual(offline_hits["count"], hits_after_offline, "Zero stray sweep fetches allowed after direct offline switch")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getSweepState().state"), "CANCELLED")
+            self.assertTrue(page.locator("#v2-sweep-btn-run").is_disabled())
+            self.assertTrue(page.locator("#v2-sweep-offline-card").is_visible())
+            off_text = page.locator("#v2-sweep-offline-card").inner_text()
+            self.assertIn("SOLVER BRIDGE OFFLINE", off_text)
+            self.assertIn("asymmetric_hv_80mm_bench", off_text.lower())
+            self.assertIn("bipolar_hv_80mm_bench", off_text.lower())
+
+            # --- Case 2B: Mid-sweep Chapter 5 scalar-wave toggle -> synchronous cancel, 0 stray fetches past 260 ms, delayed 200 discarded ---
+            page.evaluate("() => window.__v1SolverUI.setTransportMode('live')")
+            wave_hits = {"count": 0}
+            held_wave = []
+
+            def route_wave_preempt(route):
+                wave_hits["count"] += 1
+                held_wave.append(route)
+
+            page.route("**/api/v1/solve", route_wave_preempt)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(60)
+            self.assertEqual(len(held_wave), 1)
+            page.evaluate("() => window.__explorer.toggleScalarWaveContrast(true)")
+            hits_at_wave = wave_hits["count"]
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getSweepState().state"), "CANCELLED")
+            self.assertTrue(page.locator("#v2-story-main-content").is_hidden())
+            self.assertTrue(page.locator("#v2-wave-isolation-panel").is_visible())
+            page.wait_for_timeout(280)
+            self.assertEqual(wave_hits["count"], hits_at_wave, "Zero stray sweep fetches allowed past 260 ms during Chapter 5 wave mode")
+            page.unroute("**/api/v1/solve", route_wave_preempt)
+            for r in held_wave:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+            page.evaluate("() => window.__explorer.toggleScalarWaveContrast(false)")
+
+            # --- Case 3: Static HTTP server (501 HTML) auto-falls back cleanly to offline preset comparison ---
+            ctx_static, page_static, errors_static = self._open_page(f"http://127.0.0.1:{self.static_port}/index.html")
+            try:
+                page_static.click("#tab-btn-v2-story")
+                page_static.click("#v2-sweep-btn-run")
+                page_static.wait_for_function(
+                    "() => window.__v1SolverUI.getState().transportMode === 'offline'",
+                    timeout=6000,
+                )
+                self.assertTrue(page_static.locator("#v2-sweep-btn-run").is_disabled())
+                self.assertTrue(page_static.locator("#v2-sweep-offline-card").is_visible())
+                self.assertTrue(page_static.locator("#v2-sweep-trend-card").is_hidden())
+                self.assertEqual(errors_static, [])
+            finally:
+                ctx_static.close()
+
+            # --- Case 4: file:// serverless offline mode locks live sweep & renders bundled B2 comparison ---
+            file_url = (REPO_ROOT / "explorer" / "index.html").resolve().as_uri()
+            ctx_file, page_file, errors_file = self._open_page(file_url)
+            try:
+                page_file.click("#tab-btn-v2-story")
+                self.assertEqual(page_file.evaluate("() => window.__v1SolverUI.getState().transportMode"), "offline")
+                self.assertTrue(page_file.locator("#v2-sweep-btn-run").is_disabled())
+                self.assertTrue(page_file.locator("#v2-sweep-offline-card").is_visible())
+                self.assertTrue(page_file.locator("#v2-sweep-trend-card").is_hidden())
+                self.assertIn("SOLVER BRIDGE OFFLINE", page_file.locator("#v2-sweep-offline-card").inner_text())
+                self.assertEqual(errors_file, [])
+            finally:
+                ctx_file.close()
+
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_comparators_ui_null_control_keyboard_and_responsive_layout(self):
+        """V2-B §4, §5, §7.4: All 4 comparators, vacuum OUT_OF_MODEL_VALIDITY_REGIME, 6-control keyboard lab, & mobile overflow <= 1 px."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url, viewport={"width": 1280, "height": 860})
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # 1. Verify initial atmospheric H2-ION + H2-WIRE + REF-PHOTON + REF-ION-EXHAUST
+            comp_init = page.evaluate("() => window.__v2ForceStoryUI.getComparatorResults()")
+            self.assertEqual(comp_init["h2_ion"]["status"], "CONDITIONAL_ESTIMATE")
+            self.assertAlmostEqual(comp_init["h2_ion"]["value_n"], (50e-6 * 20e-3) / 2.0e-4, places=12)
+            self.assertEqual(comp_init["h2_wire"]["status"], "CONDITIONAL_ESTIMATE")
+            self.assertEqual(comp_init["ref_photon"]["status"], "CONDITIONAL_ESTIMATE")
+            self.assertEqual(comp_init["ref_ion_exhaust"]["status"], "CONDITIONAL_ESTIMATE")
+
+            # 2. Switch H2-ION to rarefied_or_high_vacuum -> OUT_OF_MODEL_VALIDITY_REGIME (value: null, NEVER 0.0 N)
+            page.select_option("#v2-comp-ion-regime", "rarefied_or_high_vacuum")
+            comp_vac = page.evaluate("() => window.__v2ForceStoryUI.getComparatorResults()")
+            self.assertEqual(comp_vac["h2_ion"]["status"], "OUT_OF_MODEL_VALIDITY_REGIME")
+            self.assertIsNone(comp_vac["h2_ion"]["value"])
+            self.assertEqual(comp_vac["h2_ion"]["reason_code"], "COLLISIONAL_DRIFT_INVALID_IN_VACUUM")
+            ion_out_txt = page.locator("#v2-comp-ion-output").inner_text()
+            self.assertIn("OUT_OF_MODEL_VALIDITY_REGIME", ion_out_txt)
+            self.assertIn("COLLISIONAL_DRIFT_INVALID_IN_VACUUM", ion_out_txt)
+
+            # 3. Switch back to atmospheric & set zero current/power -> exact 0.0 N
+            page.select_option("#v2-comp-ion-regime", "atmospheric_1atm_collisional")
+            page.evaluate(
+                """() => {
+                  for (const id of ['v2-comp-ion-current', 'v2-comp-wire-current', 'v2-comp-photon-power', 'v2-comp-exhaust-current']) {
+                    const el = document.getElementById(id);
+                    el.value = '0';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                  }
+                }"""
+            )
+            comp_zero = page.evaluate("() => window.__v2ForceStoryUI.getComparatorResults()")
+            for k in ("h2_ion", "h2_wire", "ref_photon", "ref_ion_exhaust"):
+                self.assertEqual(comp_zero[k]["status"], "CONDITIONAL_ESTIMATE")
+                self.assertEqual(comp_zero[k]["value_n"], 0.0)
+
+            # Experimental null reference & UNKNOWN_UNMODELED disclosures present
+            self.assertIn("Tajmar & Schreiber (2020)", page.locator("#v2-comp-exp-ref").inner_text())
+            self.assertIn("UNKNOWN_UNMODELED", page.locator("#v2-comp-h2-wire").inner_text())
+
+            # 4. Keyboard navigation across all 6 Null-Control Lab tabs (ArrowRight, ArrowLeft, End, Home)
+            nc_state0 = page.evaluate("() => window.__v2ForceStoryUI.getNullControlState()")
+            self.assertEqual(nc_state0["controlIds"], ["NC-VAC", "NC-POL", "NC-FLIP", "NC-WALL", "NC-DUMMY", "NC-ISO"])
+            self.assertEqual(nc_state0["activeId"], "NC-VAC")
+
+            page.focus("#v2-nc-tab-NC-VAC")
+            page.keyboard.press("ArrowRight")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-POL")
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("ArrowRight")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-WALL")
+            nc_wall_txt = page.locator("#v2-nc-tabpanel").inner_text()
+            self.assertIn("NOT a universal monotonicity theorem", nc_wall_txt)
+            self.assertIn("NEVER equated to 3D uN", nc_wall_txt)
+            page.keyboard.press("End")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-ISO")
+            page.keyboard.press("Home")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-VAC")
+            page.keyboard.press("ArrowLeft")
+            self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-ISO")
+
+            # 5. Desktop & Mobile responsive overflow check (<= 1 px) and zero raw LaTeX
+            for vp in ({"width": 1280, "height": 860}, {"width": 390, "height": 844}, {"width": 375, "height": 812}):
+                page.set_viewport_size(vp)
+                page.wait_for_timeout(80)
+                overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+                self.assertLessEqual(overflow, 1, f"Horizontal overflow {overflow} px at viewport {vp}")
+
+            v2_dom_text = page.locator("#tab-v2-story").inner_text()
+            self.assertIsNone(re.search(r"\\(?:frac|nabla|varepsilon|propto|oint|partial)\b", v2_dom_text))
             self.assertEqual(errors, [])
         finally:
             ctx.close()

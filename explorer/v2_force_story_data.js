@@ -1,11 +1,14 @@
 /**
- * Propulsion Explorer V2-A — Force Story Data, Epistemic Crosswalk, Typed Ledgers & Validators
+ * Propulsion Explorer V2 — Force Story Data, Epistemic Crosswalk, Typed Ledgers,
+ * V2-B Comparators, Null-Control Matrix & Validators
  *
  * Implements frozen V2 Design Specification R4 (docs/V2_FORCE_STORY_SPEC.md, blob 7d4b66be574b937f3750d135f351d3b1e6e3f142):
  * - Section 2.1: 7-class EpistemicClass <-> 5-category Scientific Charter crosswalk
  * - Section 2.2-2.5: Segregated Surface A (qualitative 3D Exodus DUT H0/H1/H2) vs Surface B (separate 1D/2D P0/P1 analogues)
  * - Section 3.1-3.2: Boundary A/B/C definitions & lossless native V1 status/error/study mapping
- * - Section 7.1.1: 8-predicate atomic V1 -> V2 synchronization & transport-epoch validation
+ * - Section 4 & 7.2.2: Pure JS mirrors of competing-mechanism (H2) and reference propulsion comparators (exact parity with v2_comparators.py)
+ * - Section 5: 6-control Null-Control Laboratory matrix (NC-VAC, NC-POL, NC-FLIP, NC-WALL, NC-DUMMY, NC-ISO)
+ * - Section 7.1.1 & 7.2.1: 8-predicate atomic V1 -> V2 sync, transport-epoch validation & clearance sweep payload builder
  * - Section 7.3: Exhaustive discriminated LedgerRowValue, ConvergenceStudyStatusRecord, ForceLedgerSnapshot schemas & validators
  *
  * Non-negotiable scientific constraints:
@@ -82,7 +85,7 @@
       pill_class: "pill-whatif",
       charter_categories: Object.freeze(["ESTABLISHED MODEL", "WHAT-IF PARAMETER"]),
       what_if_rule: "Mandatory WHAT-IF PARAMETER badge on every user-adjusted unmeasured parameter.",
-      permitted_use: "Validity-bounded qualitative/order-of-magnitude confounder framing (interactive comparators deferred to V2-B).",
+      permitted_use: "Validity-bounded qualitative and interactive order-of-magnitude confounder comparators (H2-ION at 1 atm only, H2-WIRE geomagnetic bound).",
       prohibited_use: "Presenting as calibrated apparatus measurement or extrapolating outside stated validity regime."
     }),
     EXPERIMENTAL_MEASUREMENT: Object.freeze({
@@ -223,7 +226,7 @@
         epistemic_class: "CONDITIONAL_CONFOUNDER_MODEL",
         quantitative_3d_status: "UNKNOWN_UNMODELED",
         summary: "Ordinary lab mechanisms can imitate micro-Newton to milli-Newton forces on HV setups: atmospheric corona ion wind (valid at ~1 atm collisional air only; never extrapolated to vacuum), chamber-wall image-charge coupling, geomagnetic/electrostatic lead forces, and thermal/outgassing drift.",
-        boundary_expectation: "Peer-reviewed high-vacuum null benchmark: Tajmar & Schreiber (2020) bounded force changes to +/-0.3 mg (~+/-3 uN) under studied configurations. Interactive H2 comparators and Null-Control Lab are planned for Slice V2-B (not yet implemented).",
+        boundary_expectation: "Peer-reviewed high-vacuum null benchmark: Tajmar & Schreiber (2020) bounded force changes to +/-0.3 mg (~+/-3 uN) under studied configurations. Explore conditional H2 comparators, the live 2D H2-WALL clearance sweep, and the 6-control Null-Control Laboratory below.",
         citations_html: "Tajmar &amp; Schreiber (2020), <a href='https://doi.org/10.1016/j.elstat.2020.103477' target='_blank' rel='noopener noreferrer'><em>J. Electrostat.</em> 107, 103477</a>."
       })
     ])
@@ -1264,10 +1267,14 @@
     return ["Unknown ConvergenceStudyStatusRecord status: " + String(rec.status)];
   }
 
-  function hasExactCharterCrosswalk(epistemicClass, charterCategories) {
+  function hasExactCharterCrosswalk(epistemicClass, charterCategories, quantityStatus) {
     var entry = EPISTEMIC_CROSSWALK[epistemicClass];
     if (!entry || !Array.isArray(charterCategories)) return false;
     var expected = entry.charter_categories;
+    // Section 2.1: Established textbook comparators with exploratory user inputs carry WHAT-IF PARAMETER disclosure.
+    if (epistemicClass === "ESTABLISHED_MODEL" && quantityStatus === "CONDITIONAL_ESTIMATE") {
+      expected = ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"];
+    }
     if (charterCategories.length !== expected.length) return false;
     for (var i = 0; i < expected.length; i++) {
       if (charterCategories.indexOf(expected[i]) === -1) return false;
@@ -1763,7 +1770,7 @@
       }
       if (EPISTEMIC_CLASSES.indexOf(r.epistemic_class) === -1) {
         errors.push("rows[" + i + "] invalid epistemic_class: " + String(r.epistemic_class));
-      } else if (!hasExactCharterCrosswalk(r.epistemic_class, r.charter_categories)) {
+      } else if (!hasExactCharterCrosswalk(r.epistemic_class, r.charter_categories, isPlainObject(r.quantity) ? r.quantity.status : undefined)) {
         errors.push(
           "rows[" + i + "] charter_categories " + JSON.stringify(r.charter_categories) +
           " does not match exact Scientific Charter crosswalk for epistemic_class " + String(r.epistemic_class) +
@@ -1811,6 +1818,367 @@
     return errors;
   }
 
+  // =========================================================================
+  // Slice V2-B: Pure-JS Mirror of Competing-Mechanism (H2) & Reference
+  // Propulsion Comparators (Exact Parity with v2_comparators.py, §7.2.2)
+  // =========================================================================
+
+  var SPEED_OF_LIGHT_M_PER_S = 299792458.0;
+  var ELEMENTARY_CHARGE_C = 1.602176634e-19;
+  var XENON_ION_MASS_KG = 2.1801714e-25;
+
+  var ALLOWED_PRESSURE_REGIMES = Object.freeze([
+    "atmospheric_1atm_collisional",
+    "rarefied_or_high_vacuum"
+  ]);
+
+  var H2_ION_BOUNDS = Object.freeze({
+    current_a: Object.freeze([0.0, 5.0e-4]),
+    gap_m: Object.freeze([5.0e-3, 1.0e-1]),
+    mobility_m2_per_vs: Object.freeze([1.2e-4, 2.5e-4])
+  });
+
+  var H2_LORENTZ_BOUNDS = Object.freeze({
+    current_a: Object.freeze([0.0, 1.0e-1]),
+    length_m: Object.freeze([5.0e-2, 1.0]),
+    b_field_t: Object.freeze([2.5e-5, 6.5e-5])
+  });
+
+  var REF_PHOTON_BOUNDS = Object.freeze({
+    power_w: Object.freeze([0.0, 1.0e3])
+  });
+
+  var REF_ION_EXHAUST_BOUNDS = Object.freeze({
+    beam_current_a: Object.freeze([0.0, 1.0e-1]),
+    accel_voltage_v: Object.freeze([1.0e2, 5.0e3]),
+    ion_mass_kg: Object.freeze([1.67e-27, 4.0e-25])
+  });
+
+  function makeInvalidComparatorInput(reasonCode, note, epistemicClass, charterCategories) {
+    return {
+      status: "INVALID_COMPARATOR_INPUT",
+      value: null,
+      reason_code: reasonCode,
+      note: note,
+      epistemic_class: epistemicClass,
+      charter_categories: charterCategories.slice()
+    };
+  }
+
+  function parseStrictComparatorFloat(val, name) {
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+      if (typeof val === "number") {
+        return { ok: false, value: null, error: "Parameter '" + name + "' must be finite (NaN and +/-Infinity rejected)." };
+      }
+      return { ok: false, value: null, error: "Parameter '" + name + "' must be a strict finite number (booleans, strings, and null rejected)." };
+    }
+    return { ok: true, value: val === 0 ? 0.0 : val, error: null };
+  }
+
+  function checkClosedComparatorRange(fval, bounds, name) {
+    if (fval < bounds[0] || fval > bounds[1]) {
+      return "Parameter '" + name + "' (" + fval.toPrecision(6) + ") out of closed SI range [" + bounds[0].toPrecision(6) + ", " + bounds[1].toPrecision(6) + "].";
+    }
+    return null;
+  }
+
+  function evaluateH2IonWindAtmospheric(currentA, gapM, mobilityM2PerVs, pressureRegime) {
+    var ep = "CONDITIONAL_CONFOUNDER_MODEL";
+    var charter = ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"];
+
+    if (typeof pressureRegime !== "string" || ALLOWED_PRESSURE_REGIMES.indexOf(pressureRegime) === -1) {
+      return makeInvalidComparatorInput(
+        "UNSUPPORTED_PRESSURE_REGIME",
+        "pressure_regime must be strictly 'atmospheric_1atm_collisional' or 'rarefied_or_high_vacuum'.",
+        ep,
+        charter
+      );
+    }
+
+    var pairs = [
+      ["current_a", currentA],
+      ["gap_m", gapM],
+      ["mobility_m2_per_vs", mobilityM2PerVs]
+    ];
+    var parsed = {};
+    for (var i = 0; i < pairs.length; i++) {
+      var res = parseStrictComparatorFloat(pairs[i][1], pairs[i][0]);
+      if (!res.ok) {
+        return makeInvalidComparatorInput("NON_FINITE_OR_TYPE_ERROR", res.error, ep, charter);
+      }
+      parsed[pairs[i][0]] = res.value;
+    }
+
+    for (var j = 0; j < pairs.length; j++) {
+      var pname = pairs[j][0];
+      var rerr = checkClosedComparatorRange(parsed[pname], H2_ION_BOUNDS[pname], pname);
+      if (rerr !== null) {
+        return makeInvalidComparatorInput("OUT_OF_RANGE", rerr, ep, charter);
+      }
+    }
+
+    if (pressureRegime === "rarefied_or_high_vacuum") {
+      return {
+        status: "OUT_OF_MODEL_VALIDITY_REGIME",
+        value: null,
+        reason_code: "COLLISIONAL_DRIFT_INVALID_IN_VACUUM",
+        note: "1D collisional drift formula F_ion = I*d/mu is invalid in rarefied or high-vacuum regimes (gas density drops ~7.88 orders of magnitude from 760 Torr to 10^-5 Torr, Tajmar & Schreiber 2020); never extrapolate via mu ~ 1/P.",
+        epistemic_class: ep,
+        charter_categories: charter.slice()
+      };
+    }
+
+    var cur = parsed.current_a;
+    var forceN = cur === 0.0 ? 0.0 : (cur * parsed.gap_m) / parsed.mobility_m2_per_vs;
+    return {
+      status: "CONDITIONAL_ESTIMATE",
+      value_n: forceN,
+      unit: "N",
+      validity_regime: "atmospheric_1atm_collisional",
+      assumptions: [
+        "Steady, unipolar, space-charge-limited collisional ion drift at ~1 atm (760 Torr, Kn = lambda/d << 1).",
+        "Ion drift velocity dominates bulk airflow and neutral collisions transfer 100% of ion momentum to gas.",
+        "Order-of-magnitude upper-scale atmospheric confounder bound; NEVER extrapolated into vacuum."
+      ],
+      what_if_parameters: ["current_a", "gap_m", "mobility_m2_per_vs"],
+      epistemic_class: ep,
+      charter_categories: charter.slice()
+    };
+  }
+
+  function evaluateH2LorentzLeadBound(currentA, lengthM, bFieldT) {
+    var ep = "CONDITIONAL_CONFOUNDER_MODEL";
+    var charter = ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"];
+    var pairs = [
+      ["current_a", currentA],
+      ["length_m", lengthM],
+      ["b_field_t", bFieldT]
+    ];
+    var parsed = {};
+    for (var i = 0; i < pairs.length; i++) {
+      var res = parseStrictComparatorFloat(pairs[i][1], pairs[i][0]);
+      if (!res.ok) {
+        return makeInvalidComparatorInput("NON_FINITE_OR_TYPE_ERROR", res.error, ep, charter);
+      }
+      parsed[pairs[i][0]] = res.value;
+    }
+    for (var j = 0; j < pairs.length; j++) {
+      var pname = pairs[j][0];
+      var rerr = checkClosedComparatorRange(parsed[pname], H2_LORENTZ_BOUNDS[pname], pname);
+      if (rerr !== null) {
+        return makeInvalidComparatorInput("OUT_OF_RANGE", rerr, ep, charter);
+      }
+    }
+    var cur = parsed.current_a;
+    var forceN = cur === 0.0 ? 0.0 : cur * parsed.length_m * parsed.b_field_t;
+    return {
+      status: "CONDITIONAL_ESTIMATE",
+      value_n: forceN,
+      unit: "N",
+      validity_regime: "unshielded_straight_lead_perpendicular_b",
+      assumptions: [
+        "Single unshielded straight current segment perpendicular to uniform ambient magnetic field B_ambient.",
+        "Ignores twisted-pair/coaxial cancellation, AC EMI, electrostatic wire sag, and mechanical feedthrough creep.",
+        "Order-of-magnitude upper bound on geomagnetic lead artifacts only."
+      ],
+      what_if_parameters: ["current_a", "length_m", "b_field_t"],
+      epistemic_class: ep,
+      charter_categories: charter.slice()
+    };
+  }
+
+  function evaluateRefPhotonRecoil(powerW) {
+    var ep = "ESTABLISHED_MODEL";
+    var charter = ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"];
+    var res = parseStrictComparatorFloat(powerW, "power_w");
+    if (!res.ok) {
+      return makeInvalidComparatorInput("NON_FINITE_OR_TYPE_ERROR", res.error, ep, charter);
+    }
+    var rerr = checkClosedComparatorRange(res.value, REF_PHOTON_BOUNDS.power_w, "power_w");
+    if (rerr !== null) {
+      return makeInvalidComparatorInput("OUT_OF_RANGE", rerr, ep, charter);
+    }
+    var forceN = res.value === 0.0 ? 0.0 : res.value / SPEED_OF_LIGHT_M_PER_S;
+    return {
+      status: "CONDITIONAL_ESTIMATE",
+      value_n: forceN,
+      unit: "N",
+      validity_regime: "collimated_vacuum_em_beam",
+      assumptions: [
+        "Unidirectional collimated electromagnetic beam in vacuum (exact SI c = 299,792,458 m/s).",
+        "Demonstrates Maxwell EM momentum flux (~3.336 nN/W), requiring radiated energy carrying p = E/c."
+      ],
+      what_if_parameters: ["power_w"],
+      epistemic_class: ep,
+      charter_categories: charter.slice()
+    };
+  }
+
+  function evaluateRefIonExhaust(beamCurrentA, accelVoltageV, ionMassKg) {
+    var ep = "ESTABLISHED_MODEL";
+    var charter = ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"];
+    var pairs = [
+      ["beam_current_a", beamCurrentA],
+      ["accel_voltage_v", accelVoltageV],
+      ["ion_mass_kg", ionMassKg]
+    ];
+    var parsed = {};
+    for (var i = 0; i < pairs.length; i++) {
+      var res = parseStrictComparatorFloat(pairs[i][1], pairs[i][0]);
+      if (!res.ok) {
+        return makeInvalidComparatorInput("NON_FINITE_OR_TYPE_ERROR", res.error, ep, charter);
+      }
+      parsed[pairs[i][0]] = res.value;
+    }
+    for (var j = 0; j < pairs.length; j++) {
+      var pname = pairs[j][0];
+      var rerr = checkClosedComparatorRange(parsed[pname], REF_ION_EXHAUST_BOUNDS[pname], pname);
+      if (rerr !== null) {
+        return makeInvalidComparatorInput("OUT_OF_RANGE", rerr, ep, charter);
+      }
+    }
+    var ib = parsed.beam_current_a;
+    var forceN = ib === 0.0 ? 0.0 : ib * Math.sqrt((2.0 * parsed.ion_mass_kg * parsed.accel_voltage_v) / ELEMENTARY_CHARGE_C);
+    return {
+      status: "CONDITIONAL_ESTIMATE",
+      value_n: forceN,
+      unit: "N",
+      validity_regime: "monoenergetic_collimated_singly_ionized_exhaust",
+      assumptions: [
+        "Monoenergetic, collimated, singly ionized (q_i = e = 1.602176634e-19 C) propellant exhaust beam.",
+        "Ignores beam divergence and doubly charged ion fractions.",
+        "Achieves thrust strictly by expelling physical propellant mass (Delta p_craft = -Delta p_exhaust)."
+      ],
+      what_if_parameters: ["beam_current_a", "accel_voltage_v", "ion_mass_kg"],
+      epistemic_class: ep,
+      charter_categories: charter.slice()
+    };
+  }
+
+  // =========================================================================
+  // Slice V2-B: 6-Control Null-Control Laboratory Matrix (§5) &
+  // Coordinated Live 3-Point H2-WALL Clearance Sweep Config (§7.2.1)
+  // =========================================================================
+
+  var CLEARANCE_SWEEP_CONFIG = Object.freeze({
+    preset_id: "asymmetric_hv_80mm_bench",
+    n: 101,
+    box_widths_m: Object.freeze([0.080, 0.120, 0.160]),
+    left_electrode: Object.freeze({
+      center_x_m: -0.015,
+      center_y_m: 0.0,
+      radius_m: 0.007,
+      voltage_v: -20000.0
+    }),
+    right_electrode: Object.freeze({
+      center_x_m: 0.015,
+      center_y_m: 0.0,
+      radius_m: 0.007,
+      voltage_v: 0.0
+    }),
+    probe_xy_m: Object.freeze([0.0, 0.0]),
+    max_retries_per_step: 3,
+    backoff_delays_ms: Object.freeze([250, 500, 1000]),
+    step_deadline_ms: 2000
+  });
+
+  function buildClearanceSweepStepPayload(boxWidthM, requestId) {
+    return {
+      request_id: requestId,
+      mode: "grounded_box_2d",
+      parameters: {
+        n: CLEARANCE_SWEEP_CONFIG.n,
+        box_width_m: boxWidthM,
+        left_electrode: {
+          center_x_m: CLEARANCE_SWEEP_CONFIG.left_electrode.center_x_m,
+          center_y_m: CLEARANCE_SWEEP_CONFIG.left_electrode.center_y_m,
+          radius_m: CLEARANCE_SWEEP_CONFIG.left_electrode.radius_m,
+          voltage_v: CLEARANCE_SWEEP_CONFIG.left_electrode.voltage_v
+        },
+        right_electrode: {
+          center_x_m: CLEARANCE_SWEEP_CONFIG.right_electrode.center_x_m,
+          center_y_m: CLEARANCE_SWEEP_CONFIG.right_electrode.center_y_m,
+          radius_m: CLEARANCE_SWEEP_CONFIG.right_electrode.radius_m,
+          voltage_v: CLEARANCE_SWEEP_CONFIG.right_electrode.voltage_v
+        }
+      },
+      probe_xy_m: [
+        CLEARANCE_SWEEP_CONFIG.probe_xy_m[0],
+        CLEARANCE_SWEEP_CONFIG.probe_xy_m[1]
+      ],
+      include_convergence_study: false
+    };
+  }
+
+  var NULL_CONTROL_MATRIX = Object.freeze([
+    Object.freeze({
+      id: "NC-VAC",
+      short_label: "NC-VAC",
+      title: "High-Vacuum Pumpdown",
+      manipulation: "Evacuate chamber from 1 atm (760 Torr) to <= 10^-5 Torr.",
+      targeted_confounders: "H2-ION (atmospheric corona ion wind).",
+      expected_h0_h2: "Atmospheric ion wind vanishes as gas density drops ~7.88 orders of magnitude (760 Torr -> 10^-5 Torr); any remaining signal is bounded by balance noise (e.g., Tajmar & Schreiber 2020: +/-0.3 mg ~= +/-3 uN under studied configurations).",
+      expected_h1: "Patent claims vacuum electrostatic thrust persists without ambient gas (unvalidated published hypothesis).",
+      falsification_criterion: "Signal collapses with pressure below noise floor -> confirms H2-ION rather than vacuum propulsion.",
+      interactive_hook: "Toggle the H2-ION comparator pressure regime from Atmospheric (1 atm) to Rarefied / High Vacuum above to see collisional drift fail closed with OUT_OF_MODEL_VALIDITY_REGIME."
+    }),
+    Object.freeze({
+      id: "NC-POL",
+      short_label: "NC-POL",
+      title: "Polarity Inversion",
+      manipulation: "Invert applied high-voltage polarity (+V / -V swap) while preserving magnitude |V| and electrode geometry.",
+      targeted_confounders: "Trapped static surface charge, DC lead Lorentz reversal (H2-WIRE), and asymmetric corona onset.",
+      expected_h0_h2: "Pure Maxwell stress scales as E^2 (invariant under sign flip); linear-in-V static charge bias or DC current Lorentz forces reverse sign.",
+      expected_h1: "H1 Eq. (11) scales with E^2 -> magnitude and sign should remain invariant under pure polarity inversion.",
+      falsification_criterion: "Force flips sign or changes magnitude asymmetrically upon polarity swap -> indicates H2-WIRE, trapped charge, or corona asymmetry.",
+      interactive_hook: "Compare symmetric bipolar vs asymmetric grounded-box runs in V1 Solver (2D Grounded Box) and inspect sign behavior under Boundary A/B/C."
+    }),
+    Object.freeze({
+      id: "NC-FLIP",
+      short_label: "NC-FLIP",
+      title: "180 deg Physical Device Reversal",
+      manipulation: "Rotate the DUT 180 deg on the torsion balance inside fixed external leads and fixed vacuum chamber.",
+      targeted_confounders: "Fixed chamber-wall image attraction (H2-WALL), external feedthrough torque, thermal convection, and balance tilt.",
+      expected_h0_h2: "Apparatus-fixed chamber artifacts stay constant in laboratory coordinates (do NOT invert cleanly with DUT body axis).",
+      expected_h1: "Any genuine body-fixed DUT thrust must cleanly invert direction (-F) in laboratory coordinates upon 180 deg rotation.",
+      falsification_criterion: "Measured force fails to cleanly invert sign in lab frame -> proves chamber/lead/thermal artifact rather than body-fixed thrust.",
+      interactive_hook: "Inspect Boundary A (DUT) vs Boundary B (Chamber/Environment) in the 3D overlay and three-boundary ledger above."
+    }),
+    Object.freeze({
+      id: "NC-WALL",
+      short_label: "NC-WALL",
+      title: "Chamber Wall Clearance Variation",
+      manipulation: "Increase grounded conductive chamber-wall distance or enclose the DUT in a co-moving Faraday shield.",
+      targeted_confounders: "H2-WALL (external grounded chamber image-charge coupling).",
+      expected_h0_h2: "External wall-coupled electrostatic force decays toward zero as grounded walls recede or a co-moving Faraday shield closes Boundary A.",
+      expected_h1: "Any genuine isolated internal thrust must persist independent of outer chamber-wall clearance or co-moving shielding.",
+      falsification_criterion: "Force tracks chamber clearance or vanishes inside a co-moving Faraday shield -> confirms H2-WALL image-charge coupling.",
+      interactive_hook: "Run the Coordinated Live 3-Point 2D Clearance Sweep (W = 80, 120, 160 mm at n = 101) above. Strict non-conflation: this fixed-geometry 2D N/m model trend (8.38e-2 -> 1.96e-2 -> 8.43e-3 N/m) is a separate P1 benchmark illustration, NOT a universal monotonicity theorem and NEVER equated to 3D uN torsion-balance measurements."
+    }),
+    Object.freeze({
+      id: "NC-DUMMY",
+      short_label: "NC-DUMMY",
+      title: "Symmetric / Encapsulated Dummy Load",
+      manipulation: "Replace the asymmetric blade with a symmetric or fully potted dummy of matched mass, HV leakage, thermal power, and lead geometry.",
+      targeted_confounders: "H2-DRIFT (thermal buoyancy, outgassing, dielectric creep), EMI, and H2-WIRE lead artifacts.",
+      expected_h0_h2: "Dummy reproduces thermal, outgassing, EMI, and lead-Lorentz artifacts at the same power/current profile.",
+      expected_h1: "Symmetric/encapsulated dummy should yield zero body-fixed thrust compared to the asymmetric DUT.",
+      falsification_criterion: "Dummy reproduces the observed signal -> confirms H2-DRIFT, EMI, or H2-WIRE confounder.",
+      interactive_hook: "Compare asymmetric_hv_80mm_bench (-20 kV / 0 V) against symmetric bipolar_hv_80mm_bench (-10 kV / +10 kV) in the offline/live preset comparison above."
+    }),
+    Object.freeze({
+      id: "NC-ISO",
+      short_label: "NC-ISO",
+      title: "On-Board Isolated Power & Optical Trigger",
+      manipulation: "Power the DUT from an on-board battery/HV converter with optical telemetry, eliminating external HV feedthrough wires.",
+      targeted_confounders: "External HV feedthrough torque, cable sag/hysteresis, ground-return loops, and lead Lorentz forces (H2-WIRE).",
+      expected_h0_h2: "Eliminates wire-borne Boundary B momentum paths completely; leaves only vacuum field/chamber and thermal/outgassing paths.",
+      expected_h1: "Genuine propellantless thrust must persist without external high-voltage feedthrough leads.",
+      falsification_criterion: "Signal vanishes once external HV leads are removed -> confirms feedthrough/cable artifact (H2-WIRE).",
+      interactive_hook: "Adjust current, lead length, and ambient magnetic field in the H2-WIRE Lorentz comparator above (noting electrostatic lead pull remains UNKNOWN_UNMODELED)."
+    })
+  ]);
+
   return Object.freeze({
     SCHEMA_VERSION: SCHEMA_VERSION,
     WHOLE_BODY_THRUST_STATUS: WHOLE_BODY_THRUST_STATUS,
@@ -1826,6 +2194,21 @@
     H1_CONTESTED_DERIVATION_AUDIT: H1_CONTESTED_DERIVATION_AUDIT,
     SURFACE_A_QUALITATIVE_3D_DUT: SURFACE_A_QUALITATIVE_3D_DUT,
     SURFACE_B_QUANTITATIVE_ANALOGUES: SURFACE_B_QUANTITATIVE_ANALOGUES,
+    SPEED_OF_LIGHT_M_PER_S: SPEED_OF_LIGHT_M_PER_S,
+    ELEMENTARY_CHARGE_C: ELEMENTARY_CHARGE_C,
+    XENON_ION_MASS_KG: XENON_ION_MASS_KG,
+    ALLOWED_PRESSURE_REGIMES: ALLOWED_PRESSURE_REGIMES,
+    H2_ION_BOUNDS: H2_ION_BOUNDS,
+    H2_LORENTZ_BOUNDS: H2_LORENTZ_BOUNDS,
+    REF_PHOTON_BOUNDS: REF_PHOTON_BOUNDS,
+    REF_ION_EXHAUST_BOUNDS: REF_ION_EXHAUST_BOUNDS,
+    CLEARANCE_SWEEP_CONFIG: CLEARANCE_SWEEP_CONFIG,
+    NULL_CONTROL_MATRIX: NULL_CONTROL_MATRIX,
+    evaluateH2IonWindAtmospheric: evaluateH2IonWindAtmospheric,
+    evaluateH2LorentzLeadBound: evaluateH2LorentzLeadBound,
+    evaluateRefPhotonRecoil: evaluateRefPhotonRecoil,
+    evaluateRefIonExhaust: evaluateRefIonExhaust,
+    buildClearanceSweepStepPayload: buildClearanceSweepStepPayload,
     evaluateV1SyncPredicates: evaluateV1SyncPredicates,
     computeExactP1IntegrationContours: computeExactP1IntegrationContours,
     buildConvergenceStudyProvenance: buildConvergenceStudyProvenance,
