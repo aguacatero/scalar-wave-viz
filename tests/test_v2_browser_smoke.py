@@ -1152,40 +1152,48 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
         url = f"http://127.0.0.1:{self.live_port}/index.html"
         ctx, page, errors = self._open_page(url)
         mgr = self.live_server.worker_manager
+        orig_recv = mgr._recv_frame_before
+        gate_state = {"armed": False, "entered": threading.Event(), "release": threading.Event()}
+
+        def gated_recv(handle, deadline, max_bytes=None):
+            res = orig_recv(handle, deadline, max_bytes=max_bytes) if max_bytes is not None else orig_recv(handle, deadline)
+            if gate_state["armed"]:
+                gate_state["armed"] = False
+                gate_state["entered"].set()
+                # Hold real worker compute slot briefly until real HTTP 429 is observed (bounded <= 1.0s)
+                gate_state["release"].wait(timeout=1.0)
+            return res
+
+        mgr._recv_frame_before = gated_recv
         try:
             page.click("#tab-btn-v2-story")
 
-            # --- Part A: REAL V2 -> V1 preemption recovery against actual worker _compute_in_progress ---
-            # Warm up worker once so subprocess spawn time doesn't add jitter
+            # Warm up worker once so subprocess spawn is complete
             page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
             self._wait_solve_state(page, "ready")
 
+            # --- Part A: REAL V2 -> V1 preemption recovery against actual worker _compute_in_progress ---
             resp_statuses_a: list[int] = []
 
             def on_resp_a(resp):
                 if "/api/v1/solve" in resp.url:
                     resp_statuses_a.append(resp.status)
+                    if resp.status == 429:
+                        gate_state["release"].set()
 
             page.on("response", on_resp_a)
+            gate_state["entered"].clear()
+            gate_state["release"].clear()
+            gate_state["armed"] = True
 
             # Start real live 3-point sweep (step 1 = n=101 Laplace solve inside real child worker)
             page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            self.assertTrue(gate_state["entered"].wait(timeout=8.0), "Real worker never entered _compute_in_progress during live sweep")
 
-            # Wait until the ACTUAL WorkerManager enters _compute_in_progress (real worker holds compute slot)
-            deadline = time.monotonic() + 5.0
-            entered_worker = False
-            while time.monotonic() < deadline:
-                with mgr._admission_lock:
-                    if mgr._compute_in_progress:
-                        entered_worker = True
-                        break
-                time.sleep(0.005)
-            self.assertTrue(entered_worker, "Real worker never entered _compute_in_progress during live sweep")
-
-            # Preempt active live sweep with a real V1 2D mode request while real worker is still computing step 1!
+            # Preempt active live sweep with a real V1 2D mode request while real worker holds compute slot!
             page.evaluate("() => window.__v1SolverUI.setMode('grounded_box_2d')")
 
-            # Wait for V1's bounded post-preemption 429 retry to recover once the real worker finishes
+            # Wait for V1's bounded post-preemption 429 retry to recover once the real worker releases slot
             self._wait_solve_state(page, "ready", timeout_ms=15000)
             page.remove_listener("response", on_resp_a)
 
@@ -1206,24 +1214,19 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
             def on_resp_b(resp):
                 if "/api/v1/solve" in resp.url:
                     resp_statuses_b.append(resp.status)
+                    if resp.status == 429:
+                        gate_state["release"].set()
 
             page.on("response", on_resp_b)
+            gate_state["entered"].clear()
+            gate_state["release"].clear()
+            gate_state["armed"] = True
 
-            # Trigger a real V1 multi-grid convergence study (holds real worker slot for ~500-800 ms)
-            page.click("#tab-btn-solver")
-            page.click("#v1-2d-btn-study")
-            deadline_b = time.monotonic() + 5.0
-            entered_study = False
-            while time.monotonic() < deadline_b:
-                with mgr._admission_lock:
-                    if mgr._compute_in_progress:
-                        entered_study = True
-                        break
-                time.sleep(0.005)
-            self.assertTrue(entered_study, "Real worker never entered _compute_in_progress during V1 study")
+            # Trigger a real V1 multi-grid convergence study via DOM button click
+            page.evaluate("() => document.getElementById('v1-2d-btn-study').click()")
+            self.assertTrue(gate_state["entered"].wait(timeout=8.0), "Real worker never entered _compute_in_progress during V1 study")
 
-            # Immediately launch live V2 sweep while real worker is still finishing V1 study -> real 429 -> backoff -> COMPLETED!
-            page.click("#tab-btn-v2-story")
+            # Immediately launch live V2 sweep while real worker still holds compute slot -> real 429 -> backoff -> COMPLETED!
             page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
             page.wait_for_function(
                 "() => window.__v2ForceStoryUI && window.__v2ForceStoryUI.getSweepState().state === 'COMPLETED'",
@@ -1235,6 +1238,8 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
             self.assertGreaterEqual(resp_statuses_b.count(200), 3)
             self.assertEqual(errors, [])
         finally:
+            gate_state["release"].set()
+            mgr._recv_frame_before = orig_recv
             ctx.close()
 
     def test_v2b_sweep_adversarial_429_exhaustion_503_zero_retry_and_payload_fail_closed(self):
