@@ -43,7 +43,8 @@
   var sweepAbortController = null;
   var sweepRetryTimerId = null;
   var sweepOwnerToken = null;
-  var sweepInFlightFetch = false;
+  var sweepFetchAttemptSeq = 0;
+  var activeSweepFetchAttemptId = null;
   var sweepTransportEpoch = null;
   var sweepDiagnostic = "Ready to run live 3-point 2D clearance sweep via POST /api/v1/solve (coordinated single backend compute slot).";
 
@@ -991,6 +992,12 @@
           "PARTIAL SWEEP — INCOMPLETE (" + sweepState + ") | SOLVER BRIDGE OFFLINE: " +
           sweepDiagnostic +
           " Already-computed live row(s) above are strictly separate from the bundled B2 offline preset comparison below.";
+      } else if (isOffline && sweepState === "COMPLETED_ANOMALOUS_NONMONOTONIC") {
+        banner.className = "v1-banner v1-banner-warn";
+        banner.textContent =
+          "ANOMALOUS / NON-MONOTONIC SWEEP (COMPLETED_ANOMALOUS_NONMONOTONIC) | SOLVER BRIDGE OFFLINE: " +
+          sweepDiagnostic +
+          " Prior live row(s) above are strictly separate from the bundled B2 offline preset comparison below.";
       } else if (isOffline) {
         banner.className = "v1-banner v1-banner-warn";
         banner.textContent =
@@ -1081,8 +1088,8 @@
   function terminateSweep(nextState, reasonCode, note, options) {
     sweepGeneration += 1;
     clearSweepRetryTimer();
-    var wasInFlight = sweepInFlightFetch;
-    sweepInFlightFetch = false;
+    var wasInFlight = activeSweepFetchAttemptId !== null;
+    activeSweepFetchAttemptId = null;
     if (sweepAbortController) {
       try {
         sweepAbortController.abort();
@@ -1184,9 +1191,23 @@
       }
       var expectedFp = helpers.computeInputFingerprint("/api/v1/solve", payload);
 
+      sweepFetchAttemptSeq += 1;
+      var myAttemptId = sweepFetchAttemptSeq;
       var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       sweepAbortController = controller;
-      sweepInFlightFetch = true;
+      activeSweepFetchAttemptId = myAttemptId;
+
+      function releaseAttemptOwnership() {
+        // V2B-R2-F1: Guard BOTH in-flight ownership and controller cleanup strictly by
+        // monotonic attempt ID + sweep generation so a stale aborted/resolved fetch from
+        // an earlier sweep can NEVER erase a newer sweep's in-flight marker.
+        if (activeSweepFetchAttemptId === myAttemptId && myGen === sweepGeneration) {
+          activeSweepFetchAttemptId = null;
+          if (sweepAbortController === controller) {
+            sweepAbortController = null;
+          }
+        }
+      }
 
       var fetchOpts = {
         method: "POST",
@@ -1199,10 +1220,7 @@
 
       fetch("/api/v1/solve", fetchOpts).then(
         function (response) {
-          if (sweepAbortController === controller) {
-            sweepAbortController = null;
-          }
-          sweepInFlightFetch = false;
+          releaseAttemptOwnership();
           if (!isSweepCurrent()) return;
 
           var contentType = (response.headers && response.headers.get("content-type")) || "";
@@ -1392,10 +1410,7 @@
           );
         },
         function (err) {
-          if (sweepAbortController === controller) {
-            sweepAbortController = null;
-          }
-          sweepInFlightFetch = false;
+          releaseAttemptOwnership();
           if (!isSweepCurrent()) return;
           if (err && err.name === "AbortError") return;
           terminateSweep(
@@ -1560,6 +1575,7 @@
           generation: sweepGeneration,
           transportEpoch: sweepTransportEpoch,
           ownerToken: sweepOwnerToken,
+          hasInFlightFetch: activeSweepFetchAttemptId !== null,
           diagnostic: sweepDiagnostic,
           steps: sweepSteps.map(function (s) { return Object.assign({}, s); }),
           trendSummaryVisible: isTrendSummaryAllowed(isOffline)

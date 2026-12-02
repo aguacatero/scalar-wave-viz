@@ -1953,6 +1953,224 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
         finally:
             ctx.close()
 
+    def test_v2b_r2_f1_stale_sweep_a_rejection_preserves_sweep_b_inflight_and_v1_429_recovery(self):
+        """V2B-R2-F1: Stale aborted Sweep A rejection after synchronous Sweep B restart must preserve B's in-flight ownership, V1 bounded 429->200 recovery, and 503 0-retry precedence."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # Genuine verified 1D response from accepted adapter for V1 recovery target
+            req_1d = {
+                "request_id": 1,
+                "mode": "parallel_plate_1d",
+                "parameters": {"voltage_v": 1000.0, "gap_m": 0.01, "area_m2": 0.01},
+            }
+            _, real_1d_resp = adapter.solve_normalized_request(
+                adapter.validate_and_normalize_request("/api/v1/solve", req_1d)
+            )
+
+            # --- Part 1: Sweep A in-flight -> sync cancel(A) + start(B) -> A abort settles -> V1 preempts B -> 429 -> bounded retry 200 ---
+            held_sweep_routes = []
+            v1_statuses = []
+
+            def route_stale_a_then_b_then_v1_429_200(route):
+                post = json.loads(route.request.post_data or "{}")
+                if post.get("mode") == "grounded_box_2d":
+                    # Hold both Sweep A and Sweep B fetches genuinely in flight
+                    held_sweep_routes.append(route)
+                    return
+                # Preempting V1 1D request: return 429 on first attempt (Sweep B worker busy), then verified 200 on retry
+                if len(v1_statuses) == 0:
+                    v1_statuses.append(429)
+                    route.fulfill(
+                        status=429,
+                        content_type="application/json",
+                        body=json.dumps({"error": {"code": "WORKER_BUSY", "message": "Sweep B still finishing"}, "request_id": post.get("request_id")}),
+                    )
+                else:
+                    v1_statuses.append(200)
+                    resp = json.loads(json.dumps(real_1d_resp))
+                    resp["request_id"] = post.get("request_id")
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(resp))
+
+            page.route("**/api/v1/solve", route_stale_a_then_b_then_v1_429_200)
+
+            # 1. Start Sweep A with outstanding fetch
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(50)
+            self.assertEqual(len(held_sweep_routes), 1, "Sweep A fetch must be in flight")
+
+            # 2. Synchronously cancel A and start B in the SAME JS task (before A's abort rejection microtask settles)
+            sync_gens = page.evaluate(
+                """() => {
+                  const genA = window.__v2ForceStoryUI.getSweepState().generation;
+                  window.__v2ForceStoryUI.cancelLiveClearanceSweep();
+                  window.__v2ForceStoryUI.runLiveClearanceSweep();
+                  const stB = window.__v2ForceStoryUI.getSweepState();
+                  return { genA, genB: stB.generation, stateB: stB.state, inFlightImmediate: stB.hasInFlightFetch };
+                }"""
+            )
+            self.assertGreater(sync_gens["genB"], sync_gens["genA"])
+            self.assertEqual(sync_gens["stateB"], "RUNNING")
+            self.assertTrue(sync_gens["inFlightImmediate"])
+
+            # 3. Allow Sweep A's abort rejection microtask to settle and Sweep B's fetch to hit the route
+            page.wait_for_timeout(80)
+            self.assertEqual(len(held_sweep_routes), 2, "Sweep B fetch must be in flight")
+            st_b_after_a_settles = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(st_b_after_a_settles["state"], "RUNNING")
+            self.assertTrue(
+                st_b_after_a_settles["hasInFlightFetch"],
+                "V2B-R2-F1: Stale Sweep A abort rejection MUST NOT clear Sweep B's in-flight ownership marker",
+            )
+
+            # 4. V1 user request preempts Sweep B -> hits 429 -> bounded retry recovers on HTTP 200
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            self._wait_solve_state(page, "ready", timeout_ms=8000)
+
+            page.unroute("**/api/v1/solve", route_stale_a_then_b_then_v1_429_200)
+            for r in held_sweep_routes:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+
+            self.assertEqual(v1_statuses, [429, 200], f"Expected bounded V1 post-preemption 429->200 recovery, got {v1_statuses}")
+            snap_after = page.evaluate("() => window.__v2ForceStoryUI.getSnapshot()")
+            sw_after = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(snap_after["context_id"], "parallel_plate_1d")
+            self.assertEqual(snap_after["rows"][0]["quantity"]["status"], "COMPUTED_SCALAR_1D")
+            self.assertEqual(sw_after["state"], "CANCELLED")
+            self.assertFalse(sw_after["hasInFlightFetch"])
+            self.assertFalse(sw_after["trendSummaryVisible"])
+
+            # --- Part 2: Preserved 503 zero-retry precedence after stale A -> sync restart B -> V1 preemption ---
+            held_503_routes = []
+            v1_503_hits = {"count": 0}
+
+            def route_stale_a_then_b_then_v1_503(route):
+                post = json.loads(route.request.post_data or "{}")
+                if post.get("mode") == "grounded_box_2d":
+                    held_503_routes.append(route)
+                    return
+                v1_503_hits["count"] += 1
+                route.fulfill(
+                    status=503,
+                    content_type="application/json",
+                    body=json.dumps({"error": {"code": "WORKER_UNAVAILABLE_POISONED", "message": "Worker poisoned"}, "request_id": post.get("request_id")}),
+                )
+
+            page.route("**/api/v1/solve", route_stale_a_then_b_then_v1_503)
+            page.evaluate("() => window.__v2ForceStoryUI.runLiveClearanceSweep()")
+            page.wait_for_timeout(50)
+            page.evaluate("() => { window.__v2ForceStoryUI.cancelLiveClearanceSweep(); window.__v2ForceStoryUI.runLiveClearanceSweep(); }")
+            page.wait_for_timeout(80)
+            self.assertTrue(page.evaluate("() => window.__v2ForceStoryUI.getSweepState().hasInFlightFetch"))
+            page.evaluate("() => window.__v1SolverUI.setMode('parallel_plate_1d')")
+            self._wait_solve_state(page, "error", timeout_ms=5000)
+            page.wait_for_timeout(350)
+            page.unroute("**/api/v1/solve", route_stale_a_then_b_then_v1_503)
+            for r in held_503_routes:
+                try:
+                    r.abort()
+                except Exception:
+                    pass
+
+            self.assertEqual(v1_503_hits["count"], 1, "HTTP 503 after Sweep B preemption must perform strictly 0 retries")
+            self.assertEqual(page.evaluate("() => window.__v1SolverUI.getState().lastError.code"), "WORKER_UNAVAILABLE_POISONED")
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_r2_f2_nonmonotonic_completed_sweep_preserves_warning_offline(self):
+        """V2B-R2-F2: Completed balanced nonmonotonic sweep preserves BOTH anomalous warning and SOLVER BRIDGE OFFLINE after offline transition."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            real_by_w = {}
+            for w in (0.08, 0.12, 0.16):
+                req = {
+                    "request_id": 1,
+                    "mode": "grounded_box_2d",
+                    "parameters": {
+                        "n": 101,
+                        "box_width_m": w,
+                        "left_electrode": {"center_x_m": -0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": -20000.0},
+                        "right_electrode": {"center_x_m": 0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": 0.0},
+                    },
+                    "probe_xy_m": [0.0, 0.0],
+                    "include_convergence_study": False,
+                }
+                _, real_by_w[w] = adapter.solve_normalized_request(
+                    adapter.validate_and_normalize_request("/api/v1/solve", req)
+                )
+
+            enc_nonmono = {0.08: 2.0e-2, 0.12: 5.0e-2, 0.16: 3.0e-2}
+
+            def route_nonmono(route):
+                post = json.loads(route.request.post_data or "{}")
+                w = round(post["parameters"]["box_width_m"], 3)
+                base = json.loads(json.dumps(real_by_w[w]))
+                base["request_id"] = post["request_id"]
+                fb = base["force_budget"]
+                enc_fx = enc_nonmono[w]
+                residual_fx = 1.5e-5
+                left_fx = 0.10
+                right_fx = residual_fx - left_fx - enc_fx
+                fb["left_electrode_fx_n_per_m"] = left_fx
+                fb["left_electrode_fy_n_per_m"] = 0.0
+                fb["right_electrode_fx_n_per_m"] = right_fx
+                fb["right_electrode_fy_n_per_m"] = 0.0
+                fb["enclosure_reaction_fx_n_per_m"] = enc_fx
+                fb["enclosure_reaction_fy_n_per_m"] = 0.0
+                fb["net_electrostatic_force_fx_n_per_m"] = residual_fx
+                fb["net_electrostatic_force_fy_n_per_m"] = 0.0
+                fb["net_electrostatic_force_norm_n_per_m"] = abs(residual_fx)
+                fb["tolerance_n_per_m"] = 1e-4
+                fb["is_force_balanced_to_tolerance"] = True
+                fb["force_closure_status"] = "BALANCED_WITHIN_TOLERANCE"
+                fb["relative_closure_residual"] = abs(residual_fx) / max(abs(left_fx), abs(right_fx), abs(enc_fx))
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(base))
+
+            page.route("**/api/v1/solve", route_nonmono)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'COMPLETED_ANOMALOUS_NONMONOTONIC'",
+                timeout=8000,
+            )
+            page.unroute("**/api/v1/solve", route_nonmono)
+
+            # Switch transport offline after completed anomalous nonmonotonic sweep
+            page.evaluate("() => window.__v1SolverUI.setTransportMode('offline')")
+            page.wait_for_function("() => window.__v1SolverUI.getState().transportMode === 'offline'", timeout=4000)
+
+            sw_off = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(sw_off["state"], "COMPLETED_ANOMALOUS_NONMONOTONIC")
+            self.assertFalse(sw_off["trendSummaryVisible"])
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden())
+
+            # Banner MUST visibly preserve BOTH anomalous/nonmonotonic warning AND SOLVER BRIDGE OFFLINE
+            banner_txt = page.locator("#v2-sweep-status-banner").inner_text()
+            self.assertIn("ANOMALOUS / NON-MONOTONIC SWEEP", banner_txt)
+            self.assertIn("COMPLETED_ANOMALOUS_NONMONOTONIC", banner_txt)
+            self.assertIn("did NOT decrease monotonically", banner_txt)
+            self.assertIn("case-specific decay claim withheld", banner_txt)
+            self.assertIn("SOLVER BRIDGE OFFLINE", banner_txt)
+            self.assertNotIn("decays as walls recede", banner_txt)
+
+            # Prior live rows remain labeled distinct from separate bundled B2 offline card
+            for idx in range(3):
+                row_txt = page.locator("#v2-sweep-tbody tr").nth(idx).inner_text()
+                self.assertIn("PRIOR LIVE STEP", row_txt)
+            self.assertTrue(page.locator("#v2-sweep-offline-card").is_visible())
+            self.assertIn("NOT Live Sweep Data", page.locator("#v2-sweep-offline-card").inner_text())
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()
