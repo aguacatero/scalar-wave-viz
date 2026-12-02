@@ -1708,12 +1708,33 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
             nc_wall_txt = page.locator("#v2-nc-tabpanel").inner_text()
             self.assertIn("NOT a universal monotonicity theorem", nc_wall_txt)
             self.assertIn("NEVER equated to 3D uN", nc_wall_txt)
+            self.assertIn("consistent with, not uniquely diagnostic of", nc_wall_txt)
+            self.assertIn("sigma_F", nc_wall_txt)
             page.keyboard.press("End")
             self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-ISO")
             page.keyboard.press("Home")
             self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-VAC")
             page.keyboard.press("ArrowLeft")
             self.assertEqual(page.evaluate("() => window.__v2ForceStoryUI.getNullControlState().activeId"), "NC-ISO")
+
+            # V2B-R1-F1: Verify ALL 6 rendered null-control panels display §5 fields & zero overclaiming verbs
+            overclaim_pat = re.compile(r"\b(?:proves?|proved|proving|confirms?|confirmed|confirming)\b", re.IGNORECASE)
+            for nc_id in ("NC-VAC", "NC-POL", "NC-FLIP", "NC-WALL", "NC-DUMMY", "NC-ISO"):
+                page.evaluate("(id) => window.__v2ForceStoryUI.selectNullControl(id)", nc_id)
+                panel_txt = page.locator("#v2-nc-tabpanel").inner_text()
+                for heading in (
+                    "Experimental Manipulation",
+                    "Observable & SI Units",
+                    "H0 Conventional Prediction",
+                    "H1 Patent Hypothesis Prediction",
+                    "H2 Confounder Signature",
+                    "Key Assumptions & Limitations",
+                    "Qualified Scientific Interpretation",
+                ):
+                    self.assertIn(heading, panel_txt, f"{nc_id} missing heading {heading!r}")
+                self.assertIn("uN", panel_txt, f"{nc_id} missing SI unit uN")
+                self.assertIn("sigma_F", panel_txt, f"{nc_id} missing uncertainty +/- sigma_F")
+                self.assertIsNone(overclaim_pat.search(panel_txt), f"{nc_id} rendered overclaiming verb in: {panel_txt}")
 
             # 5. Desktop & Mobile responsive overflow check (<= 1 px) and zero raw LaTeX
             for vp in ({"width": 1280, "height": 860}, {"width": 390, "height": 844}, {"width": 375, "height": 812}):
@@ -1724,6 +1745,210 @@ class V2ForceStoryBrowserTests(unittest.TestCase):
 
             v2_dom_text = page.locator("#tab-v2-story").inner_text()
             self.assertIsNone(re.search(r"\\(?:frac|nabla|varepsilon|propto|oint|partial)\b", v2_dom_text))
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_r1_f2_sweep_unbalanced_200_and_nonmonotonic_trend_fail_closed(self):
+        """V2B-R1-F2: Schema-valid unbalanced HTTP 200 (|F_net| >= 1e-4) and balanced nonmonotonic 200s must NOT report verified decay completion."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # Generate real adapter-backed payloads for 80, 120, 160 mm to clone valid provenance & fingerprints
+            real_by_w = {}
+            for w in (0.08, 0.12, 0.16):
+                req = {
+                    "request_id": 1,
+                    "mode": "grounded_box_2d",
+                    "parameters": {
+                        "n": 101,
+                        "box_width_m": w,
+                        "left_electrode": {"center_x_m": -0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": -20000.0},
+                        "right_electrode": {"center_x_m": 0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": 0.0},
+                    },
+                    "probe_xy_m": [0.0, 0.0],
+                    "include_convergence_study": False,
+                }
+                _, real_by_w[w] = adapter.solve_normalized_request(adapter.validate_and_normalize_request("/api/v1/solve", req))
+
+            def make_consistent_200(w_m, req_id, enc_fx, residual_fx):
+                """Return a schema-valid, mathematically self-consistent HTTP 200 response with exact chosen enc_fx and residual_fx."""
+                base = json.loads(json.dumps(real_by_w[w_m]))
+                base["request_id"] = req_id
+                fb = base["force_budget"]
+                left_fx = 0.10
+                right_fx = residual_fx - left_fx - enc_fx
+                fb["left_electrode_fx_n_per_m"] = left_fx
+                fb["left_electrode_fy_n_per_m"] = 0.0
+                fb["right_electrode_fx_n_per_m"] = right_fx
+                fb["right_electrode_fy_n_per_m"] = 0.0
+                fb["enclosure_reaction_fx_n_per_m"] = enc_fx
+                fb["enclosure_reaction_fy_n_per_m"] = 0.0
+                fb["net_electrostatic_force_fx_n_per_m"] = residual_fx
+                fb["net_electrostatic_force_fy_n_per_m"] = 0.0
+                norm = abs(residual_fx)
+                fb["net_electrostatic_force_norm_n_per_m"] = norm
+                balanced = norm < 1e-4
+                fb["tolerance_n_per_m"] = 1e-4
+                fb["is_force_balanced_to_tolerance"] = balanced
+                fb["force_closure_status"] = "BALANCED_WITHIN_TOLERANCE" if balanced else "UNBALANCED_EXCEEDS_TOLERANCE"
+                fb["relative_closure_residual"] = norm / max(abs(left_fx), abs(right_fx), abs(enc_fx), 1e-12)
+                return base
+
+            # --- Subcase A: Step 1 balanced, Step 2 schema-valid UNBALANCED (|F_net| = 2.5e-4 >= 1e-4) ---
+            dispatched_a = []
+
+            def route_unbalanced_step2(route):
+                post = json.loads(route.request.post_data or "{}")
+                w = round(post["parameters"]["box_width_m"], 3)
+                dispatched_a.append(w)
+                if w == 0.08:
+                    payload = make_consistent_200(0.08, post["request_id"], 8.38e-2, 2.0e-5)
+                else:
+                    payload = make_consistent_200(w, post["request_id"], 1.96e-2, 2.5e-4)
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(payload))
+
+            page.route("**/api/v1/solve", route_unbalanced_step2)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_UNBALANCED'",
+                timeout=8000,
+            )
+            page.unroute("**/api/v1/solve", route_unbalanced_step2)
+
+            sw_a = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(dispatched_a, [0.08, 0.12], "Step 3 must not run after unbalanced Step 2 failure")
+            self.assertEqual(sw_a["state"], "PARTIAL_ABORTED_UNBALANCED")
+            self.assertFalse(sw_a["trendSummaryVisible"])
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden())
+            self.assertEqual(sw_a["steps"][0]["status"], "COMPUTED")
+            self.assertEqual(sw_a["steps"][1]["status"], "UNBALANCED_CLOSURE_FAILED")
+            self.assertEqual(sw_a["steps"][1]["force_closure_status"], "UNBALANCED_EXCEEDS_TOLERANCE")
+            self.assertEqual(sw_a["steps"][2]["status"], "NOT_RUN_SWEEP_TERMINATED")
+            self.assertIsNone(sw_a["steps"][2]["value"])
+            banner_a = page.locator("#v2-sweep-status-banner").inner_text()
+            self.assertIn("PARTIAL SWEEP — INCOMPLETE", banner_a)
+            self.assertIn("PARTIAL_ABORTED_UNBALANCED", banner_a)
+            self.assertNotIn("COMPLETED —", banner_a)
+
+            # --- Subcase B: All 3 steps schema-valid & balanced (< 1e-4), but NON-MONOTONIC |F_enc,x| (2.0e-2 -> 5.0e-2 -> 3.0e-2) ---
+            enc_nonmono = {0.08: 2.0e-2, 0.12: 5.0e-2, 0.16: 3.0e-2}
+
+            def route_nonmonotonic(route):
+                post = json.loads(route.request.post_data or "{}")
+                w = round(post["parameters"]["box_width_m"], 3)
+                payload = make_consistent_200(w, post["request_id"], enc_nonmono[w], 1.5e-5)
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(payload))
+
+            page.route("**/api/v1/solve", route_nonmonotonic)
+            page.click("#v2-sweep-btn-run")
+            page.wait_for_function(
+                "() => window.__v2ForceStoryUI.getSweepState().state === 'COMPLETED_ANOMALOUS_NONMONOTONIC'",
+                timeout=8000,
+            )
+            page.unroute("**/api/v1/solve", route_nonmonotonic)
+
+            sw_b = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+            self.assertEqual(sw_b["state"], "COMPLETED_ANOMALOUS_NONMONOTONIC")
+            self.assertFalse(sw_b["trendSummaryVisible"])
+            self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden())
+            banner_b = page.locator("#v2-sweep-status-banner").inner_text()
+            self.assertIn("ANOMALOUS / NON-MONOTONIC", banner_b)
+            self.assertIn("did NOT decrease monotonically", banner_b)
+            self.assertNotIn("decays as walls recede", banner_b)
+            self.assertFalse(page.evaluate("() => window.__v1SolverUI.hasExternalSweepOwner()"))
+            self.assertEqual(errors, [])
+        finally:
+            ctx.close()
+
+    def test_v2b_r1_f3_mid_sweep_static_and_transport_only_fallback_preserves_partial_warning(self):
+        """V2B-R1-F3: HTTP 501/405/404 non-JSON and V1_A_TRANSPORT_ONLY after a computed Step 1 preserve PARTIAL SWEEP — INCOMPLETE alongside offline B2 fallback."""
+        url = f"http://127.0.0.1:{self.live_port}/index.html"
+        ctx, page, errors = self._open_page(url)
+        try:
+            page.click("#tab-btn-v2-story")
+
+            # Genuine verified live Step 1 response from accepted adapter
+            step1_req = {
+                "request_id": 1,
+                "mode": "grounded_box_2d",
+                "parameters": {
+                    "n": 101,
+                    "box_width_m": 0.08,
+                    "left_electrode": {"center_x_m": -0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": -20000.0},
+                    "right_electrode": {"center_x_m": 0.015, "center_y_m": 0.0, "radius_m": 0.007, "voltage_v": 0.0},
+                },
+                "probe_xy_m": [0.0, 0.0],
+                "include_convergence_study": False,
+            }
+            _, step1_real = adapter.solve_normalized_request(adapter.validate_and_normalize_request("/api/v1/solve", step1_req))
+
+            variants = [
+                ("static_501", 501, "text/html", "<html><body>501 Unsupported method</body></html>"),
+                ("static_405", 405, "text/html", "<html><body>405 Method Not Allowed</body></html>"),
+                ("static_404", 404, "text/html", "<html><body>404 Not Found</body></html>"),
+                ("transport_only", 200, "application/json", json.dumps({"status": "V1_A_TRANSPORT_ONLY", "request_id": 2})),
+            ]
+
+            for label, status_code, ctype, body_text in variants:
+                # Reset to live mode before each variant
+                page.evaluate("() => window.__v1SolverUI.setTransportMode('live')")
+                widths_seen = []
+
+                def route_mid_fallback(route):
+                    post = json.loads(route.request.post_data or "{}")
+                    w = round(post["parameters"]["box_width_m"], 3)
+                    widths_seen.append(w)
+                    if w == 0.08:
+                        resp = json.loads(json.dumps(step1_real))
+                        resp["request_id"] = post["request_id"]
+                        route.fulfill(status=200, content_type="application/json", body=json.dumps(resp))
+                    else:
+                        route.fulfill(status=status_code, content_type=ctype, body=body_text)
+
+                page.route("**/api/v1/solve", route_mid_fallback)
+                page.click("#v2-sweep-btn-run")
+                page.wait_for_function(
+                    "() => window.__v1SolverUI.getState().transportMode === 'offline' && window.__v2ForceStoryUI.getSweepState().state === 'PARTIAL_ABORTED_OFFLINE_FALLBACK'",
+                    timeout=8000,
+                )
+                page.wait_for_timeout(150)
+                page.unroute("**/api/v1/solve", route_mid_fallback)
+
+                self.assertEqual(widths_seen, [0.08, 0.12], f"{label}: step 3 must never dispatch after fallback")
+                sw = page.evaluate("() => window.__v2ForceStoryUI.getSweepState()")
+                self.assertEqual(sw["state"], "PARTIAL_ABORTED_OFFLINE_FALLBACK", label)
+                self.assertFalse(sw["trendSummaryVisible"], label)
+                self.assertTrue(page.locator("#v2-sweep-trend-card").is_hidden(), label)
+
+                # Step 1 live value preserved; Steps 2 & 3 terminated with null value
+                self.assertEqual(sw["steps"][0]["status"], "COMPUTED", label)
+                self.assertAlmostEqual(
+                    sw["steps"][0]["enclosure_fx_n_per_m"],
+                    step1_real["force_budget"]["enclosure_reaction_fx_n_per_m"],
+                    places=9,
+                )
+                self.assertEqual(sw["steps"][1]["status"], "NOT_RUN_SWEEP_TERMINATED", label)
+                self.assertIsNone(sw["steps"][1]["value"], label)
+                self.assertEqual(sw["steps"][2]["status"], "NOT_RUN_SWEEP_TERMINATED", label)
+                self.assertIsNone(sw["steps"][2]["value"], label)
+
+                # Banner MUST preserve BOTH PARTIAL SWEEP — INCOMPLETE AND SOLVER BRIDGE OFFLINE
+                banner_txt = page.locator("#v2-sweep-status-banner").inner_text()
+                self.assertIn("PARTIAL SWEEP — INCOMPLETE", banner_txt, label)
+                self.assertIn("PARTIAL_ABORTED_OFFLINE_FALLBACK", banner_txt, label)
+                self.assertIn("SOLVER BRIDGE OFFLINE", banner_txt, label)
+
+                # Table row 1 explicitly distinguishes prior live step from separate bundled B2 offline card
+                row1_txt = page.locator("#v2-sweep-tbody tr").nth(0).inner_text()
+                self.assertIn("PRIOR LIVE STEP", row1_txt, label)
+                self.assertTrue(page.locator("#v2-sweep-offline-card").is_visible(), label)
+                off_txt = page.locator("#v2-sweep-offline-card").inner_text()
+                self.assertIn("NOT Live Sweep Data", off_txt, label)
+                self.assertTrue(page.locator("#v2-sweep-btn-run").is_disabled(), label)
+
             self.assertEqual(errors, [])
         finally:
             ctx.close()

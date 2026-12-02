@@ -1501,6 +1501,38 @@ class V2ForceStoryContractTests(unittest.TestCase):
         nc_wall = next(c for c in info["controls"] if c["id"] == "NC-WALL")
         self.assertIn("NOT a universal monotonicity theorem", nc_wall["interactive_hook"])
         self.assertIn("NEVER equated to 3D uN", nc_wall["interactive_hook"])
+        self.assertIn("consistent with, not uniquely diagnostic of", nc_wall["expected_h2"])
+        self.assertIn("consistent with, not uniquely diagnostic of", nc_wall["qualified_interpretation"])
+        self.assertIn("NC-DUMMY", nc_wall["assumptions_and_limitations"])
+        self.assertIn("NC-ISO", nc_wall["assumptions_and_limitations"])
+        self.assertIn("Never equate 2D N/m", nc_wall["assumptions_and_limitations"])
+
+        # V2B-R1-F1: Enforce full frozen V2 Spec §5 schema & qualified scientific language across all 6 controls
+        overclaim_pat = re.compile(r"\b(?:proves?|proved|proving|confirms?|confirmed|confirming)\b", re.IGNORECASE)
+        required_nc_fields = (
+            "manipulation",
+            "observable_and_units",
+            "targeted_confounders",
+            "expected_h0",
+            "expected_h1",
+            "expected_h2",
+            "assumptions_and_limitations",
+            "qualified_interpretation",
+            "interactive_hook",
+        )
+        for ctrl in info["controls"]:
+            cid = ctrl["id"]
+            self.assertNotIn("expected_h0_h2", ctrl, f"{cid} must separate H0 and H2 predictions per §5")
+            for fld in required_nc_fields:
+                self.assertIn(fld, ctrl, f"{cid} missing required §5 field {fld}")
+                self.assertIsInstance(ctrl[fld], str, f"{cid}.{fld} must be a string")
+                self.assertGreater(len(ctrl[fld].strip()), 10, f"{cid}.{fld} must be substantive")
+                self.assertIsNone(
+                    overclaim_pat.search(ctrl[fld]),
+                    f"{cid}.{fld} contains unsupported proof/confirmation wording: {ctrl[fld]!r}",
+                )
+            self.assertIn("uN", ctrl["observable_and_units"], f"{cid} observable must specify SI force unit uN")
+            self.assertIn("sigma_F", ctrl["observable_and_units"], f"{cid} observable must include measurement uncertainty +/- sigma_F")
 
         # Execute all 3 sweep payloads through the REAL accepted v1_solver_adapter
         enc_mags = []
@@ -1529,6 +1561,29 @@ class V2ForceStoryContractTests(unittest.TestCase):
         self.assertAlmostEqual(enc_mags[0], 8.38e-2, delta=5e-3)
         self.assertAlmostEqual(enc_mags[1], 1.96e-2, delta=2e-3)
         self.assertAlmostEqual(enc_mags[2], 8.43e-3, delta=1e-3)
+
+    def test_v2b_r1_f4_oversized_python_int_overflow_fail_closed(self):
+        """V2B-R1-F4: Oversized Python integers (10**1000, -10**1000) fail closed with INVALID_COMPARATOR_INPUT across all 4 comparators & vacuum priority."""
+        for huge in (10**1000, -(10**1000)):
+            calls = [
+                ("ion_atm_cur", comp.evaluate_h2_ion_wind_atmospheric(huge, 2e-2, 2e-4, "atmospheric_1atm_collisional")),
+                ("ion_atm_gap", comp.evaluate_h2_ion_wind_atmospheric(5e-5, huge, 2e-4, "atmospheric_1atm_collisional")),
+                ("ion_atm_mob", comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, huge, "atmospheric_1atm_collisional")),
+                ("ion_vac_priority_cur", comp.evaluate_h2_ion_wind_atmospheric(huge, 2e-2, 2e-4, "rarefied_or_high_vacuum")),
+                ("ion_vac_priority_gap", comp.evaluate_h2_ion_wind_atmospheric(5e-5, huge, 2e-4, "rarefied_or_high_vacuum")),
+                ("ion_vac_priority_mob", comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, huge, "rarefied_or_high_vacuum")),
+                ("wire_cur", comp.evaluate_h2_lorentz_lead_bound(huge, 0.3, 5e-5)),
+                ("wire_len", comp.evaluate_h2_lorentz_lead_bound(1e-2, huge, 5e-5)),
+                ("wire_b", comp.evaluate_h2_lorentz_lead_bound(1e-2, 0.3, huge)),
+                ("photon_pow", comp.evaluate_ref_photon_recoil(huge)),
+                ("exhaust_cur", comp.evaluate_ref_ion_exhaust(huge, 1000.0, comp.XENON_ION_MASS_KG)),
+                ("exhaust_volt", comp.evaluate_ref_ion_exhaust(1e-2, huge, comp.XENON_ION_MASS_KG)),
+                ("exhaust_mass", comp.evaluate_ref_ion_exhaust(1e-2, 1000.0, huge)),
+            ]
+            for label, res in calls:
+                self.assertEqual(res["status"], "INVALID_COMPARATOR_INPUT", f"{label} ({huge > 0})")
+                self.assertIsNone(res["value"], f"{label} value must be None")
+                self.assertEqual(res["reason_code"], "NON_FINITE_OR_TYPE_ERROR", f"{label} reason_code")
 
 
 if __name__ == "__main__":

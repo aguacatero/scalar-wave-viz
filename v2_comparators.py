@@ -67,7 +67,10 @@ def _invalid_input(reason_code: str, note: str, epistemic_class: str, charter_ca
 def _parse_strict_finite_float(val: Any, name: str) -> tuple[float | None, str | None]:
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         return None, f"Parameter '{name}' must be a strict finite number (booleans, strings, and null rejected)."
-    fval = float(val)
+    try:
+        fval = float(val)
+    except OverflowError:
+        return None, f"Parameter '{name}' exceeds IEEE-754 float64 range (oversized integer rejected)."
     if not math.isfinite(fval):
         return None, f"Parameter '{name}' must be finite (NaN and +/-Infinity rejected)."
     return (0.0 if fval == 0.0 else fval), None

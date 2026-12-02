@@ -860,11 +860,14 @@
           '<span class="v2-status-chip v2-chip-ok">NULL CONTROL</span>' +
         "</div>" +
         '<dl class="v2-nc-dl">' +
-          "<dt>Physical Manipulation</dt><dd>" + escapeHtml(found.manipulation) + "</dd>" +
+          "<dt>Experimental Manipulation</dt><dd>" + escapeHtml(found.manipulation) + "</dd>" +
+          "<dt>Observable &amp; SI Units</dt><dd>" + escapeHtml(found.observable_and_units) + "</dd>" +
           "<dt>Targeted Confounders</dt><dd>" + escapeHtml(found.targeted_confounders) + "</dd>" +
-          "<dt>Expected Behavior under H0 / H2</dt><dd>" + escapeHtml(found.expected_h0_h2) + "</dd>" +
-          "<dt>Expected Behavior under H1 (Published Hypothesis)</dt><dd>" + escapeHtml(found.expected_h1) + "</dd>" +
-          "<dt>Falsification Criterion</dt><dd>" + escapeHtml(found.falsification_criterion) + "</dd>" +
+          "<dt>H0 Conventional Prediction</dt><dd>" + escapeHtml(found.expected_h0) + "</dd>" +
+          "<dt>H1 Patent Hypothesis Prediction</dt><dd>" + escapeHtml(found.expected_h1) + "</dd>" +
+          "<dt>H2 Confounder Signature</dt><dd>" + escapeHtml(found.expected_h2) + "</dd>" +
+          "<dt>Key Assumptions &amp; Limitations</dt><dd>" + escapeHtml(found.assumptions_and_limitations) + "</dd>" +
+          "<dt>Qualified Scientific Interpretation</dt><dd>" + escapeHtml(found.qualified_interpretation) + "</dd>" +
           "<dt>Interactive Explorer Hook</dt><dd>" + escapeHtml(found.interactive_hook) + "</dd>" +
         "</dl>";
     }
@@ -898,25 +901,61 @@
     host.innerHTML =
       '<div class="ledger-table-wrapper">' +
         '<table class="ledger-table v2-ledger-table" aria-label="Offline B2 Preset Enclosure Reaction Comparison">' +
-          "<thead><tr><th>Preset (W = 80 mm, n = 101)</th><th>F<sub>enc,x</sub> (N/m)</th><th>|F<sub>net</sub>| (N/m)</th></tr></thead>" +
+          "<thead><tr><th>Bundled B2 Preset (W = 80 mm, n = 101)</th><th>F<sub>enc,x</sub> (N/m)</th><th>|F<sub>net</sub>| (N/m)</th></tr></thead>" +
           "<tbody>" +
             "<tr><th scope='row'>asymmetric_hv_80mm_bench (&minus;20 kV / 0 V)</th><td>" + escapeHtml(fmtSignedSci(asym.force_budget.enclosure_reaction_fx_n_per_m, "N/m")) + "</td><td>" + escapeHtml(fmtSci(asym.force_budget.net_electrostatic_force_norm_n_per_m, "N/m")) + "</td></tr>" +
             "<tr><th scope='row'>bipolar_hv_80mm_bench (&minus;10 kV / +10 kV)</th><td>" + escapeHtml(fmtSignedSci(bip.force_budget.enclosure_reaction_fx_n_per_m, "N/m")) + "</td><td>" + escapeHtml(fmtSci(bip.force_budget.net_electrostatic_force_norm_n_per_m, "N/m")) + "</td></tr>" +
           "</tbody>" +
         "</table>" +
       "</div>" +
-      '<p class="v2-comp-note">Single-ended HV (&minus;20 kV / 0 V) drives unbalanced external flux onto the grounded 0 V box, whereas symmetric bipolar (&minus;10 kV / +10 kV) cancels external box coupling by symmetry (2D N/m benchmark only).</p>';
+      '<p class="v2-comp-note">Committed B2 offline reference snapshots (distinct from any live clearance sweep rows above). Single-ended HV (&minus;20 kV / 0 V) drives unbalanced external flux onto the grounded 0 V box, whereas symmetric bipolar (&minus;10 kV / +10 kV) cancels external box coupling by symmetry (2D N/m benchmark only).</p>';
+  }
+
+  function isBalancedSweepForceBudget(fb) {
+    if (!fb || typeof fb !== "object") return false;
+    if (fb.force_closure_status !== "BALANCED_WITHIN_TOLERANCE") return false;
+    if (fb.is_force_balanced_to_tolerance !== true) return false;
+    var norm = fb.net_electrostatic_force_norm_n_per_m;
+    var encFx = fb.enclosure_reaction_fx_n_per_m;
+    if (typeof norm !== "number" || !Number.isFinite(norm) || norm < 0) return false;
+    if (norm >= Data.FORCE_BALANCE_TOLERANCE_N_PER_M) return false;
+    if (typeof encFx !== "number" || !Number.isFinite(encFx)) return false;
+    return true;
+  }
+
+  function isBalancedComputedStep(st) {
+    if (!st || st.status !== "COMPUTED") return false;
+    if (st.force_closure_status !== "BALANCED_WITHIN_TOLERANCE") return false;
+    if (st.is_force_balanced_to_tolerance !== true) return false;
+    if (typeof st.residual_norm_n_per_m !== "number" || !Number.isFinite(st.residual_norm_n_per_m) || st.residual_norm_n_per_m < 0) {
+      return false;
+    }
+    if (st.residual_norm_n_per_m >= Data.FORCE_BALANCE_TOLERANCE_N_PER_M) return false;
+    if (typeof st.enclosure_fx_n_per_m !== "number" || !Number.isFinite(st.enclosure_fx_n_per_m)) return false;
+    return true;
+  }
+
+  function isMonotonicEnclosureDecay(steps) {
+    if (!Array.isArray(steps) || steps.length !== 3) return false;
+    for (var i = 0; i < 3; i++) {
+      if (!isBalancedComputedStep(steps[i])) return false;
+    }
+    var m0 = Math.abs(steps[0].enclosure_fx_n_per_m);
+    var m1 = Math.abs(steps[1].enclosure_fx_n_per_m);
+    var m2 = Math.abs(steps[2].enclosure_fx_n_per_m);
+    return m0 > m1 && m1 > m2;
+  }
+
+  function hasPriorComputedSweepSteps() {
+    for (var i = 0; i < sweepSteps.length; i++) {
+      if (sweepSteps[i].status === "COMPUTED") return true;
+    }
+    return false;
   }
 
   function isTrendSummaryAllowed(isOffline) {
     if (isOffline || sweepState !== "COMPLETED") return false;
-    if (sweepSteps.length !== 3) return false;
-    for (var i = 0; i < sweepSteps.length; i++) {
-      if (sweepSteps[i].status !== "COMPUTED" || typeof sweepSteps[i].enclosure_fx_n_per_m !== "number") {
-        return false;
-      }
-    }
-    return true;
+    return isMonotonicEnclosureDecay(sweepSteps);
   }
 
   function renderClearanceSweepUI() {
@@ -924,6 +963,14 @@
     var isWave = Boolean(v1 && v1.activeViewContext === "scalar_wave_contrast");
     var isOffline = Boolean(!v1 || v1.transportMode === "offline");
     var isRunning = sweepState === "RUNNING";
+    var isPartialState = (
+      sweepState === "CANCELLED" ||
+      sweepState === "PARTIAL_ABORTED_BUSY" ||
+      sweepState === "PARTIAL_ABORTED_POISONED" ||
+      sweepState === "PARTIAL_ABORTED_ERROR" ||
+      sweepState === "PARTIAL_ABORTED_UNBALANCED" ||
+      sweepState === "PARTIAL_ABORTED_OFFLINE_FALLBACK"
+    );
 
     var btnRun = el("v2-sweep-btn-run");
     var btnCancel = el("v2-sweep-btn-cancel");
@@ -938,21 +985,26 @@
 
     var banner = el("v2-sweep-status-banner");
     if (banner) {
-      if (isOffline) {
+      if (isOffline && isPartialState) {
+        banner.className = "v1-banner v1-banner-error";
+        banner.textContent =
+          "PARTIAL SWEEP — INCOMPLETE (" + sweepState + ") | SOLVER BRIDGE OFFLINE: " +
+          sweepDiagnostic +
+          " Already-computed live row(s) above are strictly separate from the bundled B2 offline preset comparison below.";
+      } else if (isOffline) {
         banner.className = "v1-banner v1-banner-warn";
-        banner.textContent = "SOLVER BRIDGE OFFLINE — Live custom-width 3-point sweep requires `python run_v1_solver.py`. Bundled B2 W = 80 mm preset comparison shown below.";
+        banner.textContent =
+          "SOLVER BRIDGE OFFLINE — Live custom-width 3-point sweep requires `python run_v1_solver.py`. Separate bundled B2 W = 80 mm offline preset comparison shown below.";
       } else if (sweepState === "RUNNING") {
         banner.className = "v1-banner v1-banner-warn";
         banner.textContent = sweepDiagnostic || "Running sequential 3-point live clearance sweep...";
       } else if (sweepState === "COMPLETED") {
         banner.className = "v1-banner v1-banner-balanced";
-        banner.textContent = "COMPLETED — All 3 live 2D clearance points (80, 120, 160 mm at n = 101) verified.";
-      } else if (
-        sweepState === "CANCELLED" ||
-        sweepState === "PARTIAL_ABORTED_BUSY" ||
-        sweepState === "PARTIAL_ABORTED_POISONED" ||
-        sweepState === "PARTIAL_ABORTED_ERROR"
-      ) {
+        banner.textContent = "COMPLETED — All 3 live 2D clearance points (80, 120, 160 mm at n = 101) balanced within < 1.000e-4 N/m and verified.";
+      } else if (sweepState === "COMPLETED_ANOMALOUS_NONMONOTONIC") {
+        banner.className = "v1-banner v1-banner-warn";
+        banner.textContent = "ANOMALOUS / NON-MONOTONIC SWEEP (COMPLETED_ANOMALOUS_NONMONOTONIC): " + sweepDiagnostic;
+      } else if (isPartialState) {
         banner.className = "v1-banner v1-banner-error";
         banner.textContent = "PARTIAL SWEEP — INCOMPLETE (" + sweepState + "): " + sweepDiagnostic;
       } else {
@@ -971,8 +1023,15 @@
         if (st.status === "COMPUTED") {
           encCell = '<span class="v2-num-val">' + escapeHtml(fmtSignedSci(st.enclosure_fx_n_per_m, "N/m")) + "</span>";
           resCell = '<span class="v2-num-val">' + escapeHtml(fmtSci(st.residual_norm_n_per_m, "N/m")) + "</span>";
-          var okCls = st.force_closure_status === "BALANCED_WITHIN_TOLERANCE" ? "v2-chip-ok" : "v2-chip-warn";
+          var okCls = isBalancedComputedStep(st) ? "v2-chip-ok" : "v2-chip-warn";
           statusCell = '<span class="v2-status-chip ' + okCls + '">' + escapeHtml(st.force_closure_status || "COMPUTED") + "</span>";
+          if (isOffline) {
+            statusCell += ' <span class="v2-status-chip v2-chip-muted">PRIOR LIVE STEP (NOT B2 OFFLINE)</span>';
+          }
+        } else if (st.status === "UNBALANCED_CLOSURE_FAILED") {
+          encCell = '<span class="v2-num-val">' + escapeHtml(fmtSignedSci(st.enclosure_fx_n_per_m, "N/m")) + "</span>";
+          resCell = '<span class="v2-num-val">' + escapeHtml(fmtSci(st.residual_norm_n_per_m, "N/m")) + "</span>";
+          statusCell = '<span class="v2-status-chip v2-chip-err">UNBALANCED_EXCEEDS_TOLERANCE (CLOSURE FAILED)</span>';
         } else if (st.status === "NOT_RUN_SWEEP_TERMINATED") {
           statusCell = '<span class="v2-status-chip v2-chip-err">NOT_RUN_SWEEP_TERMINATED</span>';
         } else if (st.status === "RUNNING") {
@@ -1001,7 +1060,7 @@
           "<code>|F<sub>enc,x</sub>|</code>: " +
           escapeHtml(f80.toExponential(2)) + " &rarr; " +
           escapeHtml(f120.toExponential(2)) + " &rarr; " +
-          escapeHtml(f160.toExponential(2)) + " N/m as box width increases 80 &rarr; 120 &rarr; 160 mm (pinned n = 101). " +
+          escapeHtml(f160.toExponential(2)) + " N/m as box width increases 80 &rarr; 120 &rarr; 160 mm (pinned n = 101; all 3 steps balanced within &lt; 1.000e-4 N/m). " +
           "This case-specific 2D P1 benchmark trend illustrates how grounded-wall image coupling decays as walls recede for this fixed geometry; " +
           "it does NOT establish universal monotonicity for arbitrary geometries and is NEVER equated to 3D micro-Newton torsion-balance measurements or unique identification of lab wall coupling.";
       } else {
@@ -1041,7 +1100,7 @@
     sweepState = nextState;
     sweepDiagnostic = note || "Sweep terminated.";
     for (var i = 0; i < sweepSteps.length; i++) {
-      if (sweepSteps[i].status !== "COMPUTED") {
+      if (sweepSteps[i].status !== "COMPUTED" && sweepSteps[i].status !== "UNBALANCED_CLOSURE_FAILED") {
         sweepSteps[i].status = "NOT_RUN_SWEEP_TERMINATED";
         sweepSteps[i].value = null;
         sweepSteps[i].reason_code = reasonCode || nextState;
@@ -1149,7 +1208,12 @@
           var contentType = (response.headers && response.headers.get("content-type")) || "";
           var isJsonHeader = contentType.toLowerCase().indexOf("application/json") !== -1;
           if (!isJsonHeader && (response.status === 501 || response.status === 405 || response.status === 404)) {
-            terminateSweep("OFFLINE_UNAVAILABLE", "STATIC_HTTP_FALLBACK", "Live solver endpoint unavailable on static server; switched to offline mode.");
+            var nextStaticState = hasPriorComputedSweepSteps() ? "PARTIAL_ABORTED_OFFLINE_FALLBACK" : "OFFLINE_UNAVAILABLE";
+            terminateSweep(
+              nextStaticState,
+              "STATIC_HTTP_FALLBACK",
+              "Static server fallback (HTTP " + String(response.status) + " non-JSON) at W = " + String(widthMm) + " mm; switched to offline mode."
+            );
             if (window.__v1SolverUI && typeof window.__v1SolverUI.setTransportMode === "function") {
               window.__v1SolverUI.setTransportMode("offline");
             }
@@ -1217,7 +1281,12 @@
               }
 
               if (data.status === "V1_A_TRANSPORT_ONLY") {
-                terminateSweep("OFFLINE_UNAVAILABLE", "V1_A_TRANSPORT_ONLY", "Transport-only server detected; switched to offline mode.");
+                var nextTransportOnlyState = hasPriorComputedSweepSteps() ? "PARTIAL_ABORTED_OFFLINE_FALLBACK" : "OFFLINE_UNAVAILABLE";
+                terminateSweep(
+                  nextTransportOnlyState,
+                  "V1_A_TRANSPORT_ONLY",
+                  "Transport-only server (V1_A_TRANSPORT_ONLY) encountered at W = " + String(widthMm) + " mm; switched to offline mode."
+                );
                 if (window.__v1SolverUI && typeof window.__v1SolverUI.setTransportMode === "function") {
                   window.__v1SolverUI.setTransportMode("offline");
                 }
@@ -1244,6 +1313,35 @@
               }
 
               var fb = data.force_budget;
+              // V2B-R1-F2: Require strict BALANCED_WITHIN_TOLERANCE & finite 0 <= |F_net| < 1e-4 N/m at every step
+              if (!isBalancedSweepForceBudget(fb)) {
+                sweepSteps[stepIdx] = {
+                  box_width_m: widthM,
+                  status: "UNBALANCED_CLOSURE_FAILED",
+                  value: null,
+                  enclosure_fx_n_per_m: fb.enclosure_reaction_fx_n_per_m,
+                  enclosure_fy_n_per_m: fb.enclosure_reaction_fy_n_per_m,
+                  dut_net_fx_n_per_m: fb.left_electrode_fx_n_per_m + fb.right_electrode_fx_n_per_m,
+                  dut_net_fy_n_per_m: fb.left_electrode_fy_n_per_m + fb.right_electrode_fy_n_per_m,
+                  residual_norm_n_per_m: fb.net_electrostatic_force_norm_n_per_m,
+                  force_closure_status: fb.force_closure_status,
+                  is_force_balanced_to_tolerance: Boolean(fb.is_force_balanced_to_tolerance),
+                  reason_code: "UNBALANCED_EXCEEDS_TOLERANCE",
+                  note: "Force closure norm exceeded 1e-4 N/m threshold; verified completion withheld.",
+                  request_id: data.request_id,
+                  input_fingerprint: data.input_fingerprint
+                };
+                terminateSweep(
+                  "PARTIAL_ABORTED_UNBALANCED",
+                  "UNBALANCED_EXCEEDS_TOLERANCE",
+                  "Step W = " + String(widthMm) + " mm failed force-closure balance gate (|F_net| = " +
+                    fmtSci(fb.net_electrostatic_force_norm_n_per_m, "N/m") + " >= 1.000e-4 N/m; " +
+                    String(fb.force_closure_status || "UNBALANCED_EXCEEDS_TOLERANCE") +
+                    "). Sweep halted and verified trend withheld."
+                );
+                return;
+              }
+
               sweepSteps[stepIdx] = {
                 box_width_m: widthM,
                 status: "COMPUTED",
@@ -1254,6 +1352,8 @@
                 dut_net_fy_n_per_m: fb.left_electrode_fy_n_per_m + fb.right_electrode_fy_n_per_m,
                 residual_norm_n_per_m: fb.net_electrostatic_force_norm_n_per_m,
                 force_closure_status: fb.force_closure_status,
+                is_force_balanced_to_tolerance: true,
+                origin_transport: "live",
                 reason_code: null,
                 note: null,
                 request_id: data.request_id,
@@ -1264,12 +1364,23 @@
                 renderClearanceSweepUI();
                 executeSweepStep(stepIdx + 1, 0, Date.now() + cfg.step_deadline_ms);
               } else {
-                sweepState = "COMPLETED";
-                sweepDiagnostic = "All 3 live 2D clearance points (80, 120, 160 mm at n = 101) verified.";
                 var doneTok = sweepOwnerToken;
                 sweepOwnerToken = null;
                 if (doneTok !== null && window.__v1SolverUI && typeof window.__v1SolverUI.endExternalSweepCoordination === "function") {
                   window.__v1SolverUI.endExternalSweepCoordination(doneTok);
+                }
+                // V2B-R1-F2: Verify actual observed monotonic decay before declaring verified decay completion
+                if (isMonotonicEnclosureDecay(sweepSteps)) {
+                  sweepState = "COMPLETED";
+                  sweepDiagnostic = "All 3 live 2D clearance points (80, 120, 160 mm at n = 101) balanced within < 1.000e-4 N/m and verified.";
+                } else {
+                  var m80 = Math.abs(sweepSteps[0].enclosure_fx_n_per_m).toExponential(2);
+                  var m120 = Math.abs(sweepSteps[1].enclosure_fx_n_per_m).toExponential(2);
+                  var m160 = Math.abs(sweepSteps[2].enclosure_fx_n_per_m).toExponential(2);
+                  sweepState = "COMPLETED_ANOMALOUS_NONMONOTONIC";
+                  sweepDiagnostic =
+                    "Observed |F_enc,x| values (" + m80 + " -> " + m120 + " -> " + m160 +
+                    " N/m) did NOT decrease monotonically across 80 -> 120 -> 160 mm; case-specific decay claim withheld.";
                 }
                 renderClearanceSweepUI();
               }
