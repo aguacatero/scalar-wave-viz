@@ -1,6 +1,6 @@
 # Exodus patent comparison — source-bound research specification
 
-**Status (2026-10-25): Phase P2 active on branch p2-patent-geometry-exodus-2026-10-25 (draft PR pending independent ChatGPT scientific review). Implements source-bound FIGS. 4–8 embodiment, parameter audit, H0 Maxwell-stress momentum accounting, H1 Eq. (11) transcription, and Tajmar & Schreiber (2020) null benchmark.**
+**Status (2026-11-01): a 3D patent-specific implementation is in active independent scientific review in [Draft PR #11](https://github.com/aguacatero/scalar-wave-viz/pull/11), not accepted or merged. The independent [R8 review requests changes](https://github.com/aguacatero/scalar-wave-viz/pull/11#issuecomment-6564571034). The accepted P0/P1 baseline on main does not demonstrate Exodus thrust or validate a manufactured thruster.**
 
 ## Primary sources
 

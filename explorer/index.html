@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Propulsion Explorer 3D (V0.2) — Learn Physics Backwards — Scalar Wave Viz</title>
+  <meta name="description" content="A visual-first 3D laboratory for exploring electric fields, local Maxwell stress, and whole-body force accounting with the Iceberg learning model.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="explorer.css">
+</head>
+<body>
+  <!-- Header / Navigation Bar -->
+  <header class="app-header" role="banner">
+    <div class="header-left">
+      <h1 class="app-title">Propulsion Explorer <span class="badge-version">V1</span></h1>
+      <p class="app-subtitle">Scalar Wave Viz — Interactive 3D Lab &amp; Validated P0/P1 Solver</p>
+    </div>
+    <div class="header-center">
+      <span class="provenance-pill pill-provisional" id="global-provenance-badge" title="This scene is an illustrative educational 3D model. Unverified whole-body thrust is not established.">
+        PROVISIONAL EDUCATIONAL SCENE
+      </span>
+    </div>
+    <div class="header-right">
+      <button id="btn-toggle-guide" class="btn btn-primary" aria-label="Toggle guided learning panel" aria-pressed="true">
+        <span class="btn-icon">📖</span> <span class="btn-text">Guided Tour</span>
+      </button>
+      <button id="btn-start-tour" class="btn btn-primary" aria-label="Start interactive guided tour" style="display:none;" aria-hidden="true">
+        <span class="btn-icon">💡</span> Start Guided Tour
+      </button>
+      <button id="btn-reset-view" class="btn btn-secondary" aria-label="Reset 3D camera to default position">
+        <span class="btn-icon">🔄</span> <span class="btn-text">Reset View</span>
+      </button>
+      <button id="btn-toggle-controls" class="btn btn-secondary" aria-label="Toggle controls and inspector panel" aria-pressed="true">
+        <span class="btn-icon">⚙️</span> <span class="btn-text">Controls</span>
+      </button>
+      <button id="btn-toggle-help" class="btn btn-secondary" aria-label="Open keyboard shortcuts and physics reference">
+        <span class="btn-icon">❓</span> <span class="btn-text">Help</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Viewport and Three-Panel Layout -->
+  <main class="app-layout" id="app-layout" role="main">
+    <!-- Mobile/Narrow Tab Bar (Visible on mobile/narrow viewports to switch between Guide & Controls) -->
+    <nav class="mobile-panel-tabs" role="tablist" aria-label="Mobile Panel Selection">
+      <button class="mobile-tab-btn active" role="tab" id="mobile-tab-guide" aria-selected="true" aria-controls="learning-panel">
+        📖 Guided Tour
+      </button>
+      <button class="mobile-tab-btn" role="tab" id="mobile-tab-controls" aria-selected="false" aria-controls="sidebar-container">
+        ⚙️ Controls &amp; Inspector
+      </button>
+    </nav>
+
+    <!-- LEFT PANEL: Guided Learning (The Iceberg Model) -->
+    <aside class="learning-panel" id="learning-panel" role="region" aria-label="Guided Physics Learning Journey">
+      <!-- Guided Panel Header -->
+      <div class="guide-header">
+        <div class="guide-header-top">
+          <span class="guide-badge">ICEBERG LEARNING MODEL</span>
+          <span class="guide-step-count" id="guide-step-count">Chapter 1 of 6</span>
+          <span id="tour-step-count" style="display:none;">Step 1 of 6</span>
+        </div>
+        <h2 class="guide-chapter-title" id="guide-chapter-title">1. Meet the Device</h2>
+        <span id="tour-step-title" style="display:none;">1. Meet the Device</span>
+        <!-- Chapter Stepper Buttons (Quick Jump) -->
+        <div class="chapter-stepper" role="tablist" aria-label="Jump to Chapter">
+          <button class="chapter-step-btn active" data-chapter="0" data-index="0" title="Chapter 1: Meet the Device" aria-label="Chapter 1: Meet the Device">1</button>
+          <button class="chapter-step-btn" data-chapter="1" data-index="1" title="Chapter 2: Turn on the Electricity" aria-label="Chapter 2: Turn on the Electricity">2</button>
+          <button class="chapter-step-btn" data-chapter="2" data-index="2" title="Chapter 3: Follow the Forces" aria-label="Chapter 3: Follow the Forces">3</button>
+          <button class="chapter-step-btn" data-chapter="3" data-index="3" title="Chapter 4: Can the Whole Device Move?" aria-label="Chapter 4: Can the Whole Device Move?">4</button>
+          <button class="chapter-step-btn" data-chapter="4" data-index="4" title="Chapter 5: What are Scalar Waves?" aria-label="Chapter 5: What are Scalar Waves?">5</button>
+          <button class="chapter-step-btn" data-chapter="5" data-index="5" title="Chapter 6: How Could We Test It?" aria-label="Chapter 6: How Could We Test It?">6</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Guide Body (Rendered with progressive disclosure Iceberg layers) -->
+      <div class="guide-body" id="guide-body" tabindex="0">
+        <!-- Rendered dynamically by explorer.js -->
+      </div>
+      <div id="tour-step-body" style="display:none;"></div>
+
+      <!-- Guide Navigation Footer -->
+      <div class="guide-footer">
+        <div class="guide-nav-row">
+          <button id="guide-btn-prev" class="btn btn-secondary guide-nav-btn" aria-label="Previous chapter">
+            ◀ Back
+          </button>
+          <button id="tour-btn-prev" style="display:none;" aria-hidden="true">Prev</button>
+          <button id="guide-btn-next" class="btn btn-primary guide-nav-btn" aria-label="Next chapter">
+            Next ▶
+          </button>
+          <button id="tour-btn-next" style="display:none;" aria-hidden="true">Next</button>
+        </div>
+        <div class="guide-utility-row">
+          <button id="guide-btn-pause" class="btn btn-sm btn-ghost" title="Pause or resume streamline pulses and animations">
+            <span id="pause-icon">⏸️</span> <span id="pause-text">Pause</span>
+          </button>
+          <button id="guide-btn-free" class="btn btn-sm btn-ghost" title="Pause guided tour and explore freely in sandbox mode">
+            🔍 Explore Freely
+          </button>
+          <button id="guide-btn-reset" class="btn btn-sm btn-ghost" title="Reset guided tour to Chapter 1">
+            🔄 Reset Tour
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: Unobstructed 3D Visualization Viewport -->
+    <div class="viewport-container" id="viewport-container" tabindex="0" aria-label="Interactive 3D electrode assembly view. Use mouse drag to rotate, wheel to zoom, or arrow keys for keyboard navigation.">
+      <canvas id="webgl-canvas"></canvas>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p class="loading-text">Initializing 3D Propulsion Explorer V0.2...</p>
+      </div>
+
+      <!-- View Preset HUD Overlay -->
+      <div class="view-preset-hud" role="toolbar" aria-label="Camera view angle presets and display tools">
+        <button class="hud-btn active" data-view="isometric" title="Isometric 3D Perspective (Key: I)">Isometric</button>
+        <button class="hud-btn" data-view="side" title="Side Elevation View X-Y (Key: X)">Side (X-Y)</button>
+        <button class="hud-btn" data-view="front" title="Front Cross-Section Y-Z (Key: Y)">Front (Y-Z)</button>
+        <button class="hud-btn" data-view="top" title="Top Plan View X-Z (Key: Z)">Top (X-Z)</button>
+        <span class="hud-separator" aria-hidden="true"></span>
+        <button class="hud-btn hud-btn-action" id="btn-toggle-labels" title="Toggle 3D Component Labels (Key: L)" aria-pressed="true">🏷️ Labels</button>
+        <button class="hud-btn hud-btn-action" id="btn-toggle-sidebar" title="Toggle Right Controls Panel (Key: S)" aria-pressed="false">⚙️ Controls</button>
+      </div>
+
+      <!-- Nonblocking Scene-Synchronized Annotation Card (Visual Callout) -->
+      <div class="scene-annotation-card" id="scene-annotation-card" role="status" aria-live="polite">
+        <span class="annotation-icon" id="annotation-icon">🎯</span>
+        <span class="annotation-text" id="annotation-text">Chapter 1: Meet the asymmetric electrode geometry</span>
+      </div>
+
+      <!-- Component Quick-Select Bar (Accessible 1-Click Selection & Mobile Touch Friendly) -->
+      <nav class="component-chip-bar" role="toolbar" aria-label="Quick Component Selection" id="component-chip-bar">
+        <button class="chip-btn" data-id="blade_electrode" id="chip-blade-electrode" title="Inspect Asymmetric Blade Cathode">
+          <span class="chip-dot swatch-blade" aria-hidden="true"></span> <span class="chip-label" id="chip-blade-label">Blade (-20 kV)</span>
+        </button>
+        <button class="chip-btn" data-id="ground_electrode" id="chip-ground-electrode" title="Inspect Ground Counter-Electrode">
+          <span class="chip-dot swatch-ground" aria-hidden="true"></span> <span class="chip-label">Ground (0 V)</span>
+        </button>
+        <button class="chip-btn" data-id="dielectric_block" id="chip-dielectric-block" title="Inspect Dielectric Potting Block">
+          <span class="chip-dot swatch-dielectric" aria-hidden="true"></span> <span class="chip-label">Dielectric</span>
+        </button>
+        <button class="chip-btn" data-id="support_mount" id="chip-support-mount" title="Inspect Structural Support Mount">
+          <span class="chip-dot swatch-mount" aria-hidden="true"></span> <span class="chip-label">Mount</span>
+        </button>
+        <button class="chip-btn" data-id="enclosure_walls" id="chip-enclosure-walls" title="Inspect Chamber Enclosure Walls">
+          <span class="chip-dot swatch-enclosure" aria-hidden="true"></span> <span class="chip-label">Chamber</span>
+        </button>
+      </nav>
+
+      <!-- 3D Component Labels Overlay Container (Accessible Billboard Callouts) -->
+      <div id="labels-container" class="labels-container" role="region" aria-label="3D Component Labels"></div>
+
+      <!-- Scene Notification / Tooltip Banner -->
+      <div id="scene-banner" class="scene-banner" role="status" aria-live="polite">
+        <span class="banner-icon">ℹ️</span>
+        <span id="banner-text">Click or hover any component (blade, ground, dielectric, mount, chamber) to inspect.</span>
+      </div>
+
+      <!-- Layer Legend Overlay -->
+      <div class="layer-legend-hud" aria-label="Scene Legend" id="layer-legend-hud">
+        <div class="legend-item"><span class="legend-swatch swatch-blade"></span> <span id="legend-blade-label">Blade (-20.0 kV)</span></div>
+        <div class="legend-item"><span class="legend-swatch swatch-ground"></span> <span id="legend-ground-label">Ground (0.0 V)</span></div>
+        <div class="legend-item"><span class="legend-swatch swatch-dielectric"></span> <span id="legend-dielectric-label">Dielectric (&epsilon;<sub>r</sub> = 3.8 — Visual Proxy Only)</span></div>
+        <div class="legend-item"><span class="legend-swatch swatch-field"></span> <span id="legend-field-label">Electric Field Direction (Ground 0 V &rarr; Blade -20 kV; Schematic Orientation Only, Not Computed |E| Magnitude or Charge Flow)</span></div>
+        <div class="legend-item"><span class="legend-swatch swatch-force"></span> <span id="legend-force-label">Schematic Vectors (Bounded 6–30 mm; F &prop; V<sup>2</sup>)</span></div>
+      </div>
+
+      <!-- Mathematical Scalar Wave Contrast Overlay Badge (V0.2-R2-M2 / V0.2-R4) -->
+      <div id="scalar-wave-badge" class="scalar-wave-badge hidden" role="status" aria-live="polite">
+        <span class="badge-title">🌊 MATHEMATICAL SCALAR WAVE VIEW (ABSTRACT TOY MODEL)</span>
+        <span class="badge-sub">Toy Equation: &nabla;<sup>2</sup>&psi; &minus; (1/c<sup>2</sup>)&part;<sub>t</sub><sup>2</sup>&psi; = 0 (Vector streamlines hidden)</span>
+        <span class="badge-disclaimer">Physical capacitor model hidden &bull; Abstract reference space &bull; NOT emitted by or coupled to capacitor apparatus &bull; No thrust</span>
+      </div>
+
+      <!-- Dedicated Validated 2D Grounded-Box Cross-Section Viewport (V1-B Slice B3) -->
+      <section id="v1-2d-viewport" class="v1-2d-viewport hidden" role="region" aria-label="Validated 2D Grounded-Box Cross-Section Benchmark Viewport">
+        <div class="v1-2d-viewport-header">
+          <div class="v1-2d-title-group">
+            <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+            <strong class="v1-2d-title">2D Grounded-Box Benchmark Cross-Section (N/m)</strong>
+          </div>
+          <span class="v1-2d-separation-note">Separate from 3D Exodus schematic &bull; 3D force arrows hidden &bull; Whole-body thrust: NOT MEASURED / NOT ESTABLISHED</span>
+        </div>
+        <div class="v1-2d-canvas-stage">
+          <div class="v1-2d-canvas-wrap">
+            <canvas id="v1-2d-canvas" width="520" height="520" aria-label="2D electrostatic potential heatmap, vacuum electric field vectors, and N/m force budget cross-section"></canvas>
+            <div id="v1-2d-canvas-status" class="v1-2d-canvas-status hidden" role="status" aria-live="polite">Computing 2D field...</div>
+          </div>
+          <div class="v1-2d-colorbar-row">
+            <span class="v1-2d-cb-label" id="v1-2d-cb-min">-500 V</span>
+            <div class="v1-2d-colorbar" aria-hidden="true"></div>
+            <span class="v1-2d-cb-label" id="v1-2d-cb-max">+500 V</span>
+          </div>
+          <div class="v1-2d-canvas-legend" id="v1-2d-canvas-legend">
+            <span><i class="v1-dot v1-dot-left"></i> Left Electrode (F<sub>L</sub>, N/m)</span>
+            <span><i class="v1-dot v1-dot-right"></i> Right Electrode (F<sub>R</sub>, N/m)</span>
+            <span><i class="v1-dot v1-dot-box"></i> Enclosure Reaction (F<sub>enc</sub>, N/m)</span>
+            <span><i class="v1-dot v1-dot-probe"></i> Probe [x, y] (click canvas when live)</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT PANEL: Interactive Controls, Science Ledger, and Inspector -->
+    <aside class="sidebar-container" id="sidebar-container" role="complementary">
+      <!-- Tabs for Sidebar Panels -->
+      <nav class="sidebar-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-layers" role="tab" aria-selected="true" id="tab-btn-layers">Layers &amp; Views</button>
+        <button class="tab-btn" data-tab="tab-ledger" role="tab" aria-selected="false" id="tab-btn-ledger">Force Ledger</button>
+        <button class="tab-btn" data-tab="tab-sandbox" role="tab" aria-selected="false" id="tab-btn-sandbox">What-If Sandbox</button>
+        <button class="tab-btn" data-tab="tab-inspector" role="tab" aria-selected="false" id="tab-btn-inspector">Inspector</button>
+        <button class="tab-btn" data-tab="tab-solver" role="tab" aria-selected="false" id="tab-btn-solver">V1 Solver</button>
+        <button class="tab-btn" data-tab="tab-v2-story" role="tab" aria-selected="false" id="tab-btn-v2-story">Force Story (V2)</button>
+      </nav>
+
+      <!-- Tab 1: Layers & Display Toggles -->
+      <section class="tab-panel active" id="tab-layers" role="tabpanel" aria-labelledby="tab-btn-layers">
+        <div class="panel-card">
+          <h2 class="card-title">Visual Layers</h2>
+          <p class="card-desc">Toggle geometry, electric field streamlines, and reaction force vectors.</p>
+          
+          <div class="toggle-group">
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-geometry" checked>
+              <span class="slider"></span>
+              <span class="toggle-label">Component Geometry</span>
+            </label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-fields" checked>
+              <span class="slider"></span>
+              <span class="toggle-label">Electric Field Streamlines</span>
+            </label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-forces" checked>
+              <span class="slider"></span>
+              <span class="toggle-label">Action &amp; Reaction Vectors</span>
+            </label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-enclosure" checked>
+              <span class="slider"></span>
+              <span class="toggle-label">Chamber Enclosure Walls</span>
+            </label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-wireframe">
+              <span class="slider"></span>
+              <span class="toggle-label">Wireframe Mode</span>
+            </label>
+          </div>
+          
+          <div class="disclaimer-box">
+            <strong>Layer Notation:</strong>
+            <span class="badge-disclaimer">QUALITATIVE SCHEMATIC FLUX &amp; DIRECTIONS</span>
+            <p>Field lines depict qualitative flux density between electrodes. Animated direction markers along streamlines illustrate electrostatic field orientation (<b>E</b> = -&nabla;&Phi;) pointing from Ground (0 V) to Blade (-<i>V</i>); they are schematic orientation indicators only—not physical particles, charge transport, wave propagation, or computed |<b>E</b>| magnitude. Arrow lengths illustrate relative voltage scaling (&prop; <i>V</i><sup>2</sup>) bounded to [6, 30] mm for viewport legibility, showing physical line of action and direction only; lengths do not imply component-to-component force ratios or uncalculated newton quantities. Completely extinguished at 0 kV.</p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="card-title">Electrode Components</h2>
+          <p class="card-desc">Select an element to highlight it in 3D and view details:</p>
+          <div class="component-list" role="group" aria-label="Electrode Components" id="component-list">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Whole-Body Force Ledger (Action-Reaction Accounting) -->
+      <section class="tab-panel" id="tab-ledger" role="tabpanel" aria-labelledby="tab-btn-ledger">
+        <div class="panel-card" id="force-ledger-card">
+          <button type="button" class="action-btn link-btn mobile-only-btn" id="btn-ledger-back-to-guide" style="display:none; margin-bottom:0.75rem; font-size:0.8rem; text-align:left;">&larr; Return to Guided Learning</button>
+          <h2 class="card-title">Whole-Body Force Ledger</h2>
+          <p class="card-desc">Explicit distinction between the suspended test article (DUT) and the external vacuum chamber.</p>
+
+          <!-- Boundary 1: Suspended Device Under Test (DUT) -->
+          <div class="ledger-boundary-block">
+            <div class="boundary-header">
+              <h3 class="boundary-title">Boundary A: Suspended Test Article (DUT Control Volume)</h3>
+              <span class="boundary-badge">SUSPENDED APPARATUS</span>
+            </div>
+            <p class="boundary-desc">All elements mounted on the suspended fixture: blade cathode, ground electrode, dielectric block, and support frame.</p>
+
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table" aria-label="DUT Internal Force Ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">DUT Element</th>
+                    <th scope="col">Direction</th>
+                    <th scope="col">Force Nature</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-dut-tbody">
+                  <!-- Dynamically populated -->
+                </tbody>
+                <tfoot>
+                  <tr class="ledger-net-row">
+                    <th scope="row">DUT Internal Stress Sum</th>
+                    <td class="net-zero">BALANCED</td>
+                    <td>Internal action-reaction pairs cancel</td>
+                  </tr>
+                  <tr class="ledger-sub-row">
+                    <th scope="row">DUT External Chamber Coupling</th>
+                    <td class="net-unverified">UNVERIFIED</td>
+                    <td>Requires boundary clearance calibration</td>
+                  </tr>
+                  <tr class="ledger-sub-row">
+                    <th scope="row">DUT Net Propellantless Thrust</th>
+                    <td class="net-not-established">NOT ESTABLISHED</td>
+                    <td>Zero in conventional electrodynamics</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Boundary 2: External Test Environment -->
+          <div class="ledger-boundary-block">
+            <div class="boundary-header">
+              <h3 class="boundary-title">Boundary B: External Test Environment</h3>
+              <span class="boundary-badge boundary-badge-ext">LABORATORY CHAMBER</span>
+            </div>
+            <p class="boundary-desc">Vacuum tank walls, feedthroughs, mounting stands, and surroundings coupled via electrostatic image forces.</p>
+
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table" aria-label="External Environment Ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">External Element</th>
+                    <th scope="col">Direction</th>
+                    <th scope="col">Coupling Mechanism</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-ext-tbody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="status-banner banner-not-established">
+            <div class="status-header">
+              <span class="status-icon">⚠️</span>
+              <strong class="status-title">WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED</strong>
+            </div>
+            <p class="status-text">
+              Local attraction on the blade cathode is an <strong>internal mechanical stress</strong>, not propellantless propulsion.
+              Summing over the chamber plus apparatus does <em>not</em> prove an isolated test article experiences net propulsion;
+              environmental image charges can transfer momentum to external walls.
+            </p>
+          </div>
+
+          <div class="panel-card-inner">
+            <h3 class="inner-title">Discriminating Null Controls</h3>
+            <ul class="controls-list" id="null-controls-list">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: What-If Parameter Sandbox -->
+      <section class="tab-panel" id="tab-sandbox" role="tabpanel" aria-labelledby="tab-btn-sandbox">
+        <div class="panel-card">
+          <div class="card-header-with-badge">
+            <h2 class="card-title">What-If Parameter Sandbox</h2>
+            <span class="provenance-pill pill-whatif">WHAT-IF PARAMETER</span>
+          </div>
+          <p class="card-desc">Explore how voltage, dielectric material, and gap spacing alter electric fields and local forces.</p>
+
+          <!-- Voltage Slider -->
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="slider-voltage" class="slider-label">High Voltage (V):</label>
+              <span class="slider-value" id="val-voltage">-20.0 kV</span>
+            </div>
+            <input type="range" id="slider-voltage" min="0" max="50" step="1" value="20" class="input-range">
+            <div class="slider-hint">Force scales quadratically: <i>F</i> &prop; <i>V</i><sup>2</sup>. At 0 kV, electric fields and forces vanish.</div>
+          </div>
+
+          <!-- Permittivity Slider -->
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="slider-eps" class="slider-label">Dielectric Permittivity (&epsilon;<sub>r</sub>) [Visual Proxy Only]:</label>
+              <span class="slider-value" id="val-eps">3.8 (Epoxy)</span>
+            </div>
+            <input type="range" id="slider-eps" min="1.0" max="5.0" step="0.1" value="3.8" class="input-range">
+            <div class="slider-hint"><strong>V0 Scope Notice:</strong> &epsilon;<sub>r</sub> is a visual/material proxy in V0 adjusting dielectric mesh rendering and visual density only. Continuous field redistribution, polarization force scaling, and capacitive coupling are <em>not recalculated in V0</em> (deferred to solver-backed V1).</div>
+          </div>
+
+          <!-- Gap Slider -->
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="slider-gap" class="slider-label">Electrode Surface Gap (<i>d</i>):</label>
+              <span class="slider-value" id="val-gap">25.0 mm</span>
+            </div>
+            <input type="range" id="slider-gap" min="16" max="50" step="1" value="25" class="input-range">
+            <div class="slider-hint">Physical blade-tip to ground-face distance: <i>d</i> = <i>x</i><sub>ground,near</sub> &minus; 0. Field scale: <i>E</i> &approx; <i>V</i> / <i>d</i>. Verified &ge; 5.0 mm positive physical clearance from dielectric potting at minimum setting.</div>
+          </div>
+
+          <button id="btn-reset-sandbox" class="btn btn-secondary btn-block">Reset Sandbox Defaults</button>
+        </div>
+      </section>
+
+      <!-- Tab 4: Component Inspector -->
+      <section class="tab-panel" id="tab-inspector" role="tabpanel" aria-labelledby="tab-btn-inspector">
+        <div class="panel-card" id="inspector-card">
+          <div class="card-header-with-badge">
+            <h2 class="card-title" id="inspector-name">Select a Component</h2>
+            <span class="provenance-pill" id="inspector-badge">ESTABLISHED MODEL</span>
+          </div>
+          <p class="inspector-role" id="inspector-role">Click an electrode, dielectric block, or enclosure wall in the 3D scene to inspect.</p>
+          
+          <dl class="inspector-details" id="inspector-details">
+            <dt>Citation Reference:</dt>
+            <dd id="inspector-citation">—</dd>
+            <dt>System Boundary:</dt>
+            <dd id="inspector-boundary">—</dd>
+            <dt>Material:</dt>
+            <dd id="inspector-material">—</dd>
+            <dt>Operating Potential:</dt>
+            <dd id="inspector-potential">—</dd>
+            <dt>Dimensions (mm):</dt>
+            <dd id="inspector-dimensions">—</dd>
+            <dt>Schematic Force Vector:</dt>
+            <dd id="inspector-force">—</dd>
+            <dt>Scientific Status:</dt>
+            <dd id="inspector-status">—</dd>
+          </dl>
+
+          <div class="inspector-explanation" id="inspector-explanation">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Validated P0/P1 Interactive Solver (V1-B Slice B3) -->
+      <section class="tab-panel" id="tab-solver" role="tabpanel" aria-labelledby="tab-btn-solver">
+        <div class="panel-card v1-card">
+          <div class="card-header-with-badge">
+            <h2 class="card-title">Validated P0/P1 Solver (V1)</h2>
+            <span class="provenance-pill pill-provisional" id="v1-mode-epistemic-badge">PROVISIONAL ILLUSTRATIVE SCENE</span>
+          </div>
+          <p class="card-desc">Switch between the illustrative 3D Exodus scene and validated conventional P0/P1 vacuum electrostatic solvers.</p>
+
+          <!-- Mode Selector -->
+          <div class="v1-mode-switcher" role="radiogroup" aria-label="Explorer Physics Model Mode">
+            <button type="button" class="v1-mode-btn active" id="v1-mode-schematic" data-v1-mode="schematic_3d" role="radio" aria-checked="true">3D Schematic</button>
+            <button type="button" class="v1-mode-btn" id="v1-mode-1d" data-v1-mode="parallel_plate_1d" role="radio" aria-checked="false">1D Parallel Plate</button>
+            <button type="button" class="v1-mode-btn" id="v1-mode-2d" data-v1-mode="grounded_box_2d" role="radio" aria-checked="false">2D Grounded Box</button>
+          </div>
+
+          <!-- Transport & Lifecycle Status Row -->
+          <div class="v1-status-row">
+            <span class="v1-pill v1-pill-transport" id="v1-transport-badge">LIVE BRIDGE READY</span>
+            <span class="v1-pill v1-pill-state" id="v1-solve-state" data-solve-state="idle">IDLE</span>
+          </div>
+
+          <!-- Offline Fallback Banner -->
+          <div id="v1-offline-banner" class="v1-banner v1-banner-offline hidden" role="status" aria-live="polite">
+            <div class="v1-banner-head">
+              <strong>SOLVER BRIDGE OFFLINE</strong>
+              <button type="button" id="v1-btn-retry-live" class="btn btn-sm btn-secondary">Retry Live</button>
+            </div>
+            <p class="v1-banner-text">Using accepted B2 offline reference snapshots for 2D presets (arbitrary 2D parameter changes locked) and closed-form IEEE-754 evaluation for 1D parallel plates. Run <code>python run_v1_solver.py</code> for live arbitrary 2D solves.</p>
+          </div>
+
+          <!-- Current Request Error Banner -->
+          <div id="v1-error-banner" class="v1-banner v1-banner-error hidden" role="alert" aria-live="assertive">
+            <strong id="v1-error-title">Solver Request Error</strong>
+            <p id="v1-error-message" class="v1-banner-text"></p>
+          </div>
+
+          <!-- Dielectric Proxy Notice -->
+          <div class="v1-proxy-notice" id="v1-eps-proxy-notice">
+            <span class="v1-proxy-badge" id="v1-eps-proxy-badge">VISUAL PROXY ONLY</span>
+            <span>The sandbox dielectric &epsilon;<sub>r</sub> slider adjusts 3D visual opacity only; P0/P1 solvers model vacuum (&epsilon;<sub>r</sub> = 1.0, &epsilon;<sub>0</sub> = 8.8541878188&times;10<sup>&minus;12</sup> F/m).</span>
+          </div>
+        </div>
+
+        <!-- Mode Hint for Schematic 3D -->
+        <div class="panel-card v1-card" id="v1-panel-schematic">
+          <p class="card-desc">Currently viewing the <strong>provisional 3D Exodus schematic</strong>. Select <strong>1D Parallel Plate</strong> or <strong>2D Grounded Box</strong> above to inspect validated P0/P1 electrostatic calculations.</p>
+        </div>
+
+        <!-- 1D Analytic Parallel-Plate Panel -->
+        <div class="panel-card v1-card hidden" id="v1-panel-1d">
+          <div class="card-header-with-badge">
+            <h3 class="inner-title">1D Ideal Parallel-Plate Benchmark</h3>
+            <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+          </div>
+          <p class="card-desc">Vacuum planar plates neglecting edge fringing (<i>E</i> = <i>V</i>/<i>d</i>, <i>P</i> = &frac12;&epsilon;<sub>0</sub><i>E</i><sup>2</sup>, net pair force = 0.0 N).</p>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-1d-voltage" class="slider-label">Applied Voltage (&Delta;<i>V</i>):</label>
+              <span class="slider-value" id="v1-1d-voltage-val">1000 V</span>
+            </div>
+            <input type="range" id="v1-1d-voltage" min="0" max="50000" step="100" value="1000" class="input-range">
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-1d-gap" class="slider-label">Plate Gap (<i>d</i>):</label>
+              <span class="slider-value" id="v1-1d-gap-val">10.0 mm (0.0100 m)</span>
+            </div>
+            <input type="range" id="v1-1d-gap" min="5" max="200" step="1" value="10" class="input-range">
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-1d-area" class="slider-label">Plate Area (<i>A</i>):</label>
+              <span class="slider-value" id="v1-1d-area-val">100 cm&sup2; (0.0100 m&sup2;)</span>
+            </div>
+            <input type="range" id="v1-1d-area" min="1" max="500" step="1" value="100" class="input-range">
+          </div>
+
+          <div id="v1-1d-fringing-warning" class="v1-banner v1-banner-warn hidden" role="status">
+            <strong>Fringing Warning:</strong> <span id="v1-1d-fringing-text"></span>
+          </div>
+
+          <div id="v1-1d-results" class="v1-results-box">
+            <dl class="v1-kv-grid">
+              <dt>Electric Field (<i>E</i>)</dt><dd id="v1-1d-e-field">—</dd>
+              <dt>Electrostatic Pressure (<i>P</i>)</dt><dd id="v1-1d-pressure">—</dd>
+              <dt>Force on + Plate</dt><dd id="v1-1d-force-pos">—</dd>
+              <dt>Force on &minus; Plate</dt><dd id="v1-1d-force-neg">—</dd>
+              <dt>Net Pair Force (Newton 3rd)</dt><dd id="v1-1d-net-force">—</dd>
+              <dt>Stored Field Energy (<i>U</i>)</dt><dd id="v1-1d-energy">—</dd>
+              <dt>Virtual Work |<i>F</i>| (Fixed <i>V</i>)</dt><dd id="v1-1d-vw-fixed-v">—</dd>
+              <dt>Virtual Work |<i>F</i>| (Fixed <i>Q</i>)</dt><dd id="v1-1d-vw-fixed-q">—</dd>
+              <dt>Aspect Ratio (&radic;<i>A</i>/<i>d</i>)</dt><dd id="v1-1d-aspect-ratio">—</dd>
+              <dt>Vacuum Permittivity (&epsilon;<sub>0</sub>)</dt><dd id="v1-1d-epsilon0">—</dd>
+            </dl>
+          </div>
+        </div>
+
+        <!-- 2D Grounded-Box Numerical Benchmark Panel -->
+        <div class="panel-card v1-card hidden" id="v1-panel-2d">
+          <div class="card-header-with-badge">
+            <h3 class="inner-title">2D Grounded-Box Solver (N/m)</h3>
+            <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+          </div>
+          <p class="card-desc">Two circular conductors inside a grounded 0 V square box (2D per-unit-depth forces in N/m; NOT 3D Exodus geometry).</p>
+
+          <div class="v1-field-group">
+            <label for="v1-2d-preset" class="slider-label">Validated Benchmark Preset:</label>
+            <select id="v1-2d-preset" class="v1-select">
+              <option value="p0_p1_canonical_40mm">P0/P1 Canonical 40 mm (+500 V / -500 V)</option>
+              <option value="asymmetric_hv_80mm_bench">Asymmetric HV 80 mm (-20 kV / 0 V)</option>
+              <option value="bipolar_hv_80mm_bench">Bipolar HV 80 mm (-10 kV / +10 kV)</option>
+            </select>
+          </div>
+
+          <div class="v1-field-group">
+            <label for="v1-2d-grid-n" class="slider-label" id="v1-2d-grid-n-label">Grid Resolution (<i>n</i> &times; <i>n</i>):</label>
+            <select id="v1-2d-grid-n" class="v1-select">
+              <option value="41">41 &times; 41 (Coarse)</option>
+              <option value="81">81 &times; 81 (Medium)</option>
+              <option value="101" selected>101 &times; 101 (Fine Default)</option>
+            </select>
+          </div>
+
+          <div id="v1-2d-offline-lock-note" class="v1-banner v1-banner-warn hidden" role="status">
+            <strong>Offline Snapshot Lock:</strong> Arbitrary 2D voltage, gap, off-axis, and probe controls are disabled offline. Showing exact precomputed B2 snapshot parameters below.
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-2d-vleft" class="slider-label">Left Electrode (<i>V</i><sub>L</sub>):</label>
+              <span class="slider-value" id="v1-2d-vleft-val">+500 V</span>
+            </div>
+            <input type="range" id="v1-2d-vleft" min="-50000" max="50000" step="500" value="500" class="input-range">
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-2d-vright" class="slider-label">Right Electrode (<i>V</i><sub>R</sub>):</label>
+              <span class="slider-value" id="v1-2d-vright-val">-500 V</span>
+            </div>
+            <input type="range" id="v1-2d-vright" min="-50000" max="50000" step="500" value="-500" class="input-range">
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-2d-gap" class="slider-label">Surface Gap (<i>d</i>):</label>
+              <span class="slider-value" id="v1-2d-gap-val">10.0 mm</span>
+            </div>
+            <input type="range" id="v1-2d-gap" min="6" max="16" step="0.5" value="10" class="input-range">
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <label for="v1-2d-cy" class="slider-label">Off-Axis Vertical Offset (<i>c</i><sub>y</sub>):</label>
+              <span class="slider-value" id="v1-2d-cy-val">0.0 mm</span>
+            </div>
+            <input type="range" id="v1-2d-cy" min="-5" max="5" step="0.5" value="0" class="input-range">
+          </div>
+
+          <div class="v1-probe-inputs">
+            <div class="v1-field-group">
+              <label for="v1-2d-probe-x" class="slider-label">Probe <i>x</i> (mm):</label>
+              <input type="number" id="v1-2d-probe-x" class="v1-number-input" step="0.5" value="0">
+            </div>
+            <div class="v1-field-group">
+              <label for="v1-2d-probe-y" class="slider-label">Probe <i>y</i> (mm):</label>
+              <input type="number" id="v1-2d-probe-y" class="v1-number-input" step="0.5" value="0">
+            </div>
+          </div>
+
+          <button type="button" id="v1-2d-btn-study" class="btn btn-primary btn-block" style="margin-top:0.5rem;">
+            Run (41, 81, 101) Convergence Study
+          </button>
+
+          <!-- Echoed Frozen/Solved Parameters (Prevents Stale-Control Impersonation) -->
+          <div class="v1-rendered-params" id="v1-2d-rendered-params">
+            <strong>Rendered Solution Parameters:</strong> <span id="v1-2d-rendered-params-text">—</span>
+          </div>
+
+          <!-- Force Closure Verdict Banner -->
+          <div id="v1-2d-closure-banner" class="v1-banner hidden" role="status" aria-live="polite">
+            <div class="v1-banner-head">
+              <strong id="v1-2d-closure-status-label">—</strong>
+            </div>
+            <p id="v1-2d-closure-verdict" class="v1-banner-text"></p>
+            <p id="v1-2d-continuum-note" class="v1-banner-subtext"></p>
+          </div>
+
+          <!-- 6-Component Force Budget Table (N/m) -->
+          <div id="v1-2d-results" class="v1-results-box">
+            <h4 class="v1-subhead">6-Component Force Budget (N/m)</h4>
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table v1-table" id="v1-2d-force-table" aria-label="2D 6-Component Electrostatic Force Budget in N/m">
+                <thead>
+                  <tr>
+                    <th scope="col">Component</th>
+                    <th scope="col">F<sub>x</sub> (N/m)</th>
+                    <th scope="col">F<sub>y</sub> (N/m)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Left Electrode</th><td id="v1-2d-fx-left">—</td><td id="v1-2d-fy-left">—</td></tr>
+                  <tr><th scope="row">Right Electrode</th><td id="v1-2d-fx-right">—</td><td id="v1-2d-fy-right">—</td></tr>
+                  <tr><th scope="row">Enclosure Reaction</th><td id="v1-2d-fx-box">—</td><td id="v1-2d-fy-box">—</td></tr>
+                  <tr class="subtotal-row"><th scope="row">Net Residual (F<sub>net</sub>)</th><td id="v1-2d-fx-net">—</td><td id="v1-2d-fy-net">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <dl class="v1-kv-grid" style="margin-top:0.5rem;">
+              <dt>|F<sub>net</sub>| Closure Norm</dt><dd id="v1-2d-fnorm-net">—</dd>
+              <dt>Relative Closure Residual</dt><dd id="v1-2d-rel-residual">—</dd>
+              <dt>Single-Solve Threshold (&lt;)</dt><dd id="v1-2d-tol">1.000e-4 N/m</dd>
+            </dl>
+
+            <h4 class="v1-subhead" style="margin-top:0.75rem;">Probe &amp; Numerical Diagnostics</h4>
+            <dl class="v1-kv-grid" id="v1-2d-probe-card">
+              <dt>Laplace Stencil Defect (V)</dt><dd id="v1-2d-stencil-defect">—</dd>
+              <dt>Probe Status</dt><dd id="v1-2d-probe-status">—</dd>
+              <dt>Requested / Sampled Probe</dt><dd id="v1-2d-probe-coords">—</dd>
+              <dt>Sampled Node Potential (&Phi;)</dt><dd id="v1-2d-probe-phi">—</dd>
+              <dt>Probe E<sub>x</sub> (V/m)</dt><dd id="v1-2d-probe-ex">—</dd>
+              <dt>Probe E<sub>y</sub> (V/m)</dt><dd id="v1-2d-probe-ey">—</dd>
+              <dt>Force Mesh Sensitivity</dt><dd id="v1-2d-mesh-sens-status">NOT_ASSESSED</dd>
+              <dt>Probe Stability</dt><dd id="v1-2d-probe-stab-status">NOT_ASSESSED</dd>
+            </dl>
+          </div>
+
+          <!-- Multi-Grid Convergence Study Card -->
+          <div id="v1-2d-study-card" class="v1-results-box hidden" style="margin-top:0.75rem;">
+            <h4 class="v1-subhead">Multi-Grid Convergence Study (41, 81, 101)</h4>
+            <p class="v1-banner-subtext" id="v1-2d-study-order-status">Observed Order Status: NOT_COMPUTED_NONUNIFORM_H_RATIO</p>
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table v1-table" aria-label="Multi-Grid Convergence Study Rows">
+                <thead>
+                  <tr>
+                    <th scope="col">n</th>
+                    <th scope="col">h (mm)</th>
+                    <th scope="col">F<sub>Lx</sub> (N/m)</th>
+                    <th scope="col">|F<sub>net</sub>| (N/m)</th>
+                  </tr>
+                </thead>
+                <tbody id="v1-2d-study-rows"></tbody>
+              </table>
+            </div>
+            <p class="v1-banner-subtext" id="v1-2d-study-diffs" style="margin-top:0.4rem;"></p>
+            <p class="v1-banner-subtext" id="v1-2d-study-thresholds"></p>
+          </div>
+        </div>
+
+        <!-- Shared Canonical Provenance & Uncertainty Card -->
+        <div class="panel-card v1-card hidden" id="v1-provenance-card">
+          <h4 class="v1-subhead">Canonical Provenance &amp; Model Limits</h4>
+          <dl class="v1-kv-grid">
+            <dt>Model ID</dt><dd id="v1-prov-model">—</dd>
+            <dt>Epistemic Label</dt><dd id="v1-prov-epistemic">—</dd>
+            <dt>Input Fingerprint</dt><dd id="v1-prov-fingerprint" class="v1-mono-wrap">—</dd>
+            <dt>Source HEAD SHA</dt><dd id="v1-prov-source-sha" class="v1-mono-wrap">—</dd>
+            <dt>Frozen Kernel SHA-1</dt><dd id="v1-prov-kernels" class="v1-mono-wrap">—</dd>
+            <dt>Whole-Body Thrust</dt><dd id="v1-prov-thrust">NOT MEASURED / NOT ESTABLISHED</dd>
+          </dl>
+          <div id="v1-prov-limits" class="v1-limits-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 6: Whole-Device Force Story (V2) -->
+      <section class="tab-panel" id="tab-v2-story" role="tabpanel" aria-labelledby="tab-btn-v2-story">
+        <div class="panel-card v2-card">
+          <div class="card-header-with-badge">
+            <h2 class="card-title">Whole-Device Force Story (V2)</h2>
+            <span class="provenance-pill pill-provisional" id="v2-epistemic-badge">PROVISIONAL ILLUSTRATIVE SCENE</span>
+          </div>
+          <p class="card-desc">Follow where opposing forces and momentum go across <strong>Boundary A (DUT)</strong>, <strong>Boundary B (Chamber/Environment)</strong>, and <strong>Boundary C (Closed System)</strong>. 1D (N), 2D (N/m), and pending 3D Exodus contexts are strictly segregated.</p>
+
+          <div class="v1-status-row">
+            <span class="v1-pill v2-pill-context" id="v2-context-pill">3D EXODUS SCHEMATIC (P2 PENDING)</span>
+            <span class="v1-pill v1-pill-transport" id="v2-transport-pill">STATIC 3D SCHEMATIC</span>
+          </div>
+        </div>
+
+        <!-- Chapter 5 Mathematical Scalar-Wave Isolation Guard -->
+        <div class="panel-card v2-card hidden" id="v2-wave-isolation-panel" role="status" aria-live="polite">
+          <div class="card-header-with-badge">
+            <h3 class="inner-title">Chapter 5 Mathematical Scalar-Wave Toy Active</h3>
+            <span class="provenance-pill pill-whatif">MATHEMATICAL TOY (ISOLATED)</span>
+          </div>
+          <p class="card-desc">Abstract scalar-wave contrast is isolated from electrostatic force ledgers and solver dispatch. Exit Chapter 5 wave view or choose a model mode in <strong>V1 Solver</strong> to inspect electrostatic force accounting.</p>
+        </div>
+
+        <!-- Main V2-A Force Story Content (hidden during Chapter 5 wave contrast) -->
+        <div id="v2-story-main-content" class="v2-main-stack">
+          <!-- Surface Depth: Non-Conflating Visual Overlay Toggles -->
+          <div class="panel-card v2-card">
+            <h3 class="inner-title">System-Boundary Visual Overlays (Non-Conflating)</h3>
+            <p class="card-desc">3D boundary shells outline schematic control volumes only (zero 1D/2D numbers on the 3D blade). 2D contours trace accepted P1 integration paths on the dedicated 2D cross-section canvas.</p>
+            <div class="toggle-group">
+              <label class="toggle-switch">
+                <input type="checkbox" id="v2-toggle-3d-boundaries">
+                <span class="slider"></span>
+                <span class="toggle-label">3D Boundary A (Cyan) &amp; Boundary B (Amber) Shells</span>
+              </label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="v2-toggle-2d-contours" disabled aria-disabled="true">
+                <span class="slider"></span>
+                <span class="toggle-label">2D P1 Integration Contours (c<sub>left</sub>, c<sub>right</sub>, c<sub>enclosure</sub>)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Shallow Depth: Segregated Comparison Surfaces A vs B (V2-SPEC-R1-M1) -->
+          <div class="panel-card v2-card">
+            <h3 class="inner-title">Segregated Comparison Surfaces</h3>
+            <div class="v2-surface-tabs" role="tablist" aria-label="V2 Comparison Surface Selector">
+              <button type="button" class="v2-surface-tab active" role="tab" id="v2-surface-tab-a" aria-selected="true" aria-controls="v2-surface-panel-a" tabindex="0">Surface A: 3D DUT (H0/H1/H2)</button>
+              <button type="button" class="v2-surface-tab" role="tab" id="v2-surface-tab-b" aria-selected="false" aria-controls="v2-surface-panel-b" tabindex="-1">Surface B: P0/P1 Analogue</button>
+            </div>
+
+            <!-- Surface A: Qualitative 3D Exodus DUT Hypotheses (ZERO 1D/2D numbers) -->
+            <div id="v2-surface-panel-a" role="tabpanel" aria-labelledby="v2-surface-tab-a" class="v2-surface-panel">
+              <div class="v1-banner v1-banner-warn" id="v2-surface-a-banner" role="note"></div>
+              <p class="card-desc" id="v2-surface-a-subtitle"></p>
+              <div id="v2-surface-a-cards" class="v2-cards-stack"></div>
+            </div>
+
+            <!-- Surface B: Separate Quantitative P0/P1 Benchmark Analogues -->
+            <div id="v2-surface-panel-b" role="tabpanel" aria-labelledby="v2-surface-tab-b" class="v2-surface-panel hidden">
+              <div class="v1-banner v1-banner-balanced" id="v2-surface-b-banner" role="note"></div>
+              <p class="card-desc" id="v2-surface-b-subtitle"></p>
+              <div class="v2-context-jump-row" role="group" aria-label="Switch P0/P1 Benchmark Context">
+                <button type="button" class="btn btn-sm btn-secondary v2-context-jump-btn" data-v2-jump-mode="parallel_plate_1d">Inspect 1D Plate (N)</button>
+                <button type="button" class="btn btn-sm btn-secondary v2-context-jump-btn" data-v2-jump-mode="grounded_box_2d">Inspect 2D Box (N/m)</button>
+                <button type="button" class="btn btn-sm btn-secondary v2-context-jump-btn" data-v2-jump-mode="schematic_3d">Return 3D Schematic</button>
+              </div>
+              <div id="v2-surface-b-active-summary"></div>
+            </div>
+          </div>
+
+          <!-- Synchronized Three-Boundary Force & Momentum Ledger -->
+          <div class="panel-card v2-card" id="v2-ledger-section">
+            <h3 class="inner-title">Synchronized Boundary A / B / C Force Ledger</h3>
+            <p class="v2-sync-meta" id="v2-sync-identity-line">—</p>
+            <div id="v2-ledger-status-banner" class="v1-banner v1-banner-warn" role="status" aria-live="polite"></div>
+
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table v2-ledger-table" aria-label="Synchronized Three-Boundary Force and Momentum Ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">Boundary</th>
+                    <th scope="col">Component / Path</th>
+                    <th scope="col">Signed Quantity / Status</th>
+                  </tr>
+                </thead>
+                <tbody id="v2-ledger-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Independent Multi-Grid Convergence Study Provenance Card (V2-SPEC-R2-L1, V2-SPEC-R3-M1) -->
+            <div id="v2-study-provenance-card" class="v2-study-card hidden" role="region" aria-label="Independent Multi-Grid Convergence Study Provenance">
+              <div class="v2-hyp-head">
+                <h4 class="v2-hyp-title">Multi-Grid Study Provenance (Independent of Primary Rows)</h4>
+                <span class="v2-status-chip v2-chip-muted" id="v2-study-status-badge">NOT_REQUESTED</span>
+              </div>
+              <p class="v2-sync-meta" id="v2-study-scope-label">source_scope: convergence_study</p>
+              <p class="card-desc" id="v2-study-levels-text"></p>
+              <div id="v2-study-failed-levels" class="hidden"></div>
+            </div>
+          </div>
+
+          <!-- Slice V2-B: Competing-Mechanism (H2) & Reference Propulsion Comparators -->
+          <div class="panel-card v2-card" id="v2-comparators-section" role="region" aria-label="Competing Mechanism and Reference Propulsion Comparators">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">Competing-Mechanism (H2) &amp; Reference Comparators (N)</h3>
+              <span class="provenance-pill pill-whatif">WHAT-IF PARAMETER</span>
+            </div>
+            <p class="card-desc">Order-of-magnitude conditional comparators in SI Newtons (N) with strict validity gates. Never extrapolated outside valid regimes and never presented as calibrated apparatus measurements.</p>
+
+            <div class="v2-cards-stack">
+              <!-- H2-ION: Atmospheric Collisional Ion-Wind Upper Scale -->
+              <article class="v2-comp-card" id="v2-comp-h2-ion">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">H2-ION: Atmospheric Ion-Wind Upper Scale (<i>F</i> = <i>I</i>&middot;<i>d</i>/&mu;)</h4>
+                  <span class="provenance-pill pill-whatif">CONDITIONAL CONFOUNDER MODEL</span>
+                </div>
+                <div class="v1-field-group">
+                  <label for="v2-comp-ion-regime" class="slider-label">Pressure Regime (Validity Gate):</label>
+                  <select id="v2-comp-ion-regime" class="v1-select">
+                    <option value="atmospheric_1atm_collisional">Atmospheric ~1 atm Collisional Air (760 Torr — Valid)</option>
+                    <option value="rarefied_or_high_vacuum">Rarefied / High Vacuum (&le; 10&minus;5 Torr — Model Invalid)</option>
+                  </select>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-current" class="slider-label">Discharge Current (<i>I</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-current-val">50 &mu;A</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-current" min="0" max="500" step="5" value="50" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-gap" class="slider-label">Effective Gap (<i>d</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-gap-val">20 mm</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-gap" min="5" max="100" step="1" value="20" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-ion-mobility" class="slider-label">Ion Mobility (&mu;) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-ion-mobility-val">2.00e-4 m&sup2;/(V&middot;s)</span>
+                  </div>
+                  <input type="range" id="v2-comp-ion-mobility" min="1.2" max="2.5" step="0.05" value="2.0" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-ion-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- H2-WIRE: Geomagnetic Lorentz Lead Upper Bound -->
+              <article class="v2-comp-card" id="v2-comp-h2-wire">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">H2-WIRE: Geomagnetic Lorentz Lead Bound (<i>F</i><sub>max</sub> = <i>I</i>&middot;<i>L</i>&middot;<i>B</i>)</h4>
+                  <span class="provenance-pill pill-whatif">CONDITIONAL CONFOUNDER MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-current" class="slider-label">Lead Current (<i>I</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-current-val">10 mA</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-current" min="0" max="100" step="1" value="10" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-length" class="slider-label">Unshielded Lead Length (<i>L</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-length-val">300 mm</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-length" min="50" max="1000" step="10" value="300" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-wire-bfield" class="slider-label">Ambient Magnetic Field (<i>B</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-wire-bfield-val">50 &mu;T</span>
+                  </div>
+                  <input type="range" id="v2-comp-wire-bfield" min="25" max="65" step="1" value="50" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-wire-output" aria-live="polite">—</div>
+                <p class="v2-comp-note">Electrostatic lead sag/pull &amp; H2-DRIFT (thermal buoyancy, outgassing, dielectric creep): <span class="v2-status-chip v2-chip-muted">UNKNOWN_UNMODELED</span> (<code>value: null</code>).</p>
+              </article>
+
+              <!-- REF-PHOTON: Collimated EM Radiation Pressure -->
+              <article class="v2-comp-card" id="v2-comp-ref-photon">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">REF-PHOTON: Collimated EM Radiation Pressure (<i>F</i> = <i>P</i>/<i>c</i>)</h4>
+                  <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-photon-power" class="slider-label">Radiated Beam Power (<i>P</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-photon-power-val">100 W</span>
+                  </div>
+                  <input type="range" id="v2-comp-photon-power" min="0" max="1000" step="10" value="100" class="input-range">
+                </div>
+                <div class="v2-comp-result" id="v2-comp-photon-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- REF-ION-EXHAUST: Ideal Ion Thruster Propellant Exhaust -->
+              <article class="v2-comp-card" id="v2-comp-ref-ion-exhaust">
+                <div class="v2-hyp-head">
+                  <h4 class="v2-hyp-title">REF-ION-EXHAUST: Ideal Ion Thruster (<i>F</i> = <i>I</i><sub>b</sub>&radic;(2<i>m</i><sub>i</sub><i>V</i>/<i>q</i><sub>i</sub>))</h4>
+                  <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-exhaust-current" class="slider-label">Ion Beam Current (<i>I</i><sub>b</sub>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-exhaust-current-val">10 mA</span>
+                  </div>
+                  <input type="range" id="v2-comp-exhaust-current" min="0" max="100" step="1" value="10" class="input-range">
+                </div>
+                <div class="slider-control">
+                  <div class="slider-header">
+                    <label for="v2-comp-exhaust-voltage" class="slider-label">Acceleration Voltage (<i>V</i>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                    <span class="slider-value" id="v2-comp-exhaust-voltage-val">1000 V</span>
+                  </div>
+                  <input type="range" id="v2-comp-exhaust-voltage" min="100" max="5000" step="50" value="1000" class="input-range">
+                </div>
+                <div class="v1-field-group">
+                  <label for="v2-comp-exhaust-mass" class="slider-label">Propellant Ion Species (<i>m</i><sub>i</sub>) <span class="v2-whatif-tag">WHAT-IF</span></label>
+                  <select id="v2-comp-exhaust-mass" class="v1-select">
+                    <option value="2.1801714e-25" selected>Xenon (Xe+, 2.180e-25 kg)</option>
+                    <option value="1.3915e-25">Krypton (Kr+, 1.392e-25 kg)</option>
+                    <option value="6.6335e-26">Argon (Ar+, 6.634e-26 kg)</option>
+                    <option value="4.6517e-26">Nitrogen (N2+, 4.652e-26 kg)</option>
+                    <option value="1.6726219e-27">Hydrogen (H+, 1.673e-27 kg)</option>
+                  </select>
+                </div>
+                <div class="v2-comp-result" id="v2-comp-exhaust-output" aria-live="polite">—</div>
+              </article>
+
+              <!-- Peer-Reviewed High-Vacuum Null Reference -->
+              <div class="v2-exp-ref-strip" id="v2-comp-exp-ref">
+                <div class="v2-hyp-head">
+                  <strong>Experimental High-Vacuum Null Reference</strong>
+                  <span class="provenance-pill pill-established">EXPERIMENTAL MEASUREMENT</span>
+                </div>
+                <p class="v2-comp-note">Tajmar &amp; Schreiber (2020), <a href="https://doi.org/10.1016/j.elstat.2020.103477" target="_blank" rel="noopener noreferrer"><em>J. Electrostat.</em> 107, 103477</a>: high-vacuum torsion-balance null bound <strong>&plusmn;0.3 mg (&approx; &plusmn;3 &mu;N)</strong> under studied configurations.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slice V2-B: Coordinated Live 3-Point H2-WALL Chamber-Clearance Sweep -->
+          <div class="panel-card v2-card" id="v2-clearance-sweep-section" role="region" aria-label="Coordinated Live 2D Chamber Clearance Sweep">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">H2-WALL 2D Chamber-Clearance Sweep (N/m)</h3>
+              <span class="provenance-pill pill-established">ESTABLISHED MODEL</span>
+            </div>
+            <p class="card-desc">Sequential 3-point live P1 sweep (<code>asymmetric_hv_80mm_bench</code> electrodes, &minus;20 kV / 0 V, pinned <code>n = 101</code>, <code>W &isin; {80, 120, 160} mm</code>). Separate 2D per-unit-depth benchmark (N/m) &mdash; NEVER equated to 3D &mu;N balance measurements.</p>
+
+            <div class="v2-sweep-actions">
+              <button type="button" id="v2-sweep-btn-run" class="btn btn-primary btn-sm">Run Live 3-Point Sweep (80 / 120 / 160 mm)</button>
+              <button type="button" id="v2-sweep-btn-cancel" class="btn btn-secondary btn-sm" disabled>Cancel Sweep</button>
+            </div>
+
+            <div id="v2-sweep-status-banner" class="v1-banner v1-banner-warn" role="status" aria-live="polite">
+              Ready to run live 3-point 2D clearance sweep via POST /api/v1/solve (coordinated single backend compute slot).
+            </div>
+
+            <div class="ledger-table-wrapper">
+              <table class="ledger-table v2-ledger-table" id="v2-sweep-table" aria-label="2D Chamber Clearance Sweep Results in N/m">
+                <thead>
+                  <tr>
+                    <th scope="col">Box Width <i>W</i></th>
+                    <th scope="col">F<sub>enc,x</sub> (N/m)</th>
+                    <th scope="col">|F<sub>net</sub>| (N/m)</th>
+                    <th scope="col">Step Status</th>
+                  </tr>
+                </thead>
+                <tbody id="v2-sweep-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Completed 3-Point Trend Summary (Strictly hidden unless sweepState === "COMPLETED") -->
+            <div id="v2-sweep-trend-card" class="v2-sweep-trend hidden" role="status" aria-live="polite"></div>
+
+            <!-- Offline Bundled B2 Preset Comparison (Shown when SOLVER BRIDGE OFFLINE) -->
+            <div id="v2-sweep-offline-card" class="v2-sweep-offline hidden" role="region" aria-label="Offline Bundled B2 Preset Comparison">
+              <div class="v2-hyp-head">
+                <strong>SOLVER BRIDGE OFFLINE &mdash; Separate Bundled B2 Preset Comparison (W = 80 mm, n = 101; NOT Live Sweep Data)</strong>
+                <span class="v1-pill v1-pill-transport offline">OFFLINE FALLBACK</span>
+              </div>
+              <p class="v2-comp-note">Live custom-width sweeps (120 / 160 mm) require <code>python run_v1_solver.py</code>. Comparing separate committed B2 offline snapshots at W = 80 mm, n = 101:</p>
+              <div id="v2-sweep-offline-comparison"></div>
+            </div>
+          </div>
+
+          <!-- Slice V2-B: Interactive 6-Control Null-Control Laboratory -->
+          <div class="panel-card v2-card" id="v2-null-control-lab" role="region" aria-label="6-Control Null-Control Laboratory">
+            <div class="card-header-with-badge">
+              <h3 class="inner-title">Null-Control Laboratory (6 Discriminating Tests)</h3>
+              <span class="provenance-pill pill-established">EXPERIMENTAL DESIGN</span>
+            </div>
+            <p class="card-desc">Inspect how each experimental control separates genuine body-fixed thrust claims (H1) from ordinary laboratory confounders (H2) and closed-boundary electrostatics (H0). Use Left/Right/Home/End keys on the tabs.</p>
+
+            <div class="v2-nc-tabs" id="v2-nc-tablist" role="tablist" aria-label="Null-Control Discriminating Tests"></div>
+            <div id="v2-nc-tabpanel" class="v2-nc-panel" role="tabpanel" tabindex="0"></div>
+          </div>
+
+          <!-- Deeper Depth: Contested H1 Audit, Boundary Conservation Laws & Charter Crosswalk -->
+          <details class="v2-details-card">
+            <summary>Deeper: US11511891B2 Eq. (4)/Eq. (11) Contested-Derivation Audit</summary>
+            <div class="v2-details-body">
+              <div class="ledger-table-wrapper">
+                <table class="ledger-table v2-ledger-table" aria-label="US11511891B2 Contested-Derivation Audit Ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Equation</th>
+                      <th scope="col">Claimed Statement</th>
+                      <th scope="col">Audit Note</th>
+                      <th scope="col">Disposition</th>
+                    </tr>
+                  </thead>
+                  <tbody id="v2-h1-audit-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+          <details class="v2-details-card">
+            <summary>Deeper: Boundary A / B / C Control Volumes &amp; Conservation Laws</summary>
+            <div class="v2-details-body" id="v2-boundary-defs-list"></div>
+          </details>
+
+          <details class="v2-details-card">
+            <summary>Research: Epistemic Taxonomy &harr; Scientific Charter Crosswalk &amp; P2 Gate</summary>
+            <div class="v2-details-body">
+              <div class="ledger-table-wrapper">
+                <table class="ledger-table v2-ledger-table" aria-label="V2 Epistemic Class to Scientific Charter Crosswalk">
+                  <thead>
+                    <tr>
+                      <th scope="col">V2 Badge</th>
+                      <th scope="col">Charter Categories</th>
+                      <th scope="col">WHAT-IF Rule</th>
+                    </tr>
+                  </thead>
+                  <tbody id="v2-charter-crosswalk-tbody"></tbody>
+                </table>
+              </div>
+              <p class="v2-p2-gate-note"><strong>Track B Scientific Gate Notice:</strong> 3D Exodus quantitative whole-device electrostatic forces remain <code>PENDING_SCIENTIFIC_ACCEPTANCE</code> (Track B P2). Interactive H2 comparators, the coordinated 2D clearance sweep, and the 6-control Null-Control Laboratory above remain strictly segregated from unaccepted 3D P2 calculations.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Epistemic Status Card -->
+      <div class="thrust-status-card" role="note" aria-label="Whole-Body Thrust Measurement Status">
+        <div class="status-header">
+          <span class="status-icon">⚠️</span>
+          <span class="status-title">WHOLE-BODY THRUST STATUS</span>
+        </div>
+        <p class="status-verdict">NOT MEASURED / NOT ESTABLISHED</p>
+        <p class="status-detail">This 3D scene is an educational and exploratory visual model. Internal electrostatic forces balance to zero. Propellantless propulsion has not been demonstrated.</p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Help & Shortcuts Modal Dialog -->
+  <div id="help-modal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal-content" tabindex="-1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="help-title">Propulsion Explorer — Help &amp; Keyboard Shortcuts</h2>
+        <button id="help-btn-close" class="modal-close-btn" aria-label="Close help dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <section class="help-section">
+          <h3>The Iceberg Learning Model</h3>
+          <p>This laboratory explains physics from the surface down:</p>
+          <ul>
+            <li><strong>Surface:</strong> Direct 3D visual demonstration of the physical setup.</li>
+            <li><strong>Shallow depth:</strong> Plain-language explanations with tangible everyday analogies.</li>
+            <li><strong>Deeper:</strong> Expandable sections containing exact Maxwell stress tensor formulas, definitions, and patent citations.</li>
+            <li><strong>Research depth:</strong> Expandable sections detailing competing mechanisms (corona ion wind, chamber wall coupling), uncertainties, and discriminating vacuum null controls.</li>
+          </ul>
+        </section>
+        <section class="help-section qa-block">
+          <h3>Physics Reference: Four Questions</h3>
+          <p><strong>1. What am I seeing?</strong> An illustrative 3D model of an asymmetric electrostatic electrode assembly inspired by Exodus patent US11511891B2 (FIGS. 4–8).</p>
+          <p><strong>2. Why does it happen?</strong> Sharp conductor edges concentrate electric field lines (<i>E</i> &prop; 1/<i>r</i>). Maxwell electrostatic stress exerts tension pulling on the blade tip. In general 3D electrostatics, the vacuum stress tensor component is <i>T<sub>xx</sub></i> = &epsilon;<sub>0</sub>(<i>E<sub>x</sub></i><sup>2</sup> &minus; &frac12;|<b>E</b>|<sup>2</sup>) = &frac12;&epsilon;<sub>0</sub>(<i>E<sub>x</sub></i><sup>2</sup> &minus; <i>E<sub>y</sub></i><sup>2</sup> &minus; <i>E<sub>z</sub></i><sup>2</sup>); the simplified formula &frac12;&epsilon;<sub>0</sub><i>E<sub>x</sub></i><sup>2</sup> is a 1D approximation strictly valid only where transverse fields vanish (<i>E<sub>y</sub></i> = <i>E<sub>z</sub></i> = 0). Conventional electric field vectors <b>E</b> = -&nabla;&Phi; point from higher potential (0 V, ground) toward lower potential (-20 kV, cathode). By Newton's third law, opposing reaction forces act on the ground electrode, the dielectric potting, and surrounding chamber walls.</p>
+          <p><strong>3. What changes it?</strong> Applied voltage scales electrostatic force quadratically (<i>F</i> &prop; <i>V</i><sup>2</sup>). Taper sharpness increases local peak field gradients. Dielectric permittivity alters polarization traction. Chamber wall proximity alters image-charge boundary coupling.</p>
+          <p><strong>4. How could we test it?</strong> Discriminating null controls in high vacuum: reverse electrode orientation, symmetric dummy electrodes, and solid shielding.</p>
+        </section>
+        <section class="help-section shortcuts-block">
+          <h3>Keyboard Shortcuts</h3>
+          <ul>
+            <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> : Orbit camera horizontally (Azimuth)</li>
+            <li><kbd>&uarr;</kbd> <kbd>&darr;</kbd> : Orbit camera vertically (Polar angle)</li>
+            <li><kbd>+</kbd> / <kbd>-</kbd> : Zoom in / out (Dolly)</li>
+            <li><kbd>R</kbd> : Reset camera to default isometric view</li>
+            <li><kbd>G</kbd> : Toggle Left Guided Learning Panel</li>
+            <li><kbd>S</kbd> : Toggle Right Controls &amp; Inspector Panel</li>
+            <li><kbd>L</kbd> : Toggle 3D Component Billboard Labels</li>
+            <li><kbd>[</kbd> / <kbd>]</kbd> : Previous / Next chapter in guided learning</li>
+            <li><kbd>Space</kbd> : Pause / Resume streamline pulse animation</li>
+            <li><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> : Toggle Geometry / Field / Force layers</li>
+            <li><kbd>I</kbd> / <kbd>X</kbd> / <kbd>Y</kbd> / <kbd>Z</kbd> : Camera view presets (Isometric, Side, Front, Top)</li>
+            <li><kbd>Esc</kbd> : Dismiss open dialog or return from modal</li>
+          </ul>
+        </section>
+        <section class="help-section">
+          <h3>Scientific Honesty &amp; Sources</h3>
+          <p>This application separates established electrostatics, mathematical scalar waves, published patent hypotheses, and experimental null controls. The 3D scene depicts conventional electrostatics; it does not demonstrate scalar-wave propulsion or net thrust.</p>
+          <p><strong>Primary References:</strong> US11511891B2 (Exodus Propulsion Technologies); Jackson, <em>Classical Electrodynamics</em>; Tajmar &amp; Schreiber (2020), <em>Journal of Electrostatics</em> 107, 103477, DOI: <a href="https://doi.org/10.1016/j.elstat.2020.103477" target="_blank" rel="noopener noreferrer">10.1016/j.elstat.2020.103477</a>.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendored Three.js and OrbitControls (100% Offline Capability) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <!-- Accepted B2 Offline Reference Snapshots & Cross-Language Parity Runtime -->
+  <script src="v1_reference_snapshots.js"></script>
+  <!-- Application Core Script -->
+  <script src="explorer.js"></script>
+  <!-- V1 Interactive Solver UI Integration (Slice B3) -->
+  <script src="v1_solver_ui.js"></script>
+  <!-- V2-A Whole-Device Force Story Data, Validators & Synchronized Ledger UI -->
+  <script src="v2_force_story_data.js"></script>
+  <script src="v2_force_story_ui.js"></script>
+</body>
+</html>
