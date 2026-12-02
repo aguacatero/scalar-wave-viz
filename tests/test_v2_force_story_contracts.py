@@ -29,6 +29,7 @@ if str(REPO_ROOT) not in sys.path:
 import electrostatics_baseline as eb  # noqa: E402
 import electrostatics_numerics as en  # noqa: E402
 import v1_solver_adapter as adapter  # noqa: E402
+import v2_comparators as comp  # noqa: E402
 
 EXPLORER_DIR = REPO_ROOT / "explorer"
 V2_DATA_JS = EXPLORER_DIR / "v2_force_story_data.js"
@@ -1228,6 +1229,361 @@ class V2ForceStoryContractTests(unittest.TestCase):
         ):
             self.assertGreater(len(res[key]["nativeErrs"]), 0, f"Expected native validation error for {key}")
             self.assertTrue(res[key]["buildThrew"], f"Expected buildConvergenceStudyProvenance to fail closed for {key}")
+
+    def test_v2b_comparator_python_js_numeric_parity_and_boundaries(self):
+        """V2-B §7.2.2: Exact Python (v2_comparators.py) vs JS numeric parity across interior, boundary, and 0.0 inputs."""
+        cases = {
+            "h2_ion": [
+                (0.0, 5.0e-3, 1.2e-4, "atmospheric_1atm_collisional"),
+                (5.0e-5, 2.0e-2, 2.0e-4, "atmospheric_1atm_collisional"),
+                (5.0e-4, 1.0e-1, 2.5e-4, "atmospheric_1atm_collisional"),
+                (1.23e-4, 3.7e-2, 1.85e-4, "atmospheric_1atm_collisional"),
+            ],
+            "h2_wire": [
+                (0.0, 5.0e-2, 2.5e-5),
+                (1.0e-2, 0.3, 5.0e-5),
+                (1.0e-1, 1.0, 6.5e-5),
+                (3.7e-2, 0.42, 4.8e-5),
+            ],
+            "ref_photon": [
+                (0.0,),
+                (1.0,),
+                (100.0,),
+                (1000.0,),
+            ],
+            "ref_ion_exhaust": [
+                (0.0, 100.0, 1.67e-27),
+                (1.0e-2, 1000.0, comp.XENON_ION_MASS_KG),
+                (1.0e-1, 5000.0, 4.0e-25),
+                (2.5e-2, 1500.0, 6.6335e-26),
+            ],
+        }
+
+        py_results = {
+            "h2_ion": [comp.evaluate_h2_ion_wind_atmospheric(*args) for args in cases["h2_ion"]],
+            "h2_wire": [comp.evaluate_h2_lorentz_lead_bound(*args) for args in cases["h2_wire"]],
+            "ref_photon": [comp.evaluate_ref_photon_recoil(*args) for args in cases["ref_photon"]],
+            "ref_ion_exhaust": [comp.evaluate_ref_ion_exhaust(*args) for args in cases["ref_ion_exhaust"]],
+        }
+
+        js_res = run_node_v2(
+            """
+            const out = { h2_ion: [], h2_wire: [], ref_photon: [], ref_ion_exhaust: [], schemaErrs: [] };
+            for (const a of input.h2_ion) {
+              const r = D.evaluateH2IonWindAtmospheric(a[0], a[1], a[2], a[3]);
+              out.h2_ion.push(r);
+              out.schemaErrs.push(...D.validateLedgerRowValue(r, 'N', 'comparator_estimate'));
+            }
+            for (const a of input.h2_wire) {
+              const r = D.evaluateH2LorentzLeadBound(a[0], a[1], a[2]);
+              out.h2_wire.push(r);
+              out.schemaErrs.push(...D.validateLedgerRowValue(r, 'N', 'comparator_estimate'));
+            }
+            for (const a of input.ref_photon) {
+              const r = D.evaluateRefPhotonRecoil(a[0]);
+              out.ref_photon.push(r);
+              out.schemaErrs.push(...D.validateLedgerRowValue(r, 'N', 'comparator_estimate'));
+            }
+            for (const a of input.ref_ion_exhaust) {
+              const r = D.evaluateRefIonExhaust(a[0], a[1], a[2]);
+              out.ref_ion_exhaust.push(r);
+              out.schemaErrs.push(...D.validateLedgerRowValue(r, 'N', 'comparator_estimate'));
+            }
+            // Verify ESTABLISHED_MODEL + CONDITIONAL_ESTIMATE passes Charter crosswalk inside a ForceLedgerSnapshot
+            const refRowSnap = {
+              schema_version: 'v2.0',
+              comparison_surface: 'quantitative_p0_p1_analogues',
+              context_id: 'parallel_plate_1d',
+              unit_domain: 'N',
+              transport_mode: 'offline',
+              sync_identity: { client_state_generation: 1, transport_epoch: 0, response_origin_transport: 'offline', input_fingerprint: null, request_id: null },
+              convergence_study_provenance: null,
+              whole_body_thrust_status: 'NOT MEASURED / NOT ESTABLISHED',
+              p2_scientific_status: 'PENDING_SCIENTIFIC_ACCEPTANCE',
+              provenance: {
+                provenance_source: 'noncomputed_client_placeholder',
+                source_head_sha: null,
+                kernel_blob_sha1: {
+                  electrostatics_baseline: D.FROZEN_KERNEL_BLOB_SHA1.electrostatics_baseline,
+                  electrostatics_numerics: D.FROZEN_KERNEL_BLOB_SHA1.electrostatics_numerics
+                }
+              },
+              rows: [{
+                row_id: 'ref_photon',
+                source_scope: 'comparator_estimate',
+                boundary: 'boundary_b_environment',
+                component_label: 'REF-PHOTON',
+                epistemic_class: 'ESTABLISHED_MODEL',
+                charter_categories: ['ESTABLISHED MODEL', 'WHAT-IF PARAMETER'],
+                quantity: out.ref_photon[1],
+                qualitative_direction: 'Opposite emitted EM beam',
+                source_citation: 'Maxwell EM momentum flux'
+              }]
+            };
+            out.refSnapErrs = D.validateForceLedgerSnapshot(refRowSnap);
+            return out;
+            """,
+            cases,
+        )
+
+        self.assertEqual(js_res["schemaErrs"], [])
+        self.assertEqual(js_res["refSnapErrs"], [])
+
+        for key in ("h2_ion", "h2_wire", "ref_photon", "ref_ion_exhaust"):
+            for idx, (py_r, js_r) in enumerate(zip(py_results[key], js_res[key])):
+                self.assertEqual(py_r["status"], "CONDITIONAL_ESTIMATE", f"{key}[{idx}]")
+                self.assertEqual(js_r["status"], "CONDITIONAL_ESTIMATE", f"{key}[{idx}]")
+                self.assertEqual(py_r["unit"], "N")
+                self.assertEqual(js_r["unit"], "N")
+                self.assertEqual(py_r["charter_categories"], ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"])
+                self.assertEqual(js_r["charter_categories"], ["ESTABLISHED MODEL", "WHAT-IF PARAMETER"])
+                self.assertTrue(len(py_r["what_if_parameters"]) > 0)
+                self.assertEqual(py_r["what_if_parameters"], js_r["what_if_parameters"])
+                py_v = py_r["value_n"]
+                js_v = js_r["value_n"]
+                tol = max(1e-15, 1e-12 * max(abs(js_v), abs(py_v)))
+                self.assertLessEqual(abs(js_v - py_v), tol, f"Parity mismatch for {key}[{idx}]: py={py_v}, js={js_v}")
+            # First case in every comparator has zero current/power -> exact 0.0 N
+            self.assertEqual(py_results[key][0]["value_n"], 0.0)
+            self.assertEqual(js_res[key][0]["value_n"], 0.0)
+
+    def test_v2b_comparator_fail_closed_negative_matrix_python_and_js(self):
+        """V2-B §7.2.2: Exhaustive fail-closed negative matrix (vacuum regime, priority rule, NaN/Inf/type/range) in Python & JS."""
+        # 1. Valid numerics under rarefied_or_high_vacuum -> OUT_OF_MODEL_VALIDITY_REGIME (value: None)
+        py_vac = comp.evaluate_h2_ion_wind_atmospheric(5.0e-5, 2.0e-2, 2.0e-4, "rarefied_or_high_vacuum")
+        self.assertEqual(py_vac["status"], "OUT_OF_MODEL_VALIDITY_REGIME")
+        self.assertIsNone(py_vac["value"])
+        self.assertEqual(py_vac["reason_code"], "COLLISIONAL_DRIFT_INVALID_IN_VACUUM")
+
+        # 2. Priority rule: invalid numeric inputs under rarefied_or_high_vacuum -> INVALID_COMPARATOR_INPUT FIRST
+        priority_bad_cases = [
+            (-1e-6, 2e-2, 2e-4, "rarefied_or_high_vacuum", "OUT_OF_RANGE"),
+            (float("nan"), 2e-2, 2e-4, "rarefied_or_high_vacuum", "NON_FINITE_OR_TYPE_ERROR"),
+            (float("inf"), 2e-2, 2e-4, "rarefied_or_high_vacuum", "NON_FINITE_OR_TYPE_ERROR"),
+            (5e-5, 2e-2, 0.0, "rarefied_or_high_vacuum", "OUT_OF_RANGE"),
+            (True, 2e-2, 2e-4, "rarefied_or_high_vacuum", "NON_FINITE_OR_TYPE_ERROR"),
+            ("10", 2e-2, 2e-4, "rarefied_or_high_vacuum", "NON_FINITE_OR_TYPE_ERROR"),
+            (None, 2e-2, 2e-4, "rarefied_or_high_vacuum", "NON_FINITE_OR_TYPE_ERROR"),
+        ]
+        for cur, gap, mob, reg, exp_reason in priority_bad_cases:
+            r = comp.evaluate_h2_ion_wind_atmospheric(cur, gap, mob, reg)
+            self.assertEqual(r["status"], "INVALID_COMPARATOR_INPUT", f"Priority rule violated for {(cur, gap, mob, reg)}")
+            self.assertIsNone(r["value"])
+            self.assertEqual(r["reason_code"], exp_reason)
+
+        # 3. Unsupported pressure_regime whitelist rejections
+        for bad_reg in ("", "low_vacuum", "760", 760, None, True, False):
+            r = comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, 2e-4, bad_reg)
+            self.assertEqual(r["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertIsNone(r["value"])
+            self.assertEqual(r["reason_code"], "UNSUPPORTED_PRESSURE_REGIME")
+
+        # 4. Non-finite / type / range rejections across all 4 Python comparators
+        for bad_type in (True, False, None, "10", "0", float("nan"), float("inf"), float("-inf")):
+            self.assertEqual(comp.evaluate_h2_ion_wind_atmospheric(bad_type, 2e-2, 2e-4, "atmospheric_1atm_collisional")["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertEqual(comp.evaluate_h2_lorentz_lead_bound(bad_type, 0.3, 5e-5)["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertEqual(comp.evaluate_ref_photon_recoil(bad_type)["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertEqual(comp.evaluate_ref_ion_exhaust(bad_type, 1000.0, comp.XENON_ION_MASS_KG)["status"], "INVALID_COMPARATOR_INPUT")
+
+        for out_of_range_call in (
+            comp.evaluate_h2_ion_wind_atmospheric(-1e-9, 2e-2, 2e-4, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_ion_wind_atmospheric(6e-4, 2e-2, 2e-4, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_ion_wind_atmospheric(5e-5, 1e-3, 2e-4, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-1, 2e-4, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, 0.0, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, 3e-4, "atmospheric_1atm_collisional"),
+            comp.evaluate_h2_lorentz_lead_bound(-1e-3, 0.3, 5e-5),
+            comp.evaluate_h2_lorentz_lead_bound(0.2, 0.3, 5e-5),
+            comp.evaluate_h2_lorentz_lead_bound(1e-2, 0.01, 5e-5),
+            comp.evaluate_h2_lorentz_lead_bound(1e-2, 1.5, 5e-5),
+            comp.evaluate_h2_lorentz_lead_bound(1e-2, 0.3, 1e-5),
+            comp.evaluate_h2_lorentz_lead_bound(1e-2, 0.3, 1e-4),
+            comp.evaluate_ref_photon_recoil(-1.0),
+            comp.evaluate_ref_photon_recoil(1000.1),
+            comp.evaluate_ref_ion_exhaust(-1e-4, 1000.0, comp.XENON_ION_MASS_KG),
+            comp.evaluate_ref_ion_exhaust(0.2, 1000.0, comp.XENON_ION_MASS_KG),
+            comp.evaluate_ref_ion_exhaust(1e-2, 0.0, comp.XENON_ION_MASS_KG),
+            comp.evaluate_ref_ion_exhaust(1e-2, 6000.0, comp.XENON_ION_MASS_KG),
+            comp.evaluate_ref_ion_exhaust(1e-2, 1000.0, 0.0),
+            comp.evaluate_ref_ion_exhaust(1e-2, 1000.0, 5e-25),
+        ):
+            self.assertEqual(out_of_range_call["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertIsNone(out_of_range_call["value"])
+            self.assertEqual(out_of_range_call["reason_code"], "OUT_OF_RANGE")
+
+        # 5. Identical fail-closed negative matrix in Node/JS mirror
+        js_neg = run_node_v2(
+            """
+            const out = {};
+            out.vacValid = D.evaluateH2IonWindAtmospheric(5e-5, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.vacValidSchema = D.validateLedgerRowValue(out.vacValid, 'N', 'comparator_estimate');
+            out.priorityNeg = D.evaluateH2IonWindAtmospheric(-1e-6, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.priorityNaN = D.evaluateH2IonWindAtmospheric(Number.NaN, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.priorityInf = D.evaluateH2IonWindAtmospheric(Number.POSITIVE_INFINITY, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.priorityZeroMob = D.evaluateH2IonWindAtmospheric(5e-5, 2e-2, 0.0, 'rarefied_or_high_vacuum');
+            out.priorityBool = D.evaluateH2IonWindAtmospheric(true, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.priorityStr = D.evaluateH2IonWindAtmospheric('10', 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.priorityNull = D.evaluateH2IonWindAtmospheric(null, 2e-2, 2e-4, 'rarefied_or_high_vacuum');
+            out.badRegimes = ['', 'low_vacuum', '760', 760, null, true, false].map((r) =>
+              D.evaluateH2IonWindAtmospheric(5e-5, 2e-2, 2e-4, r)
+            );
+            const badTypes = [true, false, null, undefined, '10', '0', Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+            out.badTypesIon = badTypes.map((v) => D.evaluateH2IonWindAtmospheric(v, 2e-2, 2e-4, 'atmospheric_1atm_collisional'));
+            out.badTypesWire = badTypes.map((v) => D.evaluateH2LorentzLeadBound(v, 0.3, 5e-5));
+            out.badTypesPhoton = badTypes.map((v) => D.evaluateRefPhotonRecoil(v));
+            out.badTypesExhaust = badTypes.map((v) => D.evaluateRefIonExhaust(v, 1000, D.XENON_ION_MASS_KG));
+            out.outOfRange = [
+              D.evaluateH2IonWindAtmospheric(-1e-9, 2e-2, 2e-4, 'atmospheric_1atm_collisional'),
+              D.evaluateH2IonWindAtmospheric(6e-4, 2e-2, 2e-4, 'atmospheric_1atm_collisional'),
+              D.evaluateH2IonWindAtmospheric(5e-5, 2e-2, 0.0, 'atmospheric_1atm_collisional'),
+              D.evaluateH2LorentzLeadBound(-1e-3, 0.3, 5e-5),
+              D.evaluateH2LorentzLeadBound(0.2, 0.3, 5e-5),
+              D.evaluateRefPhotonRecoil(-1),
+              D.evaluateRefPhotonRecoil(1001),
+              D.evaluateRefIonExhaust(1e-2, 0, D.XENON_ION_MASS_KG),
+              D.evaluateRefIonExhaust(1e-2, 1000, 0),
+              D.evaluateRefIonExhaust(1e-2, 1000, 5e-25)
+            ];
+            out.invalidSchema = D.validateLedgerRowValue(out.priorityNeg, 'N', 'comparator_estimate');
+            return out;
+            """
+        )
+
+        self.assertEqual(js_neg["vacValid"]["status"], "OUT_OF_MODEL_VALIDITY_REGIME")
+        self.assertIsNone(js_neg["vacValid"]["value"])
+        self.assertEqual(js_neg["vacValid"]["reason_code"], "COLLISIONAL_DRIFT_INVALID_IN_VACUUM")
+        self.assertEqual(js_neg["vacValidSchema"], [])
+        self.assertEqual(js_neg["invalidSchema"], [])
+
+        for k in ("priorityNeg", "priorityNaN", "priorityInf", "priorityZeroMob", "priorityBool", "priorityStr", "priorityNull"):
+            self.assertEqual(js_neg[k]["status"], "INVALID_COMPARATOR_INPUT", k)
+            self.assertIsNone(js_neg[k]["value"], k)
+        for item in js_neg["badRegimes"]:
+            self.assertEqual(item["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertIsNone(item["value"])
+            self.assertEqual(item["reason_code"], "UNSUPPORTED_PRESSURE_REGIME")
+        for group_key in ("badTypesIon", "badTypesWire", "badTypesPhoton", "badTypesExhaust"):
+            for item in js_neg[group_key]:
+                self.assertEqual(item["status"], "INVALID_COMPARATOR_INPUT", group_key)
+                self.assertIsNone(item["value"], group_key)
+                self.assertEqual(item["reason_code"], "NON_FINITE_OR_TYPE_ERROR", group_key)
+        for item in js_neg["outOfRange"]:
+            self.assertEqual(item["status"], "INVALID_COMPARATOR_INPUT")
+            self.assertIsNone(item["value"])
+            self.assertEqual(item["reason_code"], "OUT_OF_RANGE")
+
+    def test_v2b_null_control_matrix_sweep_payloads_and_real_adapter_3point_verification(self):
+        """V2-B §5 & §7.2.1: 6-control matrix, NC-WALL non-conflation, zero P2 leakage in v2_comparators.py, and real 3-point P1 sweep."""
+        comp_txt = (REPO_ROOT / "v2_comparators.py").read_text(encoding="utf-8")
+        for tok in ("exodus_hypothesis_evaluator", "exodus_patent_geometry", "p2_exodus", "p2_geometry", "p2_solver"):
+            self.assertNotIn(tok, comp_txt)
+
+        info = run_node_v2(
+            """
+            const cfg = D.CLEARANCE_SWEEP_CONFIG;
+            const payloads = cfg.box_widths_m.map((w, idx) => D.buildClearanceSweepStepPayload(w, idx + 10));
+            return {
+              cfg,
+              payloads,
+              controls: D.NULL_CONTROL_MATRIX
+            };
+            """
+        )
+
+        self.assertEqual(info["cfg"]["n"], 101)
+        self.assertEqual(info["cfg"]["box_widths_m"], [0.08, 0.12, 0.16])
+        self.assertEqual(info["cfg"]["max_retries_per_step"], 3)
+        self.assertEqual(info["cfg"]["backoff_delays_ms"], [250, 500, 1000])
+        self.assertEqual(info["cfg"]["step_deadline_ms"], 2000)
+
+        ids = [c["id"] for c in info["controls"]]
+        self.assertEqual(ids, ["NC-VAC", "NC-POL", "NC-FLIP", "NC-WALL", "NC-DUMMY", "NC-ISO"])
+        nc_wall = next(c for c in info["controls"] if c["id"] == "NC-WALL")
+        self.assertIn("NOT a universal monotonicity theorem", nc_wall["interactive_hook"])
+        self.assertIn("NEVER equated to 3D uN", nc_wall["interactive_hook"])
+        self.assertIn("consistent with, not uniquely diagnostic of", nc_wall["expected_h2"])
+        self.assertIn("consistent with, not uniquely diagnostic of", nc_wall["qualified_interpretation"])
+        self.assertIn("NC-DUMMY", nc_wall["assumptions_and_limitations"])
+        self.assertIn("NC-ISO", nc_wall["assumptions_and_limitations"])
+        self.assertIn("Never equate 2D N/m", nc_wall["assumptions_and_limitations"])
+
+        # V2B-R1-F1: Enforce full frozen V2 Spec §5 schema & qualified scientific language across all 6 controls
+        overclaim_pat = re.compile(r"\b(?:proves?|proved|proving|confirms?|confirmed|confirming)\b", re.IGNORECASE)
+        required_nc_fields = (
+            "manipulation",
+            "observable_and_units",
+            "targeted_confounders",
+            "expected_h0",
+            "expected_h1",
+            "expected_h2",
+            "assumptions_and_limitations",
+            "qualified_interpretation",
+            "interactive_hook",
+        )
+        for ctrl in info["controls"]:
+            cid = ctrl["id"]
+            self.assertNotIn("expected_h0_h2", ctrl, f"{cid} must separate H0 and H2 predictions per §5")
+            for fld in required_nc_fields:
+                self.assertIn(fld, ctrl, f"{cid} missing required §5 field {fld}")
+                self.assertIsInstance(ctrl[fld], str, f"{cid}.{fld} must be a string")
+                self.assertGreater(len(ctrl[fld].strip()), 10, f"{cid}.{fld} must be substantive")
+                self.assertIsNone(
+                    overclaim_pat.search(ctrl[fld]),
+                    f"{cid}.{fld} contains unsupported proof/confirmation wording: {ctrl[fld]!r}",
+                )
+            self.assertIn("uN", ctrl["observable_and_units"], f"{cid} observable must specify SI force unit uN")
+            self.assertIn("sigma_F", ctrl["observable_and_units"], f"{cid} observable must include measurement uncertainty +/- sigma_F")
+
+        # Execute all 3 sweep payloads through the REAL accepted v1_solver_adapter
+        enc_mags = []
+        for payload in info["payloads"]:
+            norm = adapter.validate_and_normalize_request("/api/v1/solve", payload)
+            status_code, resp = adapter.solve_normalized_request(norm)
+            self.assertEqual(status_code, 200)
+            self.assertEqual(resp["force_budget_status"], "COMPUTED")
+            fb = resp["force_budget"]
+            self.assertEqual(fb["force_closure_status"], "BALANCED_WITHIN_TOLERANCE")
+            self.assertLess(fb["net_electrostatic_force_norm_n_per_m"], 1e-4)
+            enc_mags.append(abs(fb["enclosure_reaction_fx_n_per_m"]))
+
+            # Validate native response through JS validateNativeV1Response
+            trimmed = dict(resp)
+            trimmed["solution"] = None
+            val_res = run_node_v2(
+                "return D.validateNativeV1Response(input.resp, 'grounded_box_2d');",
+                {"resp": trimmed},
+            )
+            self.assertEqual(val_res, [])
+
+        # Empirically verified case-specific 2D decay: ~8.38e-2 -> 1.96e-2 -> 8.43e-3 N/m
+        self.assertGreater(enc_mags[0], enc_mags[1])
+        self.assertGreater(enc_mags[1], enc_mags[2])
+        self.assertAlmostEqual(enc_mags[0], 8.38e-2, delta=5e-3)
+        self.assertAlmostEqual(enc_mags[1], 1.96e-2, delta=2e-3)
+        self.assertAlmostEqual(enc_mags[2], 8.43e-3, delta=1e-3)
+
+    def test_v2b_r1_f4_oversized_python_int_overflow_fail_closed(self):
+        """V2B-R1-F4: Oversized Python integers (10**1000, -10**1000) fail closed with INVALID_COMPARATOR_INPUT across all 4 comparators & vacuum priority."""
+        for huge in (10**1000, -(10**1000)):
+            calls = [
+                ("ion_atm_cur", comp.evaluate_h2_ion_wind_atmospheric(huge, 2e-2, 2e-4, "atmospheric_1atm_collisional")),
+                ("ion_atm_gap", comp.evaluate_h2_ion_wind_atmospheric(5e-5, huge, 2e-4, "atmospheric_1atm_collisional")),
+                ("ion_atm_mob", comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, huge, "atmospheric_1atm_collisional")),
+                ("ion_vac_priority_cur", comp.evaluate_h2_ion_wind_atmospheric(huge, 2e-2, 2e-4, "rarefied_or_high_vacuum")),
+                ("ion_vac_priority_gap", comp.evaluate_h2_ion_wind_atmospheric(5e-5, huge, 2e-4, "rarefied_or_high_vacuum")),
+                ("ion_vac_priority_mob", comp.evaluate_h2_ion_wind_atmospheric(5e-5, 2e-2, huge, "rarefied_or_high_vacuum")),
+                ("wire_cur", comp.evaluate_h2_lorentz_lead_bound(huge, 0.3, 5e-5)),
+                ("wire_len", comp.evaluate_h2_lorentz_lead_bound(1e-2, huge, 5e-5)),
+                ("wire_b", comp.evaluate_h2_lorentz_lead_bound(1e-2, 0.3, huge)),
+                ("photon_pow", comp.evaluate_ref_photon_recoil(huge)),
+                ("exhaust_cur", comp.evaluate_ref_ion_exhaust(huge, 1000.0, comp.XENON_ION_MASS_KG)),
+                ("exhaust_volt", comp.evaluate_ref_ion_exhaust(1e-2, huge, comp.XENON_ION_MASS_KG)),
+                ("exhaust_mass", comp.evaluate_ref_ion_exhaust(1e-2, 1000.0, huge)),
+            ]
+            for label, res in calls:
+                self.assertEqual(res["status"], "INVALID_COMPARATOR_INPUT", f"{label} ({huge > 0})")
+                self.assertIsNone(res["value"], f"{label} value must be None")
+                self.assertEqual(res["reason_code"], "NON_FINITE_OR_TYPE_ERROR", f"{label} reason_code")
 
 
 if __name__ == "__main__":
