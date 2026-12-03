@@ -51,7 +51,7 @@ jobs:
           print('Exodus P2 manifest provenance:', json.dumps(prov2, indent=2))
           assert 'source_head_sha' in prov2 and prov2['source_head_sha'] != 'UNKNOWN', 'Missing P2 source_head_sha'
           assert 'tested_checkout_sha' in prov2 and prov2['tested_checkout_sha'] != 'UNKNOWN', 'Missing P2 tested_checkout_sha'
-          assert prov2.get('governing_review') == 'P2_R8_REMEDIATION', f'Unexpected governing review: {prov2.get(\"governing_review\")}'
+          assert prov2.get('governing_review') == 'P2_R9_REMEDIATION', f'Unexpected governing review: {prov2.get(\"governing_review\")}'
           if pr_sha:
               assert prov2['source_head_sha'] == pr_sha, f'P2 source_head_sha {prov2[\"source_head_sha\"]} != PR head {pr_sha}'
 
@@ -81,6 +81,8 @@ jobs:
 
           print('Manifest provenance and semantic integrity gates passed successfully.')
           "
+      - name: Verify committed P2 R10 full-article evidence artifact & SHA-256 digest
+        run: python scripts/run_p2_r10_full_article_study.py --verify-only
       - uses: actions/upload-artifact@v4
         with:
           name: conventional-electrostatics-preview

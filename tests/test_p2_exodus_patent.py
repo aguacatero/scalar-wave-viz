@@ -502,7 +502,10 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         finest = results[-1]
         self.assertLess(finest.richardson_extrapolated_blade_3d_n, -0.05)
         self.assertGreater(finest.estimated_discretization_error_percent, 0.0)
-        self.assertIn("FRACTIONAL_ORDER", finest.observed_order_status)
+        self.assertIn(
+            finest.observed_order_status,
+            ("UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER", "NON_ASYMPTOTIC_FRACTIONAL_ORDER_CORNER_SINGULARITY"),
+        )
         self.assertGreater(finest.mesh_force_discretization_uncertainty_n, 0.0)
 
         # Post-refinement production discrimination gate evaluation (P2-R5-F2)
@@ -650,12 +653,15 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         self.assertAlmostEqual(ratios[2], 1.693, places=2)
         self.assertTrue(all(ratio > 1.0 for ratio in ratios))
 
-        # Observed fractional order stability
+        # Observed fractional order stability (P2-R9-F4 updated status classification)
         finest21 = results21[-1]
         self.assertIsNotNone(finest21.observed_order_p)
         self.assertGreater(finest21.observed_order_p, 0.5)
         self.assertLess(finest21.observed_order_p, 1.0)
-        self.assertIn("FRACTIONAL_ORDER", finest21.observed_order_status)
+        self.assertIn(
+            finest21.observed_order_status,
+            ("QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE", "NON_ASYMPTOTIC_FRACTIONAL_ORDER_CORNER_SINGULARITY"),
+        )
 
         # Finding P2-R8-F1: Assert inter-level per-body differences Delta F_k > 23.7 uN (fail closed against discrimination budget)
         discrimination_budget_n = 2.37e-5
@@ -800,9 +806,17 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         self.assertIsNone(res.missing_parameter_model_uncertainty_n)
         self.assertFalse(res.missing_parameter_model_uncertainty_is_bounded)
         self.assertTrue(len(res.missing_parameter_model_uncertainty_notes) > 20)
-        self.assertGreater(res.combined_uncertainty_rss_n, 0.0)
-        self.assertGreater(res.conservative_uncertainty_linear_n, 0.0)
+        # P2-R9-F5: Because missing_parameter_model and axial_z are unbounded/missing on a single-grid solve,
+        # full combined totals MUST be None (never silently substituting 0.0), while partial known-component sums are > 0.
+        self.assertIsNone(res.combined_uncertainty_rss_n)
+        self.assertIsNone(res.conservative_uncertainty_linear_n)
         self.assertIn("combined_rss_n", res.uncertainty_budget_summary)
+        self.assertIsNone(res.uncertainty_budget_summary["combined_rss_n"])
+        self.assertGreater(res.uncertainty_budget_summary["known_components_partial_rss_n"], 0.0)
+        self.assertEqual(
+            res.uncertainty_budget_summary["partial_budget_status"],
+            "PARTIAL_KNOWN_COMPONENTS_ONLY_NOT_GATE_QUALIFYING",
+        )
 
         # Strict separation: direct wall reaction traction vs boundary placement sensitivity (P2-R7-F2)
         self.assertNotEqual(res.direct_wall_reaction_x_n, 0.0)
@@ -970,7 +984,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         self.assertEqual(status, "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY")
 
         # Case 6: Small errors everywhere, but unbounded model parameters -> MUST FAIL CLOSED
-        is_res, status, _, _, _, _, _ = evaluate_physical_scale_discrimination_gate(
+        is_res, status, _, _, rss, lin, b_sum = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
             mesh_force_discretization_uncertainty_n=2.0e-6,
@@ -983,7 +997,13 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             z_mesh_discretization_uncertainty_n=2.0e-6,
         )
         self.assertFalse(is_res)
-        self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
+        self.assertEqual(status, "NOT_RESOLVED_UNBOUNDED_MODEL_PARAMETER_UNCERTAINTY")
+        self.assertIsNone(rss)
+        self.assertIsNone(lin)
+        self.assertEqual(
+            b_sum["uncertainty_budget_completeness_status"],
+            "INCOMPLETE_MISSING_OR_UNQUALIFIED_COMPONENTS",
+        )
 
         # Case 7a: Verified status but omitted axial convergence evidence (Finding P2-R8-F4) -> MUST FAIL CLOSED
         is_res, status, is_cons, _, rss, lin, b_sum = evaluate_physical_scale_discrimination_gate(
@@ -1620,8 +1640,8 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertEqual(manifest["phase"], "P2")
         self.assertEqual(manifest["patent_identifier"], "US11511891B2")
         self.assertIn("git_provenance", manifest)
-        # Governing review dynamically updated from metadata (P2-R6-M2, P2-R7-M2 & P2-R8-M2)
-        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R8_REMEDIATION")
+        # Governing review dynamically updated from metadata (P2-R6-M2, P2-R7-M2, P2-R8-M2 & P2-R9)
+        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R9_REMEDIATION")
         self.assertEqual(manifest["git_provenance"]["governing_review"], CURRENT_GOVERNING_REVIEW)
         self.assertIn("parameter_audit", manifest)
         self.assertIn("h0_conventional_maxwell_stress", manifest)
@@ -1693,7 +1713,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertLess(meta["step_differences_max_n"][1], meta["step_differences_max_n"][0])
         self.assertEqual(meta["sensitivity_classification"], "FINITE_DIFFERENCE_PLACEMENT_SENSITIVITY_ESTIMATE_NOT_PROVEN_INFINITE_BOUND")
 
-        # Test that altering domain placement sensitivity directly alters production gate RSS
+        # Test that altering domain placement sensitivity directly alters production gate RSS (when all 6 terms bounded/qualified)
         _, _, _, _, rss_nom, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -1702,6 +1722,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             missing_parameter_model_uncertainty_n=0.0,
             relative_residual=0.001,
             whole_body_status="VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED",
+            missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=1.0e-5,
         )
         _, _, _, _, rss_high, _, _ = evaluate_physical_scale_discrimination_gate(
@@ -1712,8 +1733,11 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             missing_parameter_model_uncertainty_n=0.0,
             relative_residual=0.001,
             whole_body_status="VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED",
+            missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=1.0e-5,
         )
+        self.assertIsNotNone(rss_nom)
+        self.assertIsNotNone(rss_high)
         self.assertGreater(rss_high, rss_nom)
 
     def test_fig21_dielectric_closure_and_permittivity_sensitivity(self):
@@ -1800,10 +1824,10 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertFalse(res_lvl2.finite_3d_is_conserved)
 
     def test_governing_review_metadata_consistency(self):
-        """Regression P2-R7-M2 & P2-R8-M2: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
+        """Regression P2-R7-M2, P2-R8-M2 & P2-R9: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
         discovered = discover_governing_review_round(require_match=True)
-        self.assertEqual(discovered, "P2_R8_REMEDIATION")
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R8_REMEDIATION")
+        self.assertEqual(discovered, "P2_R9_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R9_REMEDIATION")
         self.assertEqual(discovered, CURRENT_GOVERNING_REVIEW)
 
     def test_p0_and_p1_baselines_remain_preserved(self):

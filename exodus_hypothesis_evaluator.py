@@ -44,6 +44,18 @@ from exodus_patent_geometry import (
     build_symmetric_control_grid,
     get_patent_parameter_ledger,
 )
+from exodus_conforming_3d import (
+    AxialStudyProvenance,
+    DomainClearanceQualificationResult,
+    MultilevelBodyConvergenceRecord,
+    compute_multilevel_convergence_metrics,
+    qualify_domain_clearance_sweep,
+    run_conforming_3d_dielectric_virtual_work_benchmark,
+    run_conforming_fig21_axial_convergence_study,
+    run_conforming_fig21_full_article_convergence_study,
+    run_conforming_fig21_ground_sheet_comparison,
+    solve_conforming_fig21_3d,
+)
 
 
 @dataclass(frozen=True)
@@ -1613,42 +1625,60 @@ VERIFIED_WHOLE_BODY_STATES: FrozenSet[str] = frozenset({
     "VERIFIED_INDEPENDENT_WHOLE_BODY_CONVERGED",
 })
 
-CURRENT_GOVERNING_REVIEW: str = "P2_R8_REMEDIATION"
+CURRENT_GOVERNING_REVIEW: str = "P2_R9_REMEDIATION"
 
 
-def discover_governing_review_round(reviews_dir: Optional[str] = None, require_match: bool = False) -> str:
+def discover_governing_review_round(
+    reviews_dir: Optional[str] = None,
+    require_match: bool = False,
+    allow_fallback: bool = False,
+) -> str:
     """Dynamically discover the governing review round from version-controlled review metadata.
 
-    Addresses Findings P2-R7-M2 & P2-R8-M2:
-        Inspects docs/reviews/ for P2 review files, extracts round numbers numerically (R1..R8..),
-        sorts by integer round number, and returns 'P2_R<round>_REMEDIATION'.
+    Addresses Findings P2-R7-M2, P2-R8-M2 & P2-R9 robustness note:
+        - Inspects docs/reviews/ for *-P2-CHATGPT-R<N>-REVIEW.md files and sorts numerically.
+        - Fails closed (raises FileNotFoundError / ValueError) when the review directory is
+          missing, unreadable, or contains zero valid review files — NEVER silently returning
+          CURRENT_GOVERNING_REVIEW unless allow_fallback=True AND require_match=False.
+        - When require_match=True, strictly requires live discovery matching CURRENT_GOVERNING_REVIEW
+          (disallowing fallback even if allow_fallback=True).
     """
     if reviews_dir is None:
         repo_root = os.path.dirname(os.path.abspath(__file__))
-        candidate = os.path.join(repo_root, "docs", "reviews")
-        if os.path.isdir(candidate):
-            reviews_dir = candidate
+        reviews_dir = os.path.join(repo_root, "docs", "reviews")
 
-    if reviews_dir and os.path.isdir(reviews_dir):
-        pattern = os.path.join(reviews_dir, "*-P2-CHATGPT-R*-REVIEW.md")
-        review_files = glob.glob(pattern)
-        parsed_reviews = []
-        round_regex = re.compile(r"-P2-CHATGPT-R(\d+)-REVIEW\.md$")
-        for f in review_files:
-            m = round_regex.search(os.path.basename(f))
-            if m:
-                parsed_reviews.append((int(m.group(1)), m.group(1)))
-        if parsed_reviews:
-            _, round_str = max(parsed_reviews, key=lambda x: x[0])
-            discovered = f"P2_R{round_str}_REMEDIATION"
-            if require_match and discovered != CURRENT_GOVERNING_REVIEW:
-                raise ValueError(
-                    f"Governing review mismatch: discovered {discovered} from {reviews_dir} "
-                    f"does not match module constant CURRENT_GOVERNING_REVIEW={CURRENT_GOVERNING_REVIEW}"
-                )
-            return discovered
+    if not reviews_dir or not os.path.isdir(reviews_dir):
+        if allow_fallback and not require_match:
+            return CURRENT_GOVERNING_REVIEW
+        raise FileNotFoundError(
+            f"Governing review directory not found: {reviews_dir!r} "
+            "(fail-closed; pass allow_fallback=True with require_match=False for explicit override)"
+        )
 
-    return CURRENT_GOVERNING_REVIEW
+    pattern = os.path.join(reviews_dir, "*-P2-CHATGPT-R*-REVIEW.md")
+    review_files = glob.glob(pattern)
+    parsed_reviews = []
+    round_regex = re.compile(r"-P2-CHATGPT-R(\d+)-REVIEW\.md$")
+    for f in review_files:
+        m = round_regex.search(os.path.basename(f))
+        if m:
+            parsed_reviews.append((int(m.group(1)), m.group(1)))
+
+    if not parsed_reviews:
+        if allow_fallback and not require_match:
+            return CURRENT_GOVERNING_REVIEW
+        raise ValueError(
+            f"No P2 governing review files matching '*-P2-CHATGPT-R<N>-REVIEW.md' found in {reviews_dir!r}"
+        )
+
+    _, round_str = max(parsed_reviews, key=lambda x: x[0])
+    discovered = f"P2_R{round_str}_REMEDIATION"
+    if require_match and discovered != CURRENT_GOVERNING_REVIEW:
+        raise ValueError(
+            f"Governing review mismatch: discovered {discovered} from {reviews_dir} "
+            f"does not match module constant CURRENT_GOVERNING_REVIEW={CURRENT_GOVERNING_REVIEW}"
+        )
+    return discovered
 
 
 @dataclass(frozen=True)
@@ -1767,7 +1797,7 @@ def compute_3d_patent_face_h1_quadrature(
 def evaluate_physical_scale_discrimination_gate(
     linear_algebra_solver_residual_n: float,
     discrete_momentum_closure_residual_n: float,
-    mesh_force_discretization_uncertainty_n: float,
+    mesh_force_discretization_uncertainty_n: Optional[float],
     domain_boundary_clearance_uncertainty_n: Optional[float],
     missing_parameter_model_uncertainty_n: Optional[float],
     relative_residual: float,
@@ -1775,39 +1805,46 @@ def evaluate_physical_scale_discrimination_gate(
     discriminating_threshold_n: float = 2.37e-5,
     missing_parameter_model_is_bounded: bool = False,
     z_mesh_discretization_uncertainty_n: Optional[float] = None,
+    mesh_error_is_qualified: bool = True,
+    axial_error_is_qualified: bool = True,
+    domain_bound_is_qualified: bool = True,
+    axial_study_provenance: Optional[Dict[str, Any]] = None,
 ) -> Tuple[bool, str, bool, str, Optional[float], Optional[float], Dict[str, Any]]:
-    """Centralized, pure physical scale discrimination gate for 3D multi-body momentum closure.
+    """Centralized, fail-closed physical scale discrimination gate for 3D multi-body momentum closure.
 
-    Addresses Findings P2-R4-F2, P2-R5-F2, P2-R6-F3, P2-R7-F2, P2-R7-F4, P2-R8-F4 & P2-R8-F5:
-        - Evaluates all five components of the uncertainty budget:
+    Addresses Findings P2-R4-F2 .. P2-R9-F4 & P2-R9-F5:
+        - Evaluates all six required uncertainty components:
             1. u_solver: linear algebra solver residual
             2. u_closure: discrete momentum balance residual
-            3. u_mesh: 3D multi-body mesh discretization error (worst-case across all bodies)
-            4. u_axial_z: qualified axial grid discretization uncertainty
-            5. u_domain: domain boundary clearance uncertainty from matched-grid calibration
-            6. u_model: omitted apparatus parameters (e.g. corner singularity fillet radius r_tip)
-        - Computes root-sum-square (RSS) and conservative linear bounds when all required components are bounded.
-        - Fails closed with None/null (never non-standard NaN tokens or silent 0.0) when any required
-          uncertainty component is uncalibrated or unbounded.
-        - Strict allowlist predicate requires:
-            a) whole_body_status in VERIFIED_WHOLE_BODY_STATES
-            b) Axial grid discretization evidence is present and qualified (z_mesh_discretization_uncertainty_n is not None)
-            c) Domain boundary clearance uncertainty is present and qualified (domain_boundary_clearance_uncertainty_n is not None)
-            d) Model parameters are demonstrably bounded by sensitivity analysis
-            e) Each individual uncertainty term < discriminating_threshold_n (23.7 uN)
-            f) Combined RSS uncertainty < discriminating_threshold_n (23.7 uN)
-            g) Relative net momentum residual < 0.5% (0.005)
+            3. u_mesh: 3D multi-body mesh discretization error (independently qualified)
+            4. u_axial_z: qualified >=3-level axial grid discretization uncertainty
+            5. u_domain: qualified domain boundary truncation uncertainty
+            6. u_model: bounded omitted apparatus parameter uncertainty
+        - P2-R9-F5 strict completeness invariant:
+            Full combined totals (`combined_rss_n` and `conservative_linear_n`) MUST be None
+            whenever ANY of the six required components is None, non-finite, negative,
+            unqualified, or unbounded — NEVER substituting silent 0.0 for missing model or axial terms!
+        - Separates correlated numerical systematic linear sum (`correlated_numerical_linear_sum_n`)
+          from quadrature RSS and explicitly labels any partial known-component sum as
+          `PARTIAL_KNOWN_COMPONENTS_ONLY_NOT_GATE_QUALIFYING` (never gate-qualifying).
     """
-    # 1. Input validation: check for None, non-finite, or negative numerical inputs for base mandatory terms
-    mandatory_numeric = [
+    def _is_valid_nonneg_float(x: Any) -> bool:
+        if x is None or isinstance(x, bool):
+            return False
+        try:
+            fx = float(x)
+        except (TypeError, ValueError):
+            return False
+        return bool(math.isfinite(fx) and fx >= 0.0)
+
+    # 1. Validate base mandatory scalar inputs (reject None, bool, NaN, Inf, negative)
+    for val in (
         linear_algebra_solver_residual_n,
         discrete_momentum_closure_residual_n,
-        mesh_force_discretization_uncertainty_n,
         relative_residual,
         discriminating_threshold_n,
-    ]
-    for val in mandatory_numeric:
-        if val is None or not np.isfinite(val) or val < 0.0:
+    ):
+        if not _is_valid_nonneg_float(val):
             return (
                 False,
                 "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
@@ -1815,8 +1852,26 @@ def evaluate_physical_scale_discrimination_gate(
                 "UNCERTAINTY_INPUTS_NONFINITE_OR_NEGATIVE",
                 None,
                 None,
-                {},
+                {
+                    "uncertainty_budget_completeness_status": "INVALID_MANDATORY_NUMERIC_INPUTS",
+                    "combined_rss_n": None,
+                    "conservative_linear_n": None,
+                },
             )
+    if float(discriminating_threshold_n) <= 0.0:
+        return (
+            False,
+            "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
+            False,
+            "DISCRIMINATING_THRESHOLD_NONPOSITIVE",
+            None,
+            None,
+            {
+                "uncertainty_budget_completeness_status": "INVALID_MANDATORY_NUMERIC_INPUTS",
+                "combined_rss_n": None,
+                "conservative_linear_n": None,
+            },
+        )
 
     if not isinstance(whole_body_status, str) or not whole_body_status.strip():
         return (
@@ -1826,136 +1881,242 @@ def evaluate_physical_scale_discrimination_gate(
             "WHOLE_BODY_STATUS_EMPTY_OR_INVALID",
             None,
             None,
-            {},
+            {
+                "uncertainty_budget_completeness_status": "INVALID_WHOLE_BODY_STATUS",
+                "combined_rss_n": None,
+                "conservative_linear_n": None,
+            },
         )
 
-    # Validate domain boundary clearance if provided
-    if domain_boundary_clearance_uncertainty_n is not None:
-        if not np.isfinite(domain_boundary_clearance_uncertainty_n) or domain_boundary_clearance_uncertainty_n < 0.0:
-            return (
-                False,
-                "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
-                False,
-                "DOMAIN_CLEARANCE_INPUT_NONFINITE_OR_NEGATIVE",
-                None,
-                None,
-                {},
-            )
-
-    # Validate axial mesh uncertainty if provided
-    if z_mesh_discretization_uncertainty_n is not None:
-        if not np.isfinite(z_mesh_discretization_uncertainty_n) or z_mesh_discretization_uncertainty_n < 0.0:
-            return (
-                False,
-                "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
-                False,
-                "AXIAL_MESH_INPUT_NONFINITE_OR_NEGATIVE",
-                None,
-                None,
-                {},
-            )
-
-    # 2. Model parameter uncertainty handling (P2-R6-F2)
-    # If missing parameters are unbounded or None, do not pseudo-quantify; fail closed.
-    if (
-        missing_parameter_model_uncertainty_n is None
-        or not np.isfinite(missing_parameter_model_uncertainty_n)
-        or missing_parameter_model_uncertainty_n < 0.0
-        or not missing_parameter_model_is_bounded
+    # Validate optional numerical terms if provided (reject non-finite, negative, or bool)
+    for term_name, val, err_code in (
+        ("mesh_discretization", mesh_force_discretization_uncertainty_n, "MESH_DISCRETIZATION_INPUT_NONFINITE_OR_NEGATIVE"),
+        ("domain_clearance", domain_boundary_clearance_uncertainty_n, "DOMAIN_CLEARANCE_INPUT_NONFINITE_OR_NEGATIVE"),
+        ("axial_z", z_mesh_discretization_uncertainty_n, "AXIAL_MESH_INPUT_NONFINITE_OR_NEGATIVE"),
     ):
-        model_u_val = 0.0
-        model_term_passes = False
-        effective_model_is_bounded = False
-        reported_model_u: Optional[float] = (
-            float(missing_parameter_model_uncertainty_n)
-            if (missing_parameter_model_uncertainty_n is not None and np.isfinite(missing_parameter_model_uncertainty_n))
-            else None
+        if val is not None and not _is_valid_nonneg_float(val):
+            return (
+                False,
+                "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
+                False,
+                err_code,
+                None,
+                None,
+                {
+                    "uncertainty_budget_completeness_status": f"INVALID_{term_name.upper()}_INPUT",
+                    "combined_rss_n": None,
+                    "conservative_linear_n": None,
+                },
+            )
+
+    if missing_parameter_model_uncertainty_n is not None and not _is_valid_nonneg_float(missing_parameter_model_uncertainty_n):
+        return (
+            False,
+            "NOT_RESOLVED_INVALID_OR_UNBOUNDED_UNCERTAINTY",
+            False,
+            "MODEL_UNCERTAINTY_INPUT_NONFINITE_OR_NEGATIVE",
+            None,
+            None,
+            {
+                "uncertainty_budget_completeness_status": "INVALID_MODEL_INPUT",
+                "combined_rss_n": None,
+                "conservative_linear_n": None,
+            },
+        )
+
+    # 2. Validate axial study provenance when supplied (P2-R9-F4)
+    effective_axial_qualified = bool(axial_error_is_qualified)
+    if axial_study_provenance is not None:
+        prov_levels = axial_study_provenance.get("num_levels", 0)
+        prov_qual = bool(axial_study_provenance.get("is_qualified", False))
+        if not isinstance(prov_levels, int) or prov_levels < 3 or not prov_qual:
+            effective_axial_qualified = False
+
+    # 3. Assess completeness and qualification of all 6 required components (P2-R9-F5)
+    u_solver = float(linear_algebra_solver_residual_n)
+    u_closure = float(discrete_momentum_closure_residual_n)
+    u_mesh = float(mesh_force_discretization_uncertainty_n) if mesh_force_discretization_uncertainty_n is not None else None
+    u_axial = float(z_mesh_discretization_uncertainty_n) if z_mesh_discretization_uncertainty_n is not None else None
+    u_domain = float(domain_boundary_clearance_uncertainty_n) if domain_boundary_clearance_uncertainty_n is not None else None
+
+    effective_model_is_bounded = bool(
+        missing_parameter_model_is_bounded and missing_parameter_model_uncertainty_n is not None
+    )
+    reported_model_u: Optional[float] = (
+        float(missing_parameter_model_uncertainty_n)
+        if missing_parameter_model_uncertainty_n is not None
+        else None
+    )
+
+    missing_or_unqualified: List[str] = []
+    if u_mesh is None or not mesh_error_is_qualified:
+        missing_or_unqualified.append(
+            "mesh_discretization_missing" if u_mesh is None else "mesh_discretization_unqualified"
+        )
+    if u_axial is None or not effective_axial_qualified:
+        missing_or_unqualified.append(
+            "axial_z_missing" if u_axial is None else "axial_z_unqualified"
+        )
+    if u_domain is None or not domain_bound_is_qualified:
+        missing_or_unqualified.append(
+            "domain_clearance_missing" if u_domain is None else "domain_clearance_unqualified"
+        )
+    if not effective_model_is_bounded:
+        missing_or_unqualified.append(
+            "missing_parameter_model_missing" if reported_model_u is None else "missing_parameter_model_unbounded"
+        )
+
+    # Partial known-components-only diagnostic sum (NEVER gate-qualifying!)
+    known_terms = [u_solver, u_closure]
+    for opt_term in (u_mesh, u_axial, u_domain, reported_model_u if effective_model_is_bounded else None):
+        if opt_term is not None:
+            known_terms.append(opt_term)
+    partial_rss_n = float(math.sqrt(sum(t * t for t in known_terms)))
+    partial_linear_n = float(sum(known_terms))
+
+    # Correlated numerical systematic sum (closure + mesh + axial + domain) only when all 4 are present & qualified
+    if (
+        u_mesh is not None and mesh_error_is_qualified
+        and u_axial is not None and effective_axial_qualified
+        and u_domain is not None and domain_bound_is_qualified
+    ):
+        correlated_numerical_linear_sum_n: Optional[float] = float(
+            u_closure + u_mesh + u_axial + u_domain
         )
     else:
-        model_u_val = float(missing_parameter_model_uncertainty_n)
-        model_term_passes = bool(model_u_val < discriminating_threshold_n)
-        effective_model_is_bounded = True
-        reported_model_u = model_u_val
+        correlated_numerical_linear_sum_n = None
 
-    # 3. Combined bounds computation (P2-R8-F4 & P2-R8-F5)
-    # If domain clearance is uncalibrated/missing, combined bounds are unbounded/None
-    if domain_boundary_clearance_uncertainty_n is None:
+    # Full combined totals strictly None unless ALL six required components are present & qualified!
+    if missing_or_unqualified:
         rss_uncert_n: Optional[float] = None
         linear_uncert_n: Optional[float] = None
+        completeness_status = "INCOMPLETE_MISSING_OR_UNQUALIFIED_COMPONENTS"
+        partial_status = "PARTIAL_KNOWN_COMPONENTS_ONLY_NOT_GATE_QUALIFYING"
     else:
-        u_axial_val = float(z_mesh_discretization_uncertainty_n) if z_mesh_discretization_uncertainty_n is not None else 0.0
-        rss_uncert_n = float(np.sqrt(
-            linear_algebra_solver_residual_n**2 +
-            discrete_momentum_closure_residual_n**2 +
-            mesh_force_discretization_uncertainty_n**2 +
-            u_axial_val**2 +
-            domain_boundary_clearance_uncertainty_n**2 +
-            model_u_val**2
-        ))
-        linear_uncert_n = float(
-            linear_algebra_solver_residual_n +
-            discrete_momentum_closure_residual_n +
-            mesh_force_discretization_uncertainty_n +
-            u_axial_val +
-            domain_boundary_clearance_uncertainty_n +
-            model_u_val
+        assert u_mesh is not None and u_axial is not None and u_domain is not None and reported_model_u is not None
+        rss_uncert_n = float(
+            math.sqrt(
+                u_solver**2
+                + u_closure**2
+                + u_mesh**2
+                + u_axial**2
+                + u_domain**2
+                + reported_model_u**2
+            )
         )
+        linear_uncert_n = float(
+            u_solver + u_closure + u_mesh + u_axial + u_domain + reported_model_u
+        )
+        completeness_status = "COMPLETE_ALL_SIX_COMPONENTS_QUALIFIED"
+        partial_status = "COMPLETE_BUDGET_FULL_TOTALS_VALID"
 
     budget_summary: Dict[str, Any] = {
-        "solver_linear_algebra_n": float(linear_algebra_solver_residual_n),
-        "discrete_momentum_closure_n": float(discrete_momentum_closure_residual_n),
-        "mesh_discretization_n": float(mesh_force_discretization_uncertainty_n),
-        "axial_grid_sensitivity_estimate_n": float(z_mesh_discretization_uncertainty_n) if z_mesh_discretization_uncertainty_n is not None else None,
-        "domain_clearance_n": float(domain_boundary_clearance_uncertainty_n) if domain_boundary_clearance_uncertainty_n is not None else None,
+        "solver_linear_algebra_n": u_solver,
+        "discrete_momentum_closure_n": u_closure,
+        "mesh_discretization_n": u_mesh,
+        "mesh_error_is_qualified": bool(mesh_error_is_qualified and u_mesh is not None),
+        "axial_grid_sensitivity_estimate_n": u_axial,
+        "axial_error_is_qualified": bool(effective_axial_qualified and u_axial is not None),
+        "domain_clearance_n": u_domain,
+        "domain_bound_is_qualified": bool(domain_bound_is_qualified and u_domain is not None),
         "missing_parameter_model_n": reported_model_u,
         "missing_parameter_model_is_bounded": effective_model_is_bounded,
         "combined_rss_n": rss_uncert_n,
         "conservative_linear_n": linear_uncert_n,
+        "correlated_numerical_linear_sum_n": correlated_numerical_linear_sum_n,
+        "known_components_partial_rss_n": partial_rss_n,
+        "known_components_partial_linear_n": partial_linear_n,
+        "partial_budget_status": partial_status,
+        "uncertainty_budget_completeness_status": completeness_status,
+        "missing_or_unqualified_components": list(missing_or_unqualified),
+        "accounting_separation_note": (
+            "Correlated numerical/discretization components (closure, mesh, axial, domain) are tracked "
+            "separately in correlated_numerical_linear_sum_n from quadrature RSS; partial known-component "
+            "sums never qualify the discrimination gate."
+        ),
     }
+    if axial_study_provenance is not None:
+        budget_summary["axial_study_provenance"] = dict(axial_study_provenance)
 
-    # 4. Strict allowlist predicate checks (P2-R6-F3, P2-R8-F4, P2-R8-F5)
+    # 4. Strict allowlist predicate checks (fail closed on any missing/unqualified component)
     whole_body_verified = bool(whole_body_status in VERIFIED_WHOLE_BODY_STATES)
 
-    # P2-R8-F4: If an otherwise verified status is passed without axial grid convergence evidence, fail closed!
-    if whole_body_verified and z_mesh_discretization_uncertainty_n is None:
+    if whole_body_verified and (u_axial is None or not effective_axial_qualified):
+        status_str = (
+            "NOT_RESOLVED_MISSING_AXIAL_GRID_DISCRETIZATION_EVIDENCE"
+            if u_axial is None
+            else "NOT_RESOLVED_UNQUALIFIED_AXIAL_GRID_DISCRETIZATION_EVIDENCE"
+        )
+        cons_str = (
+            "MISSING_AXIAL_GRID_DISCRETIZATION_EVIDENCE"
+            if u_axial is None
+            else "UNQUALIFIED_AXIAL_GRID_DISCRETIZATION_EVIDENCE"
+        )
         return (
             False,
-            "NOT_RESOLVED_MISSING_AXIAL_GRID_DISCRETIZATION_EVIDENCE",
+            status_str,
             False,
-            "MISSING_AXIAL_GRID_DISCRETIZATION_EVIDENCE",
+            cons_str,
             rss_uncert_n,
             linear_uncert_n,
             budget_summary,
         )
 
-    # P2-R8-F5: If an otherwise verified status is passed without domain clearance calibration, fail closed!
-    if whole_body_verified and domain_boundary_clearance_uncertainty_n is None:
+    if whole_body_verified and (u_domain is None or not domain_bound_is_qualified):
+        status_str = (
+            "NOT_RESOLVED_MISSING_DOMAIN_CLEARANCE_EVIDENCE"
+            if u_domain is None
+            else "NOT_RESOLVED_UNQUALIFIED_DOMAIN_CLEARANCE_EVIDENCE"
+        )
+        cons_str = (
+            "MISSING_DOMAIN_CLEARANCE_EVIDENCE"
+            if u_domain is None
+            else "UNQUALIFIED_DOMAIN_CLEARANCE_EVIDENCE"
+        )
         return (
             False,
-            "NOT_RESOLVED_MISSING_DOMAIN_CLEARANCE_EVIDENCE",
+            status_str,
             False,
-            "MISSING_DOMAIN_CLEARANCE_EVIDENCE",
+            cons_str,
             rss_uncert_n,
             linear_uncert_n,
             budget_summary,
         )
 
-    axial_present = (z_mesh_discretization_uncertainty_n is not None)
-    domain_present = (domain_boundary_clearance_uncertainty_n is not None)
-    axial_passes = bool(axial_present and z_mesh_discretization_uncertainty_n < discriminating_threshold_n)
-    domain_passes = bool(domain_present and domain_boundary_clearance_uncertainty_n < discriminating_threshold_n)
-    rss_passes = bool(rss_uncert_n is not None and rss_uncert_n < discriminating_threshold_n)
+    if whole_body_verified and (u_mesh is None or not mesh_error_is_qualified):
+        return (
+            False,
+            "NOT_RESOLVED_UNQUALIFIED_MESH_CONVERGENCE",
+            False,
+            "UNQUALIFIED_MESH_CONVERGENCE",
+            rss_uncert_n,
+            linear_uncert_n,
+            budget_summary,
+        )
+
+    if whole_body_verified and not effective_model_is_bounded:
+        return (
+            False,
+            "NOT_RESOLVED_UNBOUNDED_MODEL_PARAMETER_UNCERTAINTY",
+            False,
+            "UNBOUNDED_MODEL_PARAMETER_UNCERTAINTY",
+            rss_uncert_n,
+            linear_uncert_n,
+            budget_summary,
+        )
 
     is_resolved = bool(
         whole_body_verified
-        and axial_passes
-        and domain_passes
-        and effective_model_is_bounded
-        and model_term_passes
-        and discrete_momentum_closure_residual_n < discriminating_threshold_n
-        and mesh_force_discretization_uncertainty_n < discriminating_threshold_n
-        and rss_passes
-        and relative_residual < 0.005
+        and not missing_or_unqualified
+        and rss_uncert_n is not None
+        and u_solver < discriminating_threshold_n
+        and u_closure < discriminating_threshold_n
+        and u_mesh is not None and u_mesh < discriminating_threshold_n
+        and u_axial is not None and u_axial < discriminating_threshold_n
+        and u_domain is not None and u_domain < discriminating_threshold_n
+        and reported_model_u is not None and reported_model_u < discriminating_threshold_n
+        and rss_uncert_n < discriminating_threshold_n
+        and float(relative_residual) < 0.005
     )
 
     if is_resolved:
@@ -2685,20 +2846,18 @@ def run_3d_mesh_convergence_study(
     dz_m: float = 0.00254,
     spacings: Optional[Tuple[Tuple[float, float], ...]] = None,
     refine_z: bool = True,
+    calibrate_domain_clearance_per_grid: bool = False,
 ) -> List[Finite3DModelResult]:
-    """Run a 3D mesh refinement convergence study across commensurate fixed-geometry subdivisions.
+    """Run a 3D mesh refinement convergence study across matched subdivisions (P2-R9-F2 & P2-R9-F4).
 
-    Addresses Finding P2-R4-F1, P2-R5-F1 & P2-R6-F1:
-        - Commensurate subdivisions guarantee actual-to-target geometry ratios remain exactly 1.0000.
-        - Supports both lateral refinement and full 3D refinement (defaults to refine_z=True, dz_k = dz_m / k).
-        - Supports multi-blade assemblies including FIG. 21 nine-blade potted article.
-        - Reports 3D forces on all bodies (blade, ground, dielectric, direct outer walls, net system)
-          and H1 directional surface quantities at each level.
-        - Evaluates observed convergence order p_obs across 3 commensurate levels:
-              (r2^p) * (r1^p - 1) / (r2^p - 1) = d1 / d2
-          and tags non-asymptotic status when singular or sub-half-order.
-        - Feeds 3D discretization uncertainty |F_extrap - F_fine| into the centralized production gate,
-          re-evaluating is_resolved, physical_scale_discrimination_status, and finite_3d_is_conserved.
+    R10 Remediation:
+        - NEVER copies coarse-grid domain sensitivity (`u_clearance_base`) onto finer grids (P2-R9-F2).
+          When `calibrate_domain_clearance_per_grid=True`, evaluates >=3 clearances independently on
+          EACH grid level; otherwise keeps `domain_boundary_clearance_uncertainty_n=None` honestly.
+        - NEVER uses finest-grid self-differences `abs(results[-1] - current) == 0.0` (P2-R9-F4).
+          Computes independent >=3-level multi-body convergence records (blade, ground, dielectric,
+          wall, net) via `compute_multilevel_convergence_metrics()`, recording qualified GCI estimates
+          or non-zero conservative diagnostic envelopes and explicit qualification flags.
     """
     if base_params is None:
         base_params = ExodusPatentParameters.figs_4_to_8_schematic()
@@ -2713,30 +2872,19 @@ def run_3d_mesh_convergence_study(
 
     results: List[Finite3DModelResult] = []
     prev_blade = None
-    u_clearance_base = None
     for lvl_idx, (dx, dz) in enumerate(grid_spacings):
-        if lvl_idx == 0:
-            res = solve_exodus_electrostatics_3d(
-                base_params,
-                dx_3d_m=dx,
-                dy_3d_m=dx,
-                dz_3d_m=dz,
-                calibrate_domain_clearance=True,
-            )
-            u_clearance_base = res.domain_boundary_placement_sensitivity_n
-        else:
-            res = solve_exodus_electrostatics_3d(
-                base_params,
-                dx_3d_m=dx,
-                dy_3d_m=dx,
-                dz_3d_m=dz,
-                calibrate_domain_clearance=False,
-                domain_placement_sensitivity_n=u_clearance_base,
-            )
+        res = solve_exodus_electrostatics_3d(
+            base_params,
+            dx_3d_m=dx,
+            dy_3d_m=dx,
+            dz_3d_m=dz,
+            calibrate_domain_clearance=bool(calibrate_domain_clearance_per_grid),
+            domain_placement_sensitivity_n=None,
+        )
         blade_f = res.finite_3d_blade_force_x_n
         rel_chg = (
             abs(blade_f - prev_blade) / abs(blade_f)
-            if prev_blade is not None
+            if prev_blade is not None and abs(blade_f) > 0.0
             else 0.0
         )
         prev_blade = blade_f
@@ -2747,167 +2895,161 @@ def run_3d_mesh_convergence_study(
         )
         results.append(res)
 
-    p_obs = None
-    f_extrap = None
-    order_status = "PROVISIONAL_ASSUMED_ORDER_P1"
-    disc_err = 0.0
+    if len(results) < 2:
+        return results
+
+    # Determine active refining coordinate spacing sequence
+    if abs(results[0].dx_m - results[-1].dx_m) > 1e-12:
+        h_seq = [r.dx_m for r in results]
+    elif abs(results[0].dz_m - results[-1].dz_m) > 1e-12:
+        h_seq = [r.dz_m for r in results]
+    else:
+        h_seq = [float(len(results) - i) for i in range(len(results))]
+
+    has_diel = any(abs(r.finite_3d_dielectric_force_x_n) > 0.0 for r in results)
+    per_body_records: Dict[str, Dict[str, Any]] = {}
 
     if len(results) >= 3:
-        f1 = results[-3].finite_3d_blade_force_x_n
-        f2 = results[-2].finite_3d_blade_force_x_n
-        f3 = results[-1].finite_3d_blade_force_x_n
+        solver_res_seq = [abs(r.finite_3d_blade_force_x_n) * r.solver_residual for r in results]
+        body_series = {
+            "blade": [r.finite_3d_blade_force_x_n for r in results],
+            "ground": [r.finite_3d_ground_force_x_n for r in results],
+            "wall": [r.finite_3d_enclosure_direct_wall_force_x_n for r in results],
+            "net": [r.finite_3d_net_system_force_x_n for r in results],
+        }
+        if has_diel:
+            body_series["dielectric"] = [r.finite_3d_dielectric_force_x_n for r in results]
 
-        if abs(results[-3].dx_m - results[-2].dx_m) > 1e-9:
-            h1 = results[-3].dx_m
-            h2 = results[-2].dx_m
-            h3 = results[-1].dx_m
-        elif abs(results[-3].dz_m - results[-2].dz_m) > 1e-9:
-            h1 = results[-3].dz_m
-            h2 = results[-2].dz_m
-            h3 = results[-1].dz_m
-        else:
-            h1, h2, h3 = 4.0, 2.0, 1.0
+        for b_name, vals in body_series.items():
+            rec = compute_multilevel_convergence_metrics(
+                grid_spacings_m=h_seq,
+                values_n=vals,
+                solver_residual_forces_n=solver_res_seq,
+                quantity_name=b_name,
+            )
+            per_body_records[b_name] = asdict(rec)
 
-        r1 = h1 / h2
-        r2 = h2 / h3
-
-        d1 = f1 - f2
-        d2 = f2 - f3
-
-        if d1 != 0.0 and d2 != 0.0 and (d1 / d2) > 0.0:
-            target_ratio = d1 / d2
-            def _obj(p_val):
-                return (r2 ** p_val) * (r1 ** p_val - 1.0) / (r2 ** p_val - 1.0) - target_ratio
-
-            try:
-                val_low = _obj(0.02)
-                val_high = _obj(4.0)
-                if val_low * val_high < 0:
-                    a, b = 0.02, 4.0
-                    mid = 0.5 * (a + b)
-                    for _ in range(50):
-                        mid = 0.5 * (a + b)
-                        v_mid = _obj(mid)
-                        if abs(v_mid) < 1e-6:
-                            break
-                        if val_low * v_mid < 0:
-                            b = mid
-                        else:
-                            a = mid
-                            val_low = v_mid
-                    p_obs = float(mid)
-            except Exception:
-                p_obs = None
-
-        if p_obs is not None and p_obs > 0.05:
-            c_const = d2 / (h2 ** p_obs - h3 ** p_obs)
-            f_extrap = float(f3 - c_const * (h3 ** p_obs))
-            disc_err = abs(f_extrap - f3) / abs(f_extrap) if abs(f_extrap) > 0 else 0.0
-            order_status = (
-                "ASYMPTOTIC_OBSERVED_ORDER"
-                if p_obs >= 0.8
-                else "NON_ASYMPTOTIC_FRACTIONAL_ORDER_CORNER_SINGULARITY"
+        blade_rec = per_body_records["blade"]
+        p_obs = blade_rec["observed_order_p"]
+        if blade_rec["extrapolated_value_n"] is not None:
+            f_extrap = float(blade_rec["extrapolated_value_n"])
+            disc_err = (
+                abs(f_extrap - results[-1].finite_3d_blade_force_x_n) / abs(f_extrap)
+                if abs(f_extrap) > 1e-15
+                else 0.0
             )
         else:
-            p_order = 1.0
-            r = r2
-            denom = r ** p_order - 1.0
-            if abs(denom) < 1e-9:
-                denom = 1.0
-            f_extrap = float(f3 + (f3 - f2) / denom)
-            disc_err = abs(f_extrap - f3) / abs(f_extrap) if abs(f_extrap) > 0 else 0.0
-            order_status = "NON_ASYMPTOTIC_ASSUMED_ORDER_P1_ESTIMATE"
-
-    elif len(results) >= 2:
+            f_extrap = float(results[-1].finite_3d_blade_force_x_n)
+            disc_err = (
+                float(blade_rec["diagnostic_finest_envelope_n"])
+                / max(abs(results[-1].finite_3d_blade_force_x_n), 1e-15)
+            )
+        order_status = blade_rec["qualification_status"]
+        all_bodies_qualified = all(r_dict["is_asymptotic_qualified"] for r_dict in per_body_records.values())
+        finest_multibody_err = float(
+            max(
+                (r_dict["gci_error_estimate_n"] if r_dict["gci_error_estimate_n"] is not None else r_dict["diagnostic_finest_envelope_n"])
+                for r_dict in per_body_records.values()
+            )
+        )
+    else:
+        # Two-level study: NEVER asymptotic-qualified; use non-zero inter-level difference across all bodies
+        p_obs = None
+        all_bodies_qualified = False
+        r_ratio = h_seq[-2] / h_seq[-1] if h_seq[-1] > 0 else 2.0
+        denom = max(r_ratio - 1.0, 1e-9)
         f_coarse = results[-2].finite_3d_blade_force_x_n
         f_fine = results[-1].finite_3d_blade_force_x_n
-        if abs(results[-2].dx_m - results[-1].dx_m) > 1e-9:
-            r = results[-2].dx_m / results[-1].dx_m
-        elif abs(results[-2].dz_m - results[-1].dz_m) > 1e-9:
-            r = results[-2].dz_m / results[-1].dz_m
-        else:
-            r = 2.0
-        p_order = 1.0
-        denom = r ** p_order - 1.0
-        if abs(denom) < 1e-9:
-            denom = 1.0
         f_extrap = float(f_fine + (f_fine - f_coarse) / denom)
-        disc_err = abs(f_extrap - f_fine) / abs(f_extrap) if abs(f_extrap) > 0 else 0.0
-        order_status = "TWO_LEVEL_ASSUMED_ORDER_P1_ESTIMATE"
+        disc_err = abs(f_extrap - f_fine) / abs(f_extrap) if abs(f_extrap) > 1e-15 else 0.0
+        order_status = "UNQUALIFIED_TWO_LEVEL_ONLY_REQUIRES_AT_LEAST_THREE_GRIDS"
+        finest_multibody_err = float(
+            max(
+                abs(results[-1].finite_3d_blade_force_x_n - results[-2].finite_3d_blade_force_x_n),
+                abs(results[-1].finite_3d_ground_force_x_n - results[-2].finite_3d_ground_force_x_n),
+                abs(results[-1].finite_3d_enclosure_direct_wall_force_x_n - results[-2].finite_3d_enclosure_direct_wall_force_x_n),
+                abs(results[-1].finite_3d_net_system_force_x_n - results[-2].finite_3d_net_system_force_x_n),
+                abs(results[-1].finite_3d_dielectric_force_x_n - results[-2].finite_3d_dielectric_force_x_n) if has_diel else 0.0,
+            )
+        )
 
-    if f_extrap is not None:
-        mesh_uncert_3d_n = float(abs(f_extrap - results[-1].finite_3d_blade_force_x_n))
-        updated = []
-        for r_res in results:
-            # P2-R8-F4: Multi-body discretization error across all bodies (blade, ground, dielectric, wall, net)
-            body_errors = [
-                float(abs(f_extrap - r_res.finite_3d_blade_force_x_n)),
+    updated = []
+    for idx, r_res in enumerate(results):
+        # For coarser levels, include at least the finest multi-body uncertainty AND difference to finest;
+        # for the finest level, strictly use the independently qualified multi-body GCI/envelope (NEVER 0.0 self-diff!)
+        if idx < len(results) - 1:
+            level_diffs = [
+                finest_multibody_err,
+                abs(results[-1].finite_3d_blade_force_x_n - r_res.finite_3d_blade_force_x_n),
+                abs(results[-1].finite_3d_ground_force_x_n - r_res.finite_3d_ground_force_x_n),
+                abs(results[-1].finite_3d_enclosure_direct_wall_force_x_n - r_res.finite_3d_enclosure_direct_wall_force_x_n),
+                abs(results[-1].finite_3d_net_system_force_x_n - r_res.finite_3d_net_system_force_x_n),
             ]
-            if len(results) >= 2:
-                body_errors.append(float(abs(results[-1].finite_3d_ground_force_x_n - r_res.finite_3d_ground_force_x_n)))
-                body_errors.append(float(abs(results[-1].finite_3d_enclosure_direct_wall_force_x_n - r_res.finite_3d_enclosure_direct_wall_force_x_n)))
-                body_errors.append(float(abs(results[-1].finite_3d_net_system_force_x_n - r_res.finite_3d_net_system_force_x_n)))
-                if r_res.finite_3d_dielectric_force_x_n != 0.0:
-                    body_errors.append(float(abs(results[-1].finite_3d_dielectric_force_x_n - r_res.finite_3d_dielectric_force_x_n)))
+            if has_diel:
+                level_diffs.append(abs(results[-1].finite_3d_dielectric_force_x_n - r_res.finite_3d_dielectric_force_x_n))
+            level_mesh_uncert_n = float(max(level_diffs))
+        else:
+            level_mesh_uncert_n = finest_multibody_err
 
-            level_mesh_uncert_n = max(body_errors)
-            # Re-evaluate the production discrimination gate with the multi-body discretization error and axial estimate (Findings P2-R5-F2, P2-R6-F2 & P2-R8-F4)
-            (
-                is_res_new,
-                phys_status_new,
-                is_cons_new,
-                cons_status_new,
-                rss_new,
-                linear_new,
-                u_summary_new,
-            ) = evaluate_physical_scale_discrimination_gate(
-                linear_algebra_solver_residual_n=r_res.linear_algebra_solver_residual_n,
-                discrete_momentum_closure_residual_n=r_res.discrete_momentum_closure_residual_n,
+        (
+            is_res_new,
+            phys_status_new,
+            is_cons_new,
+            cons_status_new,
+            rss_new,
+            linear_new,
+            u_summary_new,
+        ) = evaluate_physical_scale_discrimination_gate(
+            linear_algebra_solver_residual_n=r_res.linear_algebra_solver_residual_n,
+            discrete_momentum_closure_residual_n=r_res.discrete_momentum_closure_residual_n,
+            mesh_force_discretization_uncertainty_n=level_mesh_uncert_n,
+            domain_boundary_clearance_uncertainty_n=r_res.domain_boundary_clearance_uncertainty_n,
+            missing_parameter_model_uncertainty_n=r_res.missing_parameter_model_uncertainty_n,
+            relative_residual=r_res.finite_3d_relative_residual,
+            whole_body_status=r_res.whole_body_3d_mechanical_accounting,
+            discriminating_threshold_n=r_res.discriminating_threshold_n,
+            missing_parameter_model_is_bounded=r_res.missing_parameter_model_uncertainty_is_bounded,
+            z_mesh_discretization_uncertainty_n=r_res.z_mesh_discretization_uncertainty_n,
+            mesh_error_is_qualified=all_bodies_qualified,
+            domain_bound_is_qualified=False,  # Finite-box placement sensitivity is not a proven infinite-domain bound
+        )
+        if per_body_records:
+            u_summary_new["per_body_mesh_convergence"] = per_body_records
+
+        updated.append(
+            replace(
+                r_res,
+                richardson_extrapolated_blade_3d_n=float(f_extrap),
+                estimated_discretization_error_percent=float(disc_err * 100.0),
+                richardson_is_assumed_order_estimate=(not all_bodies_qualified),
+                assumed_richardson_order_p=float(p_obs if p_obs is not None else 1.0),
+                observed_order_p=float(p_obs) if p_obs is not None else None,
+                observed_order_status=order_status,
                 mesh_force_discretization_uncertainty_n=level_mesh_uncert_n,
-                domain_boundary_clearance_uncertainty_n=r_res.domain_boundary_clearance_uncertainty_n,
-                missing_parameter_model_uncertainty_n=r_res.missing_parameter_model_uncertainty_n,
-                relative_residual=r_res.finite_3d_relative_residual,
-                whole_body_status=r_res.whole_body_3d_mechanical_accounting,
-                discriminating_threshold_n=r_res.discriminating_threshold_n,
-                missing_parameter_model_is_bounded=r_res.missing_parameter_model_uncertainty_is_bounded,
-                z_mesh_discretization_uncertainty_n=r_res.z_mesh_discretization_uncertainty_n,
+                combined_uncertainty_rss_n=rss_new,
+                conservative_uncertainty_linear_n=linear_new,
+                uncertainty_budget_summary=u_summary_new,
+                physical_scale_discrimination_status=phys_status_new,
+                finite_3d_is_conserved=is_cons_new,
+                finite_3d_conservation_status=cons_status_new,
             )
-
-            updated.append(
-                replace(
-                    r_res,
-                    richardson_extrapolated_blade_3d_n=float(f_extrap),
-                    estimated_discretization_error_percent=float(disc_err * 100.0),
-                    richardson_is_assumed_order_estimate=(p_obs is None or p_obs < 0.8),
-                    assumed_richardson_order_p=float(p_obs if p_obs is not None else 1.0),
-                    observed_order_p=float(p_obs) if p_obs is not None else None,
-                    observed_order_status=order_status,
-                    mesh_force_discretization_uncertainty_n=level_mesh_uncert_n,
-                    combined_uncertainty_rss_n=rss_new,
-                    conservative_uncertainty_linear_n=linear_new,
-                    uncertainty_budget_summary=u_summary_new,
-                    physical_scale_discrimination_status=phys_status_new,
-                    finite_3d_is_conserved=is_cons_new,
-                    finite_3d_conservation_status=cons_status_new,
-                )
-            )
-        results = updated
-
-    return results
+        )
+    return updated
 
 
 def run_3d_z_mesh_convergence_study(
-    subdivisions: Tuple[int, ...] = (1, 2),
+    subdivisions: Tuple[int, ...] = (1, 2, 4),
     base_params: Optional[ExodusPatentParameters] = None,
     dx_3d_m: float = 0.00127,
     dz0_m: float = 0.00254,
 ) -> List[Finite3DModelResult]:
-    """Isolate and evaluate longitudinal z-grid discretization sensitivity.
+    """Isolate and evaluate longitudinal z-grid discretization uncertainty across ALL bodies (P2-R9-F4).
 
-    Addresses Finding P2-R5-F1 & P2-R6-F1:
-        - Keeps lateral grid fixed at dx_3d_m while refining dz = dz0 / k.
-        - Directly computes and reports axial discretization truncation uncertainty in Newtons:
-              u_mesh,z = |F_blade(dz_fine) - F_blade(dz_coarse)| / (r_z^p - 1)
+    R10 Remediation:
+        - Defaults to >= 3 matched z-refinement levels `(1, 2, 4)` (never relying on 2-level p=1 blade-only).
+        - Evaluates per-body axial convergence (`blade`, `ground`, `dielectric`, `wall`, `net`) via
+          `compute_multilevel_convergence_metrics()` and attaches auditable `axial_study_provenance`.
+        - Marks <3-level or non-asymptotic axial studies as `axial_error_is_qualified=False`.
     """
     spacings = tuple((dx_3d_m, dz0_m / k) for k in subdivisions)
     results = run_3d_mesh_convergence_study(
@@ -2917,50 +3059,115 @@ def run_3d_z_mesh_convergence_study(
         dz_m=dz0_m,
         spacings=spacings,
         refine_z=False,
+        calibrate_domain_clearance_per_grid=False,
     )
-    if len(results) >= 2:
-        r_z = float(results[0].dz_m / results[-1].dz_m) if results[-1].dz_m > 0 else 2.0
-        delta_f = float(abs(results[-1].finite_3d_blade_force_x_n - results[0].finite_3d_blade_force_x_n))
-        p_assumed = 1.0
-        denom = r_z ** p_assumed - 1.0
-        u_mesh_z = float(delta_f / denom if denom > 1e-9 else delta_f)
-        updated_z = []
-        for r in results:
-            (
-                is_res,
-                phys_status,
-                is_cons,
-                cons_status,
-                rss_new,
-                linear_new,
-                u_summary_new,
-            ) = evaluate_physical_scale_discrimination_gate(
-                linear_algebra_solver_residual_n=r.linear_algebra_solver_residual_n,
-                discrete_momentum_closure_residual_n=r.discrete_momentum_closure_residual_n,
-                mesh_force_discretization_uncertainty_n=r.mesh_force_discretization_uncertainty_n,
-                domain_boundary_clearance_uncertainty_n=r.domain_boundary_clearance_uncertainty_n,
-                missing_parameter_model_uncertainty_n=r.missing_parameter_model_uncertainty_n,
-                relative_residual=r.finite_3d_relative_residual,
-                whole_body_status=r.whole_body_3d_mechanical_accounting,
-                discriminating_threshold_n=r.discriminating_threshold_n,
-                missing_parameter_model_is_bounded=r.missing_parameter_model_uncertainty_is_bounded,
-                z_mesh_discretization_uncertainty_n=u_mesh_z,
-            )
-            updated_z.append(
-                replace(
-                    r,
-                    z_mesh_discretization_uncertainty_n=u_mesh_z,
-                    axial_grid_sensitivity_estimate_n=u_mesh_z,
-                    combined_uncertainty_rss_n=rss_new,
-                    conservative_uncertainty_linear_n=linear_new,
-                    uncertainty_budget_summary=u_summary_new,
-                    physical_scale_discrimination_status=phys_status,
-                    finite_3d_is_conserved=is_cons,
-                    finite_3d_conservation_status=cons_status,
+    if len(results) < 2:
+        return results
+
+    dz_seq = [r.dz_m for r in results]
+    has_diel = any(abs(r.finite_3d_dielectric_force_x_n) > 0.0 for r in results)
+
+    if len(results) >= 3:
+        res_seq = [abs(r.finite_3d_blade_force_x_n) * r.solver_residual for r in results]
+        body_map = {
+            "blade": [r.finite_3d_blade_force_x_n for r in results],
+            "ground": [r.finite_3d_ground_force_x_n for r in results],
+            "wall": [r.finite_3d_enclosure_direct_wall_force_x_n for r in results],
+            "net": [r.finite_3d_net_system_force_x_n for r in results],
+        }
+        if has_diel:
+            body_map["dielectric"] = [r.finite_3d_dielectric_force_x_n for r in results]
+
+        per_body_z = {
+            name: asdict(
+                compute_multilevel_convergence_metrics(
+                    grid_spacings_m=dz_seq,
+                    values_n=vals,
+                    solver_residual_forces_n=res_seq,
+                    quantity_name=f"axial_{name}",
                 )
             )
-        results = updated_z
-    return results
+            for name, vals in body_map.items()
+        }
+        axial_qualified = all(rec["is_asymptotic_qualified"] for rec in per_body_z.values())
+        u_mesh_z = float(
+            max(
+                (rec["gci_error_estimate_n"] if rec["gci_error_estimate_n"] is not None else rec["diagnostic_finest_envelope_n"])
+                for rec in per_body_z.values()
+            )
+        )
+        axial_prov: Dict[str, Any] = {
+            "study_type": "3D_AXIAL_Z_REFINEMENT_MULTIBODY",
+            "num_levels": len(results),
+            "dz_levels_m": tuple(dz_seq),
+            "refinement_ratios": tuple(dz_seq[i] / dz_seq[i + 1] for i in range(len(dz_seq) - 1)),
+            "is_qualified": axial_qualified,
+            "per_body_records": per_body_z,
+            "qualification_status": (
+                "QUALIFIED_MULTIBODY_AXIAL_GCI_ESTIMATE"
+                if axial_qualified
+                else "UNQUALIFIED_NON_ASYMPTOTIC_AXIAL_CONVERGENCE"
+            ),
+        }
+    else:
+        axial_qualified = False
+        u_mesh_z = float(
+            max(
+                abs(results[-1].finite_3d_blade_force_x_n - results[0].finite_3d_blade_force_x_n),
+                abs(results[-1].finite_3d_ground_force_x_n - results[0].finite_3d_ground_force_x_n),
+                abs(results[-1].finite_3d_enclosure_direct_wall_force_x_n - results[0].finite_3d_enclosure_direct_wall_force_x_n),
+                abs(results[-1].finite_3d_net_system_force_x_n - results[0].finite_3d_net_system_force_x_n),
+                abs(results[-1].finite_3d_dielectric_force_x_n - results[0].finite_3d_dielectric_force_x_n) if has_diel else 0.0,
+            )
+        )
+        axial_prov = {
+            "study_type": "3D_AXIAL_Z_REFINEMENT_TWO_LEVEL_UNQUALIFIED",
+            "num_levels": len(results),
+            "dz_levels_m": tuple(dz_seq),
+            "is_qualified": False,
+            "qualification_status": "UNQUALIFIED_TWO_LEVEL_AXIAL_STUDY_REQUIRES_AT_LEAST_THREE_LEVELS",
+        }
+
+    updated_z = []
+    for r in results:
+        (
+            is_res,
+            phys_status,
+            is_cons,
+            cons_status,
+            rss_new,
+            linear_new,
+            u_summary_new,
+        ) = evaluate_physical_scale_discrimination_gate(
+            linear_algebra_solver_residual_n=r.linear_algebra_solver_residual_n,
+            discrete_momentum_closure_residual_n=r.discrete_momentum_closure_residual_n,
+            mesh_force_discretization_uncertainty_n=r.mesh_force_discretization_uncertainty_n,
+            domain_boundary_clearance_uncertainty_n=r.domain_boundary_clearance_uncertainty_n,
+            missing_parameter_model_uncertainty_n=r.missing_parameter_model_uncertainty_n,
+            relative_residual=r.finite_3d_relative_residual,
+            whole_body_status=r.whole_body_3d_mechanical_accounting,
+            discriminating_threshold_n=r.discriminating_threshold_n,
+            missing_parameter_model_is_bounded=r.missing_parameter_model_uncertainty_is_bounded,
+            z_mesh_discretization_uncertainty_n=u_mesh_z,
+            mesh_error_is_qualified=not r.richardson_is_assumed_order_estimate,
+            axial_error_is_qualified=axial_qualified,
+            domain_bound_is_qualified=False,
+            axial_study_provenance=axial_prov,
+        )
+        updated_z.append(
+            replace(
+                r,
+                z_mesh_discretization_uncertainty_n=u_mesh_z,
+                axial_grid_sensitivity_estimate_n=u_mesh_z,
+                combined_uncertainty_rss_n=rss_new,
+                conservative_uncertainty_linear_n=linear_new,
+                uncertainty_budget_summary=u_summary_new,
+                physical_scale_discrimination_status=phys_status,
+                finite_3d_is_conserved=is_cons,
+                finite_3d_conservation_status=cons_status,
+            )
+        )
+    return updated_z
 
 
 def compare_fig21_surrogate_to_declared_article(
@@ -3408,7 +3615,11 @@ def generate_exodus_patent_manifest(
                 "linear_algebra_solver_residual_n": float(result.finite_3d_model.linear_algebra_solver_residual_n),
                 "discrete_momentum_closure_residual_n": float(result.finite_3d_model.discrete_momentum_closure_residual_n),
                 "mesh_force_discretization_uncertainty_n": float(result.finite_3d_model.mesh_force_discretization_uncertainty_n),
-                "domain_boundary_clearance_uncertainty_n": float(result.finite_3d_model.domain_boundary_clearance_uncertainty_n),
+                "domain_boundary_clearance_uncertainty_n": (
+                    float(result.finite_3d_model.domain_boundary_clearance_uncertainty_n)
+                    if result.finite_3d_model.domain_boundary_clearance_uncertainty_n is not None
+                    else None
+                ),
                 "missing_parameter_model_uncertainty_n": (
                     float(result.finite_3d_model.missing_parameter_model_uncertainty_n)
                     if result.finite_3d_model.missing_parameter_model_uncertainty_n is not None
@@ -3416,8 +3627,25 @@ def generate_exodus_patent_manifest(
                 ),
                 "missing_parameter_model_uncertainty_is_bounded": bool(result.finite_3d_model.missing_parameter_model_uncertainty_is_bounded),
                 "missing_parameter_model_uncertainty_notes": result.finite_3d_model.missing_parameter_model_uncertainty_notes,
-                "combined_uncertainty_rss_n": float(result.finite_3d_model.combined_uncertainty_rss_n),
-                "conservative_uncertainty_linear_n": float(result.finite_3d_model.conservative_uncertainty_linear_n),
+                "combined_uncertainty_rss_n": (
+                    float(result.finite_3d_model.combined_uncertainty_rss_n)
+                    if result.finite_3d_model.combined_uncertainty_rss_n is not None
+                    else None
+                ),
+                "conservative_uncertainty_linear_n": (
+                    float(result.finite_3d_model.conservative_uncertainty_linear_n)
+                    if result.finite_3d_model.conservative_uncertainty_linear_n is not None
+                    else None
+                ),
+                "uncertainty_budget_completeness_status": result.finite_3d_model.uncertainty_budget_summary.get(
+                    "uncertainty_budget_completeness_status"
+                ),
+                "known_components_partial_rss_n": result.finite_3d_model.uncertainty_budget_summary.get(
+                    "known_components_partial_rss_n"
+                ),
+                "partial_budget_status": result.finite_3d_model.uncertainty_budget_summary.get(
+                    "partial_budget_status"
+                ),
             },
             "finite_3d_blade_force_x_n": float(result.finite_3d_model.finite_3d_blade_force_x_n),
             "finite_3d_ground_force_x_n": float(result.finite_3d_model.finite_3d_ground_force_x_n),
