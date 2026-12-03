@@ -1,0 +1,1538 @@
+{
+  "artifact_sha256": "62c31ffcb12fb4e7b1dac70dd4cf3cd930cf982c130a0e53073848af791ac23b",
+  "payload": {
+    "schema_version": "p2_r10_evidence_v1.0",
+    "generated_at_utc": "2026-12-03T04:23:38Z",
+    "provenance": {
+      "source_head_sha": "23ad905ab9372f2c28600173bcb31c25b2f67187",
+      "tested_checkout_sha": "23ad905ab9372f2c28600173bcb31c25b2f67187",
+      "governing_review": "P2_R9_REMEDIATION",
+      "protected_frozen_blobs": {
+        "electrostatics_baseline.py": "97f65dfa25db7730323edd5e52c98b17371fdeaa",
+        "electrostatics_numerics.py": "a29f1f3a55946f33760179677dd3dbeb6a2ebde2",
+        "docs/V1_SOLVER_INTEGRATION_SPEC.md": "3ccf8ae0e8caa4d367d93eddd173dda98a13f00a",
+        "docs/V2_FORCE_STORY_SPEC.md": "7d4b66be574b937f3750d135f351d3b1e6e3f142"
+      },
+      "whole_body_thrust_status": "NOT MEASURED / NOT ESTABLISHED",
+      "scientific_acceptance_status": "PENDING_INDEPENDENT_CHATGPT_R10_REVIEW"
+    },
+    "predeclared_criteria": {
+      "target_effect_scale_n": 0.000237,
+      "discriminating_threshold_n": 2.37e-05,
+      "relative_closure_threshold": 0.005,
+      "dielectric_three_way_rel_tolerance": 0.05,
+      "solver_rtol": 1e-10
+    },
+    "input_geometry_and_parameter_provenance": [
+      {
+        "symbol": "V",
+        "name": "Applied voltage difference Delta_V",
+        "patent_reference": "Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test)",
+        "nominal_value_si": 25000.0,
+        "consumed_value_si": 25000.0,
+        "units": "V",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC."
+      },
+      {
+        "symbol": "P",
+        "name": "Blade height (protrusion from distal base to proximal tip 100a)",
+        "patent_reference": "FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height')",
+        "nominal_value_si": 0.00635,
+        "consumed_value_si": 0.00635,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Blade height 0.25 in (6.35 mm)."
+      },
+      {
+        "symbol": "N",
+        "name": "Blade pitch / inter-blade spacing",
+        "patent_reference": "FIG. 5 / FIG. 21 ('spaced 0.25 inches apart')",
+        "nominal_value_si": 0.00635,
+        "consumed_value_si": 0.00635,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment."
+      },
+      {
+        "symbol": "T1",
+        "name": "Blade thickness / first electrode thickness",
+        "patent_reference": "FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100')",
+        "nominal_value_si": 0.00127,
+        "consumed_value_si": 0.00127,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Blade conductive thickness 0.05 in (1.27 mm)."
+      },
+      {
+        "symbol": "Q",
+        "name": "Blade length along z (extrusion dimension Lz)",
+        "patent_reference": "FIG. 5 / FIG. 21 ('each blade being substantially four inches in length')",
+        "nominal_value_si": 0.1016,
+        "consumed_value_si": 0.1016,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Blade length 4.0 in (101.6 mm)."
+      },
+      {
+        "symbol": "S",
+        "name": "Inter-electrode gap spacing (proximal 100a to ground 102a)",
+        "patent_reference": "FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches')",
+        "nominal_value_si": 0.00635,
+        "consumed_value_si": 0.00635,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Minimum inter-electrode gap 0.25 in (6.35 mm)."
+      },
+      {
+        "symbol": "S1",
+        "name": "Distal separation distance (distal base front to ground 102a)",
+        "patent_reference": "FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches)",
+        "nominal_value_si": 0.0127,
+        "consumed_value_si": 0.0127,
+        "units": "m",
+        "status": "DERIVED_FROM_PATENT",
+        "notes": "Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm)."
+      },
+      {
+        "symbol": "T",
+        "name": "Total electrode assembly core depth along x",
+        "patent_reference": "FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches)",
+        "nominal_value_si": 0.01397,
+        "consumed_value_si": 0.01397,
+        "units": "m",
+        "status": "DERIVED_FROM_PATENT",
+        "notes": "Derived core depth S + P + T1 = 0.55 in (13.97 mm)."
+      },
+      {
+        "symbol": "T2",
+        "name": "Second electrode (ground plane) thickness",
+        "patent_reference": "FIG. 21 ('copper tape that only covered the electrode area')",
+        "nominal_value_si": 0.00025,
+        "consumed_value_si": 0.00025,
+        "units": "m",
+        "status": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+        "notes": "Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm."
+      },
+      {
+        "symbol": "M",
+        "name": "Width of proximal electrode tip 100a",
+        "patent_reference": "FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1)",
+        "nominal_value_si": 0.00127,
+        "consumed_value_si": 0.00127,
+        "units": "m",
+        "status": "DERIVED_FROM_PATENT",
+        "notes": "For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm."
+      },
+      {
+        "symbol": "O",
+        "name": "Lateral electrode offset / overlap",
+        "patent_reference": "FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges)",
+        "nominal_value_si": 0.0,
+        "consumed_value_si": 0.0,
+        "units": "m",
+        "status": "MODELING_ASSUMPTION",
+        "notes": "Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in."
+      },
+      {
+        "symbol": "W_gnd",
+        "name": "Ground plane (second electrode 102a) lateral width",
+        "patent_reference": "Col. 14 / FIG. 21 ('two inches wide copper tape')",
+        "nominal_value_si": 0.0508,
+        "consumed_value_si": 0.0508,
+        "units": "m",
+        "status": "PATENT_EXPLICIT_VALUE",
+        "notes": "Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O."
+      },
+      {
+        "symbol": "U",
+        "name": "Dielectric extent / enclosure clearance margin",
+        "patent_reference": "FIGS. 2, 3, 5, 21 (Symbol U margin)",
+        "nominal_value_si": 0.025,
+        "consumed_value_si": 0.0127,
+        "units": "m",
+        "status": "MODELING_ASSUMPTION",
+        "notes": "Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies)."
+      },
+      {
+        "symbol": "W_base",
+        "name": "Base plate lateral width (distal electrode 101a width)",
+        "patent_reference": "FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span",
+        "nominal_value_si": 0.03,
+        "consumed_value_si": 0.05715,
+        "units": "m",
+        "status": "MODELING_ASSUMPTION",
+        "notes": "30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article."
+      },
+      {
+        "symbol": "epsilon_r",
+        "name": "Dielectric material relative permittivity",
+        "patent_reference": "Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric')",
+        "nominal_value_si": 3.8,
+        "consumed_value_si": 3.8,
+        "units": "dimensionless",
+        "status": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+        "notes": "Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic)."
+      },
+      {
+        "symbol": "r_tip",
+        "name": "Blade tip edge fillet radius",
+        "patent_reference": "Not specified in patent text (omitted)",
+        "nominal_value_si": 0.0,
+        "consumed_value_si": 0.0,
+        "units": "m",
+        "status": "PATENT_OMITTED_UNKNOWN",
+        "notes": "Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells."
+      },
+      {
+        "symbol": "tan_delta",
+        "name": "Dielectric loss tangent / bulk DC leakage conductivity",
+        "patent_reference": "Not specified in patent text (omitted)",
+        "nominal_value_si": 0.0,
+        "consumed_value_si": 0.0,
+        "units": "dimensionless",
+        "status": "PATENT_OMITTED_UNKNOWN",
+        "notes": "Dielectric loss factor and volume/surface conductivity omitted in patent specification."
+      },
+      {
+        "symbol": "D_enclosure",
+        "name": "ITO-lined box dimensions and pendulum stand clearances",
+        "patent_reference": "FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded')",
+        "nominal_value_si": 0.025,
+        "consumed_value_si": 0.0127,
+        "units": "m",
+        "status": "PATENT_OMITTED_UNKNOWN",
+        "notes": "Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent."
+      },
+      {
+        "symbol": "wiring_geometry",
+        "name": "High voltage lead wire routing and feedthroughs",
+        "patent_reference": "FIG. 21 ('wire carrying V+ was connected... through the back of the device')",
+        "nominal_value_si": 0.0,
+        "consumed_value_si": 0.0,
+        "units": "m",
+        "status": "PATENT_OMITTED_UNKNOWN",
+        "notes": "Lead wire diameter, stiffness, insulation, and routing omitted in patent."
+      }
+    ],
+    "computational_resources": {
+      "total_runtime_s": 22.205721175996587,
+      "peak_traced_memory_mb": 188.61323642730713
+    },
+    "dielectric_3d_analytical_benchmark": {
+      "benchmark_id": "CONFORMING_3D_DIELECTRIC_SLAB_VIRTUAL_WORK",
+      "voltage_v": 1000.0,
+      "eps_r": 3.8,
+      "gap_d_m": 0.01,
+      "lz_m": 0.048,
+      "coenergy_sign_convention": "F_x = +dW_e*/dx_d|_{V=const}, W_e* = +0.5 * eps0 * Phi^T A Phi",
+      "interface_metadata": {
+        "interface_face_count": 1280,
+        "interface_x_coords_m": [
+          0.03,
+          0.068
+        ],
+        "documented_outward_normals_nx": [
+          -1,
+          1
+        ],
+        "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+      },
+      "predeclared_relative_tolerance": 0.05,
+      "levels": [
+        {
+          "refinement_level": 1,
+          "shape": [
+            16,
+            16,
+            21
+          ],
+          "dx_gap_m": 0.0025,
+          "solver_residual": 7.428155388132112e-12,
+          "analytic_force_x_n": -1.6839662859061127e-05,
+          "contour_force_x_n": -1.676197577199518e-05,
+          "interface_kh_force_x_n": -1.8075710531791148e-05,
+          "virtual_work_force_x_n": -1.8634877355186655e-05,
+          "contour_vs_analytic_rel_err": 0.004613339810668721,
+          "interface_vs_analytic_rel_err": 0.07340097501209328,
+          "virtual_work_vs_analytic_rel_err": 0.10660632051547009,
+          "max_three_way_rel_discrepancy": 0.10050517357819844,
+          "max_three_way_abs_discrepancy_n": 1.8729015831914741e-06,
+          "coenergy_nominal_j": 2.8030065553569925e-06,
+          "coenergy_plus_j": 2.8011431973736885e-06,
+          "coenergy_minus_j": 2.804870172844726e-06,
+          "perturbation_delta_x_m": 0.0001
+        },
+        {
+          "refinement_level": 2,
+          "shape": [
+            32,
+            32,
+            42
+          ],
+          "dx_gap_m": 0.00125,
+          "solver_residual": 8.886458758014198e-12,
+          "analytic_force_x_n": -1.6839662859061127e-05,
+          "contour_force_x_n": -1.6526855637889057e-05,
+          "interface_kh_force_x_n": -1.7497618382935243e-05,
+          "virtual_work_force_x_n": -1.7833378681043096e-05,
+          "contour_vs_analytic_rel_err": 0.018575622551953528,
+          "interface_vs_analytic_rel_err": 0.03907177533070869,
+          "virtual_work_vs_analytic_rel_err": 0.05901043449021715,
+          "max_three_way_rel_discrepancy": 0.07326278808529285,
+          "max_three_way_abs_discrepancy_n": 1.3065230431540397e-06,
+          "coenergy_nominal_j": 2.9220421767004368e-06,
+          "coenergy_plus_j": 2.9211504929703568e-06,
+          "coenergy_minus_j": 2.922933830838461e-06,
+          "perturbation_delta_x_m": 5e-05
+        },
+        {
+          "refinement_level": 4,
+          "shape": [
+            64,
+            64,
+            84
+          ],
+          "dx_gap_m": 0.000625,
+          "solver_residual": 9.362251066718026e-12,
+          "analytic_force_x_n": -1.6839662859061127e-05,
+          "contour_force_x_n": -1.6414247264343287e-05,
+          "interface_kh_force_x_n": -1.7084857436978624e-05,
+          "virtual_work_force_x_n": -1.7115989104277054e-05,
+          "contour_vs_analytic_rel_err": 0.02526271447821363,
+          "interface_vs_analytic_rel_err": 0.01456053960044471,
+          "virtual_work_vs_analytic_rel_err": 0.016409250442163136,
+          "max_three_way_rel_discrepancy": 0.0409991987993502,
+          "max_three_way_abs_discrepancy_n": 7.017418399337668e-07,
+          "coenergy_nominal_j": 2.9858266544248787e-06,
+          "coenergy_plus_j": 2.985398742000372e-06,
+          "coenergy_minus_j": 2.986254541455586e-06,
+          "perturbation_delta_x_m": 2.5e-05
+        }
+      ],
+      "kh_vs_vw_contracts_with_refinement": true,
+      "three_way_contracts_with_refinement": true,
+      "finest_max_three_way_rel_discrepancy": 0.0409991987993502,
+      "passes_predeclared_closure_tolerance": true,
+      "benchmark_runtime_s": 7.723186226096004
+    },
+    "fig21_101p6mm_full_article_convergence": {
+      "study_id": "FIG21_DECLARED_101P6MM_CONFORMING_MULTILEVEL_CONVERGENCE",
+      "blade_length_m": 0.1016,
+      "num_blades": 9,
+      "ground_sheet_mode": "finite_thickness_0p25mm",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "max_physical_feature_coord_drift_m": 0.0,
+      "geometry_physically_fixed": true,
+      "solves": [
+        {
+          "refinement_level": 1,
+          "z_refinement_level": 1,
+          "ground_sheet_mode": "finite_thickness_0p25mm",
+          "shape": [
+            16,
+            39,
+            22
+          ],
+          "num_unknowns": 13728,
+          "effective_lateral_h_m": 0.0015875,
+          "effective_axial_dz_m": 0.0127,
+          "blade_length_m": 0.1016,
+          "target_ground_thickness_m": 0.00025,
+          "actual_ground_thickness_m": 0.00025,
+          "ground_thickness_ratio": 1.0,
+          "solver_residual": 9.555288824427715e-11,
+          "cg_info": 0,
+          "coenergy_j": 0.01042480412243994,
+          "blade_force_x_n": -1.057638424868649,
+          "ground_force_x_n": 1.0413489464148755,
+          "article_outer_box_force_x_n": 0.09256090820638378,
+          "dielectric_contour_diff_x_n": 0.10885038666015727,
+          "dielectric_interface_kh_x_n": 0.09203904020936468,
+          "dielectric_virtual_work_x_n": 0.09967971560621498,
+          "dielectric_three_way_rel_discrepancy": 0.1686536357828895,
+          "dielectric_three_way_abs_discrepancy_n": 0.01681134645079259,
+          "dielectric_closure_status": "CONFORMING_THREE_WAY_EXCEEDS_REL_TOL",
+          "dielectric_interface_metadata": {
+            "interface_face_count": 464,
+            "interface_x_coords_m": [
+              -0.0010000000000000009,
+              0.015220000000000001
+            ],
+            "documented_outward_normals_nx": [
+              -1,
+              1
+            ],
+            "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+          },
+          "physical_wall_reaction_x_n": -0.09105195033151589,
+          "net_system_force_x_n": -0.015302388575924697,
+          "relative_closure_residual": 0.014468449912667594,
+          "h1_3d_literal_eq11_force_n": 0.25467040078071895,
+          "h1_3d_half_factor_force_n": 0.12733520039035948,
+          "runtime_s": 0.13778869900852442,
+          "peak_memory_mb": 171.44000053405762,
+          "feature_coords_m": {
+            "x_min": -0.0137,
+            "x_max": 0.02792,
+            "x_gnd_l": 0.0,
+            "x_gnd_r": 0.00025,
+            "x_gnd_center": 0.000125,
+            "x_tip": 0.0066,
+            "x_base_l": 0.01295,
+            "x_base_r": 0.01422,
+            "x_diel_l": -0.001,
+            "x_diel_r": 0.015220000000000001,
+            "ground_thickness_m": 0.00025,
+            "blade_length_m": 0.1016,
+            "gap_spacing_m": 0.00635,
+            "blade_height_m": 0.00635
+          }
+        },
+        {
+          "refinement_level": 2,
+          "z_refinement_level": 2,
+          "ground_sheet_mode": "finite_thickness_0p25mm",
+          "shape": [
+            32,
+            78,
+            44
+          ],
+          "num_unknowns": 109824,
+          "effective_lateral_h_m": 0.00079375,
+          "effective_axial_dz_m": 0.00635,
+          "blade_length_m": 0.1016,
+          "target_ground_thickness_m": 0.00025,
+          "actual_ground_thickness_m": 0.00025,
+          "ground_thickness_ratio": 1.0,
+          "solver_residual": 8.802795384538195e-11,
+          "cg_info": 0,
+          "coenergy_j": 0.010825664670237533,
+          "blade_force_x_n": -1.1128693645629655,
+          "ground_force_x_n": 1.1110963364783435,
+          "article_outer_box_force_x_n": 0.09304360758886793,
+          "dielectric_contour_diff_x_n": 0.09481663567348991,
+          "dielectric_interface_kh_x_n": 0.09337603775739715,
+          "dielectric_virtual_work_x_n": 0.09871034020495459,
+          "dielectric_three_way_rel_discrepancy": 0.05403995606216834,
+          "dielectric_three_way_abs_discrepancy_n": 0.005334302447557435,
+          "dielectric_closure_status": "CONFORMING_THREE_WAY_EXCEEDS_REL_TOL",
+          "dielectric_interface_metadata": {
+            "interface_face_count": 1856,
+            "interface_x_coords_m": [
+              -0.0010000000000000009,
+              0.015220000000000001
+            ],
+            "documented_outward_normals_nx": [
+              -1,
+              1
+            ],
+            "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+          },
+          "physical_wall_reaction_x_n": -0.09197933847128686,
+          "net_system_force_x_n": -0.00037632879851169643,
+          "relative_closure_residual": 0.00033816080350049384,
+          "h1_3d_literal_eq11_force_n": 0.33419714519752297,
+          "h1_3d_half_factor_force_n": 0.16709857259876149,
+          "runtime_s": 1.05066437413916,
+          "peak_memory_mb": 171.44000053405762,
+          "feature_coords_m": {
+            "x_min": -0.0137,
+            "x_max": 0.02792,
+            "x_gnd_l": 0.0,
+            "x_gnd_r": 0.00025,
+            "x_gnd_center": 0.000125,
+            "x_tip": 0.0066,
+            "x_base_l": 0.01295,
+            "x_base_r": 0.01422,
+            "x_diel_l": -0.001,
+            "x_diel_r": 0.015220000000000001,
+            "ground_thickness_m": 0.00025,
+            "blade_length_m": 0.1016,
+            "gap_spacing_m": 0.00635,
+            "blade_height_m": 0.00635
+          }
+        },
+        {
+          "refinement_level": 3,
+          "z_refinement_level": 3,
+          "ground_sheet_mode": "finite_thickness_0p25mm",
+          "shape": [
+            48,
+            117,
+            66
+          ],
+          "num_unknowns": 370656,
+          "effective_lateral_h_m": 0.0005291666666666666,
+          "effective_axial_dz_m": 0.004233333333333333,
+          "blade_length_m": 0.1016,
+          "target_ground_thickness_m": 0.00025,
+          "actual_ground_thickness_m": 0.00025,
+          "ground_thickness_ratio": 1.0,
+          "solver_residual": 9.835762696600889e-11,
+          "cg_info": 0,
+          "coenergy_j": 0.010941227429526615,
+          "blade_force_x_n": -1.1395401184306573,
+          "ground_force_x_n": 1.13670330255902,
+          "article_outer_box_force_x_n": 0.09302414768296137,
+          "dielectric_contour_diff_x_n": 0.09586096355459857,
+          "dielectric_interface_kh_x_n": 0.09420258980075799,
+          "dielectric_virtual_work_x_n": 0.09833636320901241,
+          "dielectric_three_way_rel_discrepancy": 0.04203707838440346,
+          "dielectric_three_way_abs_discrepancy_n": 0.004133773408254424,
+          "dielectric_closure_status": "CONFORMING_THREE_WAY_VERIFIED_WITHIN_REL_TOL",
+          "dielectric_interface_metadata": {
+            "interface_face_count": 4176,
+            "interface_x_coords_m": [
+              -0.0010000000000000009,
+              0.015220000000000001
+            ],
+            "documented_outward_normals_nx": [
+              -1,
+              1
+            ],
+            "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+          },
+          "physical_wall_reaction_x_n": -0.09227752376692372,
+          "net_system_force_x_n": -0.0009117498378029276,
+          "relative_closure_residual": 0.0008001033250663995,
+          "h1_3d_literal_eq11_force_n": 0.37756226649550245,
+          "h1_3d_half_factor_force_n": 0.18878113324775123,
+          "runtime_s": 6.172666710801423,
+          "peak_memory_mb": 188.61323642730713,
+          "feature_coords_m": {
+            "x_min": -0.0137,
+            "x_max": 0.02792,
+            "x_gnd_l": 0.0,
+            "x_gnd_r": 0.00025,
+            "x_gnd_center": 0.000125,
+            "x_tip": 0.0066,
+            "x_base_l": 0.01295,
+            "x_base_r": 0.01422,
+            "x_diel_l": -0.001,
+            "x_diel_r": 0.015220000000000001,
+            "ground_thickness_m": 0.00025,
+            "blade_length_m": 0.1016,
+            "gap_spacing_m": 0.00635,
+            "blade_height_m": 0.00635
+          }
+        }
+      ],
+      "per_body_convergence": {
+        "blade": {
+          "quantity_name": "blade",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            -1.057638424868649,
+            -1.1128693645629655,
+            -1.1395401184306573
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.05523093969431647,
+            0.0266707538676918
+          ],
+          "observed_order_p": 0.34620187762662713,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.05523093969431647,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Observed order p_obs=0.34620187762662713 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification."
+        },
+        "ground": {
+          "quantity_name": "ground",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            1.0413489464148755,
+            1.1110963364783435,
+            1.13670330255902
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.06974739006346797,
+            0.025606966080676585
+          ],
+          "observed_order_p": 0.8314804103936037,
+          "extrapolated_value_n": 1.2005722241521375,
+          "gci_error_estimate_n": 0.07983615199139685,
+          "diagnostic_finest_envelope_n": 0.07983615199139685,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": true,
+          "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+          "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+          "notes": "Monotonic contracting 3-level convergence with p_obs=0.831 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+        },
+        "dielectric_kh": {
+          "quantity_name": "dielectric_kh",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            0.09203904020936468,
+            0.09337603775739715,
+            0.09420258980075799
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.001336997548032473,
+            0.000826552043360837
+          ],
+          "observed_order_p": null,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.001336997548032473,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Observed order p_obs=None lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification."
+        },
+        "dielectric_contour": {
+          "quantity_name": "dielectric_contour",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            0.10885038666015727,
+            0.09481663567348991,
+            0.09586096355459857
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.014033750986667357,
+            0.001044327881108656
+          ],
+          "observed_order_p": null,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.014033750986667357,
+          "is_monotonic": false,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_NON_ASYMPTOTIC_OSCILLATORY",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Non-monotonic / oscillatory convergence across finest 3 grids; Richardson extrapolation rejected."
+        },
+        "wall": {
+          "quantity_name": "wall",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            -0.09105195033151589,
+            -0.09197933847128686,
+            -0.09227752376692372
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.0009273881397709738,
+            0.0002981852956368547
+          ],
+          "observed_order_p": 1.0625603100435104,
+          "extrapolated_value_n": -0.0928312201815186,
+          "gci_error_estimate_n": 0.0006921205182435951,
+          "diagnostic_finest_envelope_n": 0.0006921205182435951,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": true,
+          "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+          "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+          "notes": "Monotonic contracting 3-level convergence with p_obs=1.063 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+        },
+        "net": {
+          "quantity_name": "net",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            -0.015302388575924697,
+            -0.00037632879851169643,
+            -0.0009117498378029276
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.014926059777413,
+            0.0005354210392912312
+          ],
+          "observed_order_p": null,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.014926059777413,
+          "is_monotonic": false,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_NON_ASYMPTOTIC_OSCILLATORY",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Non-monotonic / oscillatory convergence across finest 3 grids; Richardson extrapolation rejected."
+        },
+        "h1_half_factor": {
+          "quantity_name": "h1_half_factor",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            0.12733520039035948,
+            0.16709857259876149,
+            0.18878113324775123
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.03976337220840201,
+            0.02168256064898974
+          ],
+          "observed_order_p": 0.1274634253325774,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.03976337220840201,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Observed order p_obs=0.1274634253325774 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification."
+        },
+        "dielectric_virtual_work": {
+          "quantity_name": "dielectric_virtual_work",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0015875,
+            0.00079375,
+            0.0005291666666666666
+          ],
+          "values_n": [
+            0.09967971560621498,
+            0.09871034020495459,
+            0.09833636320901241
+          ],
+          "refinement_ratios": [
+            2.0,
+            1.5
+          ],
+          "step_differences_n": [
+            0.0009693754012603945,
+            0.00037397699594217404
+          ],
+          "observed_order_p": 0.7445248598969777,
+          "extrapolated_value_n": 0.0972751266060398,
+          "gci_error_estimate_n": 0.0013265457537157649,
+          "diagnostic_finest_envelope_n": 0.0013265457537157649,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": true,
+          "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+          "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+          "notes": "Monotonic contracting 3-level convergence with p_obs=0.745 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+        }
+      },
+      "all_core_bodies_asymptotically_qualified": false,
+      "max_qualified_core_mesh_error_n": null,
+      "max_core_diagnostic_envelope_n": 0.07983615199139685,
+      "per_grid_domain_studies": [
+        {
+          "grid_label": "conforming_fig21_101p6mm_level_1",
+          "refinement_level": 1,
+          "clearance_multipliers": [
+            1.0,
+            1.5,
+            2.0
+          ],
+          "blade_forces_n": [
+            -1.057638424868649,
+            -1.050999853986373,
+            -1.0472646268111148
+          ],
+          "ground_forces_n": [
+            1.0413489464148755,
+            1.0497176037156222,
+            1.054034846572732
+          ],
+          "dielectric_forces_n": [
+            0.09203904020936468,
+            0.043853157217386814,
+            0.02501735933513771
+          ],
+          "physical_wall_reactions_n": [
+            -0.09105195033151589,
+            -0.03944570506732654,
+            -0.021251033678804928
+          ],
+          "net_system_forces_n": [
+            -0.015302388575924697,
+            0.0031252018793094805,
+            0.010536545417950075
+          ],
+          "step_differences_blade_n": [
+            0.00663857088227604,
+            0.0037352271752582045
+          ],
+          "step_differences_ground_n": [
+            0.008368657300746651,
+            0.004317242857109882
+          ],
+          "step_differences_dielectric_n": [
+            0.04818588299197787,
+            0.018835797882249105
+          ],
+          "step_differences_net_n": [
+            0.018427590455234177,
+            0.007411343538640595
+          ],
+          "step_differences_max_body_n": [
+            0.04818588299197787,
+            0.018835797882249105
+          ],
+          "is_monotonically_decaying": true,
+          "finite_box_placement_sensitivity_n": 0.018835797882249105,
+          "asymptotic_decay_exponent_q": 1.6921223964185823,
+          "asymptotic_truncation_estimate_n": null,
+          "domain_truncation_bound_is_qualified": false,
+          "domain_truncation_bound_status": "UNQUALIFIED_FINITE_BOX_SENSITIVITY_ONLY_NOT_PROVEN_INFINITE_BOUND",
+          "provenance_note": "Computed directly on grid 'conforming_fig21_101p6mm_level_1' across 3 clearances (1.0, 1.5, 2.0). Monotonic decay alone does not prove an infinite-domain bound; power-law asymptotic decay was not uniformly qualified across all bodies (physical wall reaction tracked separately)."
+        },
+        {
+          "grid_label": "conforming_fig21_101p6mm_level_2",
+          "refinement_level": 2,
+          "clearance_multipliers": [
+            1.0,
+            1.5,
+            2.0
+          ],
+          "blade_forces_n": [
+            -1.1128693645629655,
+            -1.121529995096447,
+            -1.1236872925064687
+          ],
+          "ground_forces_n": [
+            1.1110963364783435,
+            1.1187415305801138,
+            1.12255728096784
+          ],
+          "dielectric_forces_n": [
+            0.09337603775739715,
+            0.0439484080118148,
+            0.024457028261067174
+          ],
+          "physical_wall_reactions_n": [
+            -0.09197933847128686,
+            -0.04012669634737308,
+            -0.021762097372984027
+          ],
+          "net_system_forces_n": [
+            -0.00037632879851169643,
+            0.0010332471481085334,
+            0.0015649193494543523
+          ],
+          "step_differences_blade_n": [
+            0.00866063053348154,
+            0.0021572974100216857
+          ],
+          "step_differences_ground_n": [
+            0.007645194101770336,
+            0.00381575038772608
+          ],
+          "step_differences_dielectric_n": [
+            0.049427629745582354,
+            0.019491379750747627
+          ],
+          "step_differences_net_n": [
+            0.0014095759466202298,
+            0.0005316722013458189
+          ],
+          "step_differences_max_body_n": [
+            0.049427629745582354,
+            0.019491379750747627
+          ],
+          "is_monotonically_decaying": true,
+          "finite_box_placement_sensitivity_n": 0.019491379750747627,
+          "asymptotic_decay_exponent_q": 1.00507323195909,
+          "asymptotic_truncation_estimate_n": 0.04748897461510219,
+          "domain_truncation_bound_is_qualified": true,
+          "domain_truncation_bound_status": "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_PROVEN_INFINITE_BOUND",
+          "provenance_note": "Computed directly on grid 'conforming_fig21_101p6mm_level_2' across 3 clearances (1.0, 1.5, 2.0) (never copied from coarser grid). Monotonic power-law decay observed (min q=1.01); asymptotic estimate (Fs=1.5) is an extrapolation estimate, not a mathematically proven upper bound."
+        },
+        {
+          "grid_label": "conforming_fig21_101p6mm_level_3",
+          "refinement_level": 3,
+          "clearance_multipliers": [
+            1.0,
+            1.5,
+            2.0
+          ],
+          "blade_forces_n": [
+            -1.1395401184306573,
+            -1.1481454444180852,
+            -1.1502751915200604
+          ],
+          "ground_forces_n": [
+            1.13670330255902,
+            1.1447066640451613,
+            1.148743793817555
+          ],
+          "dielectric_forces_n": [
+            0.09420258980075799,
+            0.04421127925463946,
+            0.02443668208003285
+          ],
+          "physical_wall_reactions_n": [
+            -0.09227752376692372,
+            -0.04032572245864709,
+            -0.021905111435254726
+          ],
+          "net_system_forces_n": [
+            -0.0009117498378029276,
+            0.0004467764230684859,
+            0.001000172942272802
+          ],
+          "step_differences_blade_n": [
+            0.008605325987427914,
+            0.002129747101975221
+          ],
+          "step_differences_ground_n": [
+            0.008003361486141225,
+            0.004037129772393788
+          ],
+          "step_differences_dielectric_n": [
+            0.04999131054611853,
+            0.019774597174606612
+          ],
+          "step_differences_net_n": [
+            0.0013585262608714135,
+            0.0005533965192043161
+          ],
+          "step_differences_max_body_n": [
+            0.04999131054611853,
+            0.019774597174606612
+          ],
+          "is_monotonically_decaying": true,
+          "finite_box_placement_sensitivity_n": 0.019774597174606612,
+          "asymptotic_decay_exponent_q": 1.6589910046955425,
+          "asymptotic_truncation_estimate_n": null,
+          "domain_truncation_bound_is_qualified": false,
+          "domain_truncation_bound_status": "UNQUALIFIED_FINITE_BOX_SENSITIVITY_ONLY_NOT_PROVEN_INFINITE_BOUND",
+          "provenance_note": "Computed directly on grid 'conforming_fig21_101p6mm_level_3' across 3 clearances (1.0, 1.5, 2.0). Monotonic decay alone does not prove an infinite-domain bound; power-law asymptotic decay was not uniformly qualified across all bodies (physical wall reaction tracked separately)."
+        }
+      ],
+      "dielectric_three_way_contracts": true,
+      "finest_dielectric_three_way_rel_discrepancy": 0.04203707838440346,
+      "finest_net_system_force_x_n": -0.0009117498378029276,
+      "discriminating_threshold_n": 2.37e-05,
+      "finest_exceeds_23p7_uN_target": true,
+      "study_runtime_s": 13.197347140870988
+    },
+    "fig21_ground_sheet_representation_comparison": {
+      "refinement_level": 2,
+      "blade_length_m": 0.1016,
+      "finite_thickness_0p25mm": {
+        "refinement_level": 2,
+        "z_refinement_level": 2,
+        "ground_sheet_mode": "finite_thickness_0p25mm",
+        "shape": [
+          32,
+          78,
+          44
+        ],
+        "num_unknowns": 109824,
+        "effective_lateral_h_m": 0.00079375,
+        "effective_axial_dz_m": 0.00635,
+        "blade_length_m": 0.1016,
+        "target_ground_thickness_m": 0.00025,
+        "actual_ground_thickness_m": 0.00025,
+        "ground_thickness_ratio": 1.0,
+        "solver_residual": 8.802795384538195e-11,
+        "cg_info": 0,
+        "coenergy_j": 0.010825664670237533,
+        "blade_force_x_n": -1.1128693645629655,
+        "ground_force_x_n": 1.1110963364783435,
+        "article_outer_box_force_x_n": 0.09304360758886793,
+        "dielectric_contour_diff_x_n": 0.09481663567348991,
+        "dielectric_interface_kh_x_n": 0.09337603775739715,
+        "dielectric_virtual_work_x_n": null,
+        "dielectric_three_way_rel_discrepancy": 0.015193514364437003,
+        "dielectric_three_way_abs_discrepancy_n": 0.001440597916092759,
+        "dielectric_closure_status": "CONFORMING_INTERFACE_AND_CONTOUR_ONLY_VW_NOT_RUN",
+        "dielectric_interface_metadata": {
+          "interface_face_count": 1856,
+          "interface_x_coords_m": [
+            -0.0010000000000000009,
+            0.015220000000000001
+          ],
+          "documented_outward_normals_nx": [
+            -1,
+            1
+          ],
+          "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+        },
+        "physical_wall_reaction_x_n": -0.09197933847128686,
+        "net_system_force_x_n": -0.00037632879851169643,
+        "relative_closure_residual": 0.00033816080350049384,
+        "h1_3d_literal_eq11_force_n": 0.33419714519752297,
+        "h1_3d_half_factor_force_n": 0.16709857259876149,
+        "runtime_s": 0.3557523179333657,
+        "peak_memory_mb": 188.61323642730713,
+        "feature_coords_m": {
+          "x_min": -0.0137,
+          "x_max": 0.02792,
+          "x_gnd_l": 0.0,
+          "x_gnd_r": 0.00025,
+          "x_gnd_center": 0.000125,
+          "x_tip": 0.0066,
+          "x_base_l": 0.01295,
+          "x_base_r": 0.01422,
+          "x_diel_l": -0.001,
+          "x_diel_r": 0.015220000000000001,
+          "ground_thickness_m": 0.00025,
+          "blade_length_m": 0.1016,
+          "gap_spacing_m": 0.00635,
+          "blade_height_m": 0.00635
+        }
+      },
+      "zero_thickness_sheet": {
+        "refinement_level": 2,
+        "z_refinement_level": 2,
+        "ground_sheet_mode": "zero_thickness_sheet",
+        "shape": [
+          32,
+          78,
+          46
+        ],
+        "num_unknowns": 114816,
+        "effective_lateral_h_m": 0.00079375,
+        "effective_axial_dz_m": 0.00635,
+        "blade_length_m": 0.1016,
+        "target_ground_thickness_m": 0.00025,
+        "actual_ground_thickness_m": 0.0,
+        "ground_thickness_ratio": 0.0,
+        "solver_residual": 9.776650725054527e-11,
+        "cg_info": 0,
+        "coenergy_j": 0.010673528131102429,
+        "blade_force_x_n": -1.0720374562967547,
+        "ground_force_x_n": 1.0728389345721936,
+        "article_outer_box_force_x_n": 0.09296083519707204,
+        "dielectric_contour_diff_x_n": 0.09215935692163318,
+        "dielectric_interface_kh_x_n": 0.09151685353309547,
+        "dielectric_virtual_work_x_n": null,
+        "dielectric_three_way_rel_discrepancy": 0.006971656595695053,
+        "dielectric_three_way_abs_discrepancy_n": 0.0006425033885377185,
+        "dielectric_closure_status": "CONFORMING_INTERFACE_AND_CONTOUR_ONLY_VW_NOT_RUN",
+        "dielectric_interface_metadata": {
+          "interface_face_count": 1856,
+          "interface_x_coords_m": [
+            -0.0010000000000000009,
+            0.015220000000000001
+          ],
+          "documented_outward_normals_nx": [
+            -1,
+            1
+          ],
+          "traction_convention": "t_x = n_x * 0.5 * [(1/eps_lo - 1/eps_hi)*D_n^2/eps0 + eps0*(eps_hi - eps_lo)*E_t^2], n_x outward from dielectric to vacuum"
+        },
+        "physical_wall_reaction_x_n": -0.09192044820318108,
+        "net_system_force_x_n": 0.0003978836053532414,
+        "relative_closure_residual": 0.00037086984125152196,
+        "h1_3d_literal_eq11_force_n": 0.321510359518081,
+        "h1_3d_half_factor_force_n": 0.1607551797590405,
+        "runtime_s": 0.44638148811645806,
+        "peak_memory_mb": 188.61323642730713,
+        "feature_coords_m": {
+          "x_min": -0.0137,
+          "x_max": 0.02792,
+          "x_gnd_l": 0.0,
+          "x_gnd_r": 0.00025,
+          "x_gnd_center": 0.000125,
+          "x_tip": 0.0066,
+          "x_base_l": 0.01295,
+          "x_base_r": 0.01422,
+          "x_diel_l": -0.001,
+          "x_diel_r": 0.015220000000000001,
+          "ground_thickness_m": 0.0,
+          "blade_length_m": 0.1016,
+          "gap_spacing_m": 0.00635,
+          "blade_height_m": 0.00635
+        }
+      },
+      "delta_blade_n": 0.04083190826621075,
+      "delta_ground_n": 0.0382574019061499,
+      "delta_dielectric_n": 0.0018591842243016882,
+      "delta_wall_n": 5.8890268105779575e-05,
+      "delta_net_n": 0.0007742124038649378,
+      "max_body_representation_sensitivity_n": 0.04083190826621075,
+      "relative_blade_representation_sensitivity": 0.036690657112522666,
+      "comparison_runtime_s": 0.8134785869624466
+    },
+    "fig21_101p6mm_axial_z_convergence": {
+      "study_type": "CONFORMING_3D_AXIAL_Z_REFINEMENT_MULTIBODY",
+      "num_levels": 3,
+      "dz_levels_m": [
+        0.0127,
+        0.00635,
+        0.003175
+      ],
+      "refinement_ratios": [
+        2.0,
+        2.0
+      ],
+      "fixed_lateral_dx_m": 0.0015875,
+      "fixed_lateral_dy_m": 0.0015875,
+      "blade_length_m": 0.1016,
+      "per_body_records": {
+        "blade": {
+          "quantity_name": "axial_blade",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "values_n": [
+            -1.057638424868649,
+            -1.0625202513029628,
+            -1.0657726277283104
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "step_differences_n": [
+            0.004881826434313785,
+            0.0032523764253475917
+          ],
+          "observed_order_p": 0.5859267607545378,
+          "extrapolated_value_n": -1.0722643595113972,
+          "gci_error_estimate_n": 0.008114664728858401,
+          "diagnostic_finest_envelope_n": 0.008114664728858401,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": true,
+          "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+          "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+          "notes": "Monotonic contracting 3-level convergence with p_obs=0.586 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+        },
+        "ground": {
+          "quantity_name": "axial_ground",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "values_n": [
+            1.0413489464148755,
+            1.0416459943719505,
+            1.0421807055026462
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "step_differences_n": [
+            0.00029704795707496956,
+            0.0005347111306956975
+          ],
+          "observed_order_p": null,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.0005347111306956975,
+          "is_monotonic": true,
+          "is_contracting": false,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Inter-grid differences did not contract on refinement; Richardson extrapolation rejected."
+        },
+        "dielectric_kh": {
+          "quantity_name": "axial_dielectric_kh",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "values_n": [
+            0.09203904020936468,
+            0.09400740481770625,
+            0.09541597393279472
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "step_differences_n": [
+            0.001968364608341572,
+            0.001408569115088465
+          ],
+          "observed_order_p": 0.4827671268029162,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.001968364608341572,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Observed order p_obs=0.4827671268029162 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification."
+        },
+        "wall": {
+          "quantity_name": "axial_wall",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "values_n": [
+            -0.09105195033151589,
+            -0.0912186550740665,
+            -0.09140323795776593
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "step_differences_n": [
+            0.00016670474255060796,
+            0.00018458288369943565
+          ],
+          "observed_order_p": null,
+          "extrapolated_value_n": null,
+          "gci_error_estimate_n": null,
+          "diagnostic_finest_envelope_n": 0.00018458288369943565,
+          "is_monotonic": true,
+          "is_contracting": false,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": false,
+          "qualification_status": "UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING",
+          "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+          "notes": "Inter-grid differences did not contract on refinement; Richardson extrapolation rejected."
+        },
+        "net": {
+          "quantity_name": "axial_net",
+          "num_levels": 3,
+          "grid_spacings_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "values_n": [
+            -0.015302388575924697,
+            -0.01808550718737255,
+            -0.019579186250635414
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "step_differences_n": [
+            0.0027831186114478518,
+            0.001493679063262865
+          ],
+          "observed_order_p": 0.8978321957357538,
+          "extrapolated_value_n": -0.021309455147048812,
+          "gci_error_estimate_n": 0.0021628361205167494,
+          "diagnostic_finest_envelope_n": 0.0021628361205167494,
+          "is_monotonic": true,
+          "is_contracting": true,
+          "is_residual_contaminated": false,
+          "is_asymptotic_qualified": true,
+          "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+          "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+          "notes": "Monotonic contracting 3-level convergence with p_obs=0.898 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+        }
+      },
+      "max_qualified_body_error_n": null,
+      "max_diagnostic_envelope_n": 0.008114664728858401,
+      "is_qualified": false,
+      "qualification_status": "UNQUALIFIED_NON_ASYMPTOTIC_AXIAL_CONVERGENCE",
+      "study_runtime_s": 0.3046500929631293
+    },
+    "central_discrimination_gate_evaluation": {
+      "is_resolved": false,
+      "physical_scale_discrimination_status": "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION",
+      "is_conserved_to_discriminating_threshold": false,
+      "conservation_status": "RESIDUAL_EXCEEDS_TARGET_EFFECT_SCALE_AT_COARSE_RESOLUTION",
+      "whole_body_status": "CONFORMING_THREE_WAY_DIELECTRIC_VERIFIED_WITHIN_5PCT_MODEL_PARAMS_UNBOUNDED",
+      "combined_uncertainty_rss_n": null,
+      "conservative_uncertainty_linear_n": null,
+      "uncertainty_budget_summary": {
+        "solver_linear_algebra_n": 1.1208246188140418e-10,
+        "discrete_momentum_closure_n": 0.0009117498378029276,
+        "mesh_discretization_n": 0.07983615199139685,
+        "mesh_error_is_qualified": false,
+        "axial_grid_sensitivity_estimate_n": 0.008114664728858401,
+        "axial_error_is_qualified": false,
+        "domain_clearance_n": 0.019774597174606612,
+        "domain_bound_is_qualified": false,
+        "missing_parameter_model_n": null,
+        "missing_parameter_model_is_bounded": false,
+        "combined_rss_n": null,
+        "conservative_linear_n": null,
+        "correlated_numerical_linear_sum_n": null,
+        "known_components_partial_rss_n": 0.08265303944586606,
+        "known_components_partial_linear_n": 0.10863716384474725,
+        "partial_budget_status": "PARTIAL_KNOWN_COMPONENTS_ONLY_NOT_GATE_QUALIFYING",
+        "uncertainty_budget_completeness_status": "INCOMPLETE_MISSING_OR_UNQUALIFIED_COMPONENTS",
+        "missing_or_unqualified_components": [
+          "mesh_discretization_unqualified",
+          "axial_z_unqualified",
+          "domain_clearance_unqualified",
+          "missing_parameter_model_missing"
+        ],
+        "accounting_separation_note": "Correlated numerical/discretization components (closure, mesh, axial, domain) are tracked separately in correlated_numerical_linear_sum_n from quadrature RSS; partial known-component sums never qualify the discrimination gate.",
+        "axial_study_provenance": {
+          "study_type": "CONFORMING_3D_AXIAL_Z_REFINEMENT_MULTIBODY",
+          "num_levels": 3,
+          "dz_levels_m": [
+            0.0127,
+            0.00635,
+            0.003175
+          ],
+          "refinement_ratios": [
+            2.0,
+            2.0
+          ],
+          "fixed_lateral_dx_m": 0.0015875,
+          "fixed_lateral_dy_m": 0.0015875,
+          "blade_length_m": 0.1016,
+          "per_body_records": {
+            "blade": {
+              "quantity_name": "axial_blade",
+              "num_levels": 3,
+              "grid_spacings_m": [
+                0.0127,
+                0.00635,
+                0.003175
+              ],
+              "values_n": [
+                -1.057638424868649,
+                -1.0625202513029628,
+                -1.0657726277283104
+              ],
+              "refinement_ratios": [
+                2.0,
+                2.0
+              ],
+              "step_differences_n": [
+                0.004881826434313785,
+                0.0032523764253475917
+              ],
+              "observed_order_p": 0.5859267607545378,
+              "extrapolated_value_n": -1.0722643595113972,
+              "gci_error_estimate_n": 0.008114664728858401,
+              "diagnostic_finest_envelope_n": 0.008114664728858401,
+              "is_monotonic": true,
+              "is_contracting": true,
+              "is_residual_contaminated": false,
+              "is_asymptotic_qualified": true,
+              "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+              "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+              "notes": "Monotonic contracting 3-level convergence with p_obs=0.586 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+            },
+            "ground": {
+              "quantity_name": "axial_ground",
+              "num_levels": 3,
+              "grid_spacings_m": [
+                0.0127,
+                0.00635,
+                0.003175
+              ],
+              "values_n": [
+                1.0413489464148755,
+                1.0416459943719505,
+                1.0421807055026462
+              ],
+              "refinement_ratios": [
+                2.0,
+                2.0
+              ],
+              "step_differences_n": [
+                0.00029704795707496956,
+                0.0005347111306956975
+              ],
+              "observed_order_p": null,
+              "extrapolated_value_n": null,
+              "gci_error_estimate_n": null,
+              "diagnostic_finest_envelope_n": 0.0005347111306956975,
+              "is_monotonic": true,
+              "is_contracting": false,
+              "is_residual_contaminated": false,
+              "is_asymptotic_qualified": false,
+              "qualification_status": "UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING",
+              "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+              "notes": "Inter-grid differences did not contract on refinement; Richardson extrapolation rejected."
+            },
+            "dielectric_kh": {
+              "quantity_name": "axial_dielectric_kh",
+              "num_levels": 3,
+              "grid_spacings_m": [
+                0.0127,
+                0.00635,
+                0.003175
+              ],
+              "values_n": [
+                0.09203904020936468,
+                0.09400740481770625,
+                0.09541597393279472
+              ],
+              "refinement_ratios": [
+                2.0,
+                2.0
+              ],
+              "step_differences_n": [
+                0.001968364608341572,
+                0.001408569115088465
+              ],
+              "observed_order_p": 0.4827671268029162,
+              "extrapolated_value_n": null,
+              "gci_error_estimate_n": null,
+              "diagnostic_finest_envelope_n": 0.001968364608341572,
+              "is_monotonic": true,
+              "is_contracting": true,
+              "is_residual_contaminated": false,
+              "is_asymptotic_qualified": false,
+              "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
+              "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+              "notes": "Observed order p_obs=0.4827671268029162 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification."
+            },
+            "wall": {
+              "quantity_name": "axial_wall",
+              "num_levels": 3,
+              "grid_spacings_m": [
+                0.0127,
+                0.00635,
+                0.003175
+              ],
+              "values_n": [
+                -0.09105195033151589,
+                -0.0912186550740665,
+                -0.09140323795776593
+              ],
+              "refinement_ratios": [
+                2.0,
+                2.0
+              ],
+              "step_differences_n": [
+                0.00016670474255060796,
+                0.00018458288369943565
+              ],
+              "observed_order_p": null,
+              "extrapolated_value_n": null,
+              "gci_error_estimate_n": null,
+              "diagnostic_finest_envelope_n": 0.00018458288369943565,
+              "is_monotonic": true,
+              "is_contracting": false,
+              "is_residual_contaminated": false,
+              "is_asymptotic_qualified": false,
+              "qualification_status": "UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING",
+              "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+              "notes": "Inter-grid differences did not contract on refinement; Richardson extrapolation rejected."
+            },
+            "net": {
+              "quantity_name": "axial_net",
+              "num_levels": 3,
+              "grid_spacings_m": [
+                0.0127,
+                0.00635,
+                0.003175
+              ],
+              "values_n": [
+                -0.015302388575924697,
+                -0.01808550718737255,
+                -0.019579186250635414
+              ],
+              "refinement_ratios": [
+                2.0,
+                2.0
+              ],
+              "step_differences_n": [
+                0.0027831186114478518,
+                0.001493679063262865
+              ],
+              "observed_order_p": 0.8978321957357538,
+              "extrapolated_value_n": -0.021309455147048812,
+              "gci_error_estimate_n": 0.0021628361205167494,
+              "diagnostic_finest_envelope_n": 0.0021628361205167494,
+              "is_monotonic": true,
+              "is_contracting": true,
+              "is_residual_contaminated": false,
+              "is_asymptotic_qualified": true,
+              "qualification_status": "QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
+              "error_estimate_classification": "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
+              "notes": "Monotonic contracting 3-level convergence with p_obs=0.898 (Fs=1.25). Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+            }
+          },
+          "max_qualified_body_error_n": null,
+          "max_diagnostic_envelope_n": 0.008114664728858401,
+          "is_qualified": false,
+          "qualification_status": "UNQUALIFIED_NON_ASYMPTOTIC_AXIAL_CONVERGENCE",
+          "study_runtime_s": 0.3046500929631293
+        }
+      }
+    }
+  }
+}
