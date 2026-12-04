@@ -845,19 +845,41 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         verified_status = "VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED"
 
         # Case 1: Tiny closure (1 uN), but large mesh error (50 uN > 23.7 uN) -> MUST FAIL CLOSED
+        _ctx_ok = {
+            "blade_length_m": 0.1016,
+            "refinement_level": 3,
+            "z_refinement_level": 3,
+            "clearance_multiplier": 1.0,
+            "lateral_dx_m": 0.0005291667,
+            "lateral_dy_m": 0.0005291667,
+            "axial_dz_m": 0.0042333333,
+            "solve_id": "test_p2_exodus_gate_unit_solve",
+            "input_parameters_sha256": "a" * 64,
+        }
         _prov_mesh_ok = lambda u: {
             "provenance_type": "mesh_convergence", "num_levels": 3, "is_qualified": True,
             "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "is_stale": False,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "fixed_axial_dz_m": 0.0042333333,
+            "solve_id": "test_p2_exodus_gate_unit_solve", "input_parameters_sha256": "a" * 64,
+            "evidence_source": "unit_test_mesh_bound",
         }
         _prov_axial_ok = lambda u: {
             "provenance_type": "axial_convergence", "num_levels": 3, "is_qualified": True,
             "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
-            "matched_lateral_level": 3, "is_stale": False,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "finest_axial_dz_m": 0.0042333333,
+            "solve_id": "test_p2_exodus_gate_unit_solve", "input_parameters_sha256": "a" * 64,
+            "evidence_source": "unit_test_axial_bound", "is_stale": False,
         }
         _prov_dom_ok = lambda u: {
             "provenance_type": "domain_truncation", "num_levels": 4, "is_qualified": True,
             "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
-            "referenced_clearance_multiplier": 1.0, "is_stale": False,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "fixed_axial_dz_m": 0.0042333333,
+            "referenced_clearance_multiplier": 1.0,
+            "solve_id": "test_p2_exodus_gate_unit_solve", "input_parameters_sha256": "a" * 64,
+            "evidence_source": "unit_test_domain_bound", "is_stale": False,
         }
         is_res, status, _, _, _, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
@@ -876,6 +898,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(5.0e-5),
             axial_study_provenance=_prov_axial_ok(5.0e-6),
             domain_qualification_provenance=_prov_dom_ok(5.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
@@ -898,6 +921,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(5.0e-6),
             axial_study_provenance=_prov_axial_ok(5.0e-6),
             domain_qualification_provenance=_prov_dom_ok(4.0e-5),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
@@ -920,6 +944,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(5.0e-6),
             axial_study_provenance=_prov_axial_ok(5.0e-6),
             domain_qualification_provenance=_prov_dom_ok(5.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
@@ -942,6 +967,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(1.5e-5),
             axial_study_provenance=_prov_axial_ok(5.0e-6),
             domain_qualification_provenance=_prov_dom_ok(1.5e-5),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertIn(
@@ -1045,6 +1071,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
             axial_study_provenance=_prov_axial_ok(2.0e-6),
             domain_qualification_provenance=_prov_dom_ok(2.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_UNBOUNDED_MODEL_PARAMETER_UNCERTAINTY")
@@ -1071,6 +1098,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             domain_bound_is_qualified=True,
             mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
             domain_qualification_provenance=_prov_dom_ok(2.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertFalse(is_cons)
@@ -1093,6 +1121,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             axial_error_is_qualified=True,
             mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
             axial_study_provenance=_prov_axial_ok(2.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertFalse(is_cons)
@@ -1117,6 +1146,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             axial_error_is_qualified=True,
             mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
             axial_study_provenance=_prov_axial_ok(2.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertFalse(is_res)
         self.assertIsNone(rss)
@@ -1141,6 +1171,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
             axial_study_provenance=_prov_axial_ok(2.0e-6),
             domain_qualification_provenance=_prov_dom_ok(2.0e-6),
+            evaluated_solve_context=_ctx_ok,
         )
         self.assertTrue(is_res)
         self.assertTrue(is_cons)
@@ -1710,7 +1741,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertEqual(manifest["patent_identifier"], "US11511891B2")
         self.assertIn("git_provenance", manifest)
         # Governing review dynamically updated from metadata (P2-R6-M2, P2-R7-M2, P2-R8-M2 & P2-R9)
-        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R10_REMEDIATION")
+        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R11_REMEDIATION")
         self.assertEqual(manifest["git_provenance"]["governing_review"], CURRENT_GOVERNING_REVIEW)
         self.assertIn("parameter_audit", manifest)
         self.assertIn("h0_conventional_maxwell_stress", manifest)
@@ -1783,9 +1814,35 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertEqual(meta["sensitivity_classification"], "FINITE_DIFFERENCE_PLACEMENT_SENSITIVITY_ESTIMATE_NOT_PROVEN_INFINITE_BOUND")
 
         # Test that altering domain placement sensitivity directly alters production gate RSS (when all 6 terms bounded/validated)
-        _m_p = lambda u: {"provenance_type": "mesh_convergence", "num_levels": 3, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "is_stale": False}
-        _a_p = lambda u: {"provenance_type": "axial_convergence", "num_levels": 3, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "matched_lateral_level": 3, "is_stale": False}
-        _d_p = lambda u: {"provenance_type": "domain_truncation", "num_levels": 4, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "referenced_clearance_multiplier": 1.0, "is_stale": False}
+        _c_p = {
+            "blade_length_m": 0.1016, "refinement_level": 3, "z_refinement_level": 3, "clearance_multiplier": 1.0,
+            "lateral_dx_m": 0.0005291667, "lateral_dy_m": 0.0005291667, "axial_dz_m": 0.0042333333,
+            "solve_id": "test_rss_domain_sens", "input_parameters_sha256": "b" * 64,
+        }
+        _m_p = lambda u: {
+            "provenance_type": "mesh_convergence", "num_levels": 3, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "is_stale": False,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "fixed_axial_dz_m": 0.0042333333,
+            "solve_id": "test_rss_domain_sens", "input_parameters_sha256": "b" * 64, "evidence_source": "unit_test_mesh",
+        }
+        _a_p = lambda u: {
+            "provenance_type": "axial_convergence", "num_levels": 3, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "finest_axial_dz_m": 0.0042333333,
+            "solve_id": "test_rss_domain_sens", "input_parameters_sha256": "b" * 64, "evidence_source": "unit_test_axial",
+            "is_stale": False,
+        }
+        _d_p = lambda u: {
+            "provenance_type": "domain_truncation", "num_levels": 4, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
+            "blade_length_m": 0.1016, "matched_lateral_level": 3,
+            "fixed_lateral_dx_m": 0.0005291667, "fixed_lateral_dy_m": 0.0005291667, "fixed_axial_dz_m": 0.0042333333,
+            "referenced_clearance_multiplier": 1.0,
+            "solve_id": "test_rss_domain_sens", "input_parameters_sha256": "b" * 64, "evidence_source": "unit_test_domain",
+            "is_stale": False,
+        }
         _, _, _, _, rss_nom, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -1802,6 +1859,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             mesh_qualification_provenance=_m_p(5.0e-6),
             axial_study_provenance=_a_p(1.0e-5),
             domain_qualification_provenance=_d_p(1.0e-5),
+            evaluated_solve_context=_c_p,
         )
         _, _, _, _, rss_high, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
@@ -1819,6 +1877,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             mesh_qualification_provenance=_m_p(5.0e-6),
             axial_study_provenance=_a_p(1.0e-5),
             domain_qualification_provenance=_d_p(2.0e-5),
+            evaluated_solve_context=_c_p,
         )
         self.assertIsNotNone(rss_nom)
         self.assertIsNotNone(rss_high)
@@ -1910,8 +1969,8 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
     def test_governing_review_metadata_consistency(self):
         """Regression P2-R7-M2, P2-R8-M2, P2-R9 & P2-R10: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
         discovered = discover_governing_review_round(require_match=True)
-        self.assertEqual(discovered, "P2_R10_REMEDIATION")
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R10_REMEDIATION")
+        self.assertEqual(discovered, "P2_R11_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R11_REMEDIATION")
         self.assertEqual(discovered, CURRENT_GOVERNING_REVIEW)
 
     def test_p0_and_p1_baselines_remain_preserved(self):

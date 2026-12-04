@@ -24,6 +24,7 @@ Implements:
 from __future__ import annotations
 
 import glob
+import hashlib
 import json
 import math
 import os
@@ -1625,7 +1626,7 @@ VERIFIED_WHOLE_BODY_STATES: FrozenSet[str] = frozenset({
     "VERIFIED_INDEPENDENT_WHOLE_BODY_CONVERGED",
 })
 
-CURRENT_GOVERNING_REVIEW: str = "P2_R10_REMEDIATION"
+CURRENT_GOVERNING_REVIEW: str = "P2_R11_REMEDIATION"
 
 
 def discover_governing_review_round(
@@ -1795,11 +1796,12 @@ def compute_3d_patent_face_h1_quadrature(
 
 
 VALIDATED_UNCERTAINTY_BOUND_CLASSIFICATION: str = "VALIDATED_UNCERTAINTY_BOUND"
+COVARIANCE_EXCEPTION_ENABLED: bool = False
 
 
 @dataclass(frozen=True)
 class EvaluatedSolveContext:
-    """Explicit solve identity bound to discrimination-gate provenance checks (P2-R10-F1)."""
+    """Complete solve identity & discretization context required for positive gate provenance (P2-R11-F1)."""
 
     blade_length_m: float
     refinement_level: int
@@ -1808,11 +1810,13 @@ class EvaluatedSolveContext:
     lateral_dy_m: Optional[float] = None
     axial_dz_m: Optional[float] = None
     solve_id: str = ""
+    z_refinement_level: int = 1
+    input_parameters_sha256: str = ""
 
 
 @dataclass(frozen=True)
 class NumericalQualificationProvenance:
-    """Typed, auditable provenance record required for any qualified gate uncertainty component (P2-R10-F1)."""
+    """Typed, auditable provenance record bound to exact solve identity, grid & parameter hash (P2-R11-F1)."""
 
     provenance_type: str  # "mesh_convergence" | "axial_convergence" | "domain_truncation"
     num_levels: int
@@ -1823,16 +1827,20 @@ class NumericalQualificationProvenance:
     matched_lateral_level: Optional[int] = None
     fixed_lateral_dx_m: Optional[float] = None
     fixed_lateral_dy_m: Optional[float] = None
+    fixed_axial_dz_m: Optional[float] = None
+    finest_axial_dz_m: Optional[float] = None
     cross_grid_transfer_validated: bool = False
     cross_grid_transfer_evidence: Optional[str] = None
     referenced_clearance_multiplier: Optional[float] = None
     is_stale: bool = False
     evidence_source: str = ""
+    solve_id: str = ""
+    input_parameters_sha256: str = ""
 
 
 @dataclass(frozen=True)
 class CovarianceModelProvenance:
-    """Optional independently validated covariance-aware uncertainty combination provenance (P2-R10-F1)."""
+    """Optional covariance-aware combination metadata (exception disabled in P2 pending verified PSD matrix)."""
 
     is_independently_validated: bool
     combined_uncertainty_n: float
@@ -1862,22 +1870,22 @@ def evaluate_physical_scale_discrimination_gate(
 ) -> Tuple[bool, str, bool, str, Optional[float], Optional[float], Dict[str, Any]]:
     """Centralized, fail-closed physical scale discrimination gate for 3D multi-body momentum closure.
 
-    Addresses Findings P2-R4-F2 .. P2-R9-F5 & P2-R10-F1:
+    Addresses Findings P2-R4-F2 .. P2-R10-F1 & P2-R11-F1:
         - Fail-closed defaults: `mesh_error_is_qualified=False`, `axial_error_is_qualified=False`,
           `domain_bound_is_qualified=False`, `missing_parameter_model_is_bounded=False`.
-        - Requires explicit, typed, non-stale, value-matching, and solve-context-matching
-          qualification provenance (`bound_classification == VALIDATED_UNCERTAINTY_BOUND`) for
-          mesh, axial, and domain components whenever claimed qualified — rejecting absent,
-          malformed, stale, mismatched, or diagnostic-only estimates.
-        - P2-R9-F5 strict completeness invariant:
-            Full combined totals (`combined_rss_n` and `conservative_linear_n`) MUST be None
-            whenever ANY of the six required components is None, non-finite, negative,
-            unqualified, provenance-invalid, or unbounded.
-        - P2-R10-F1 conservative combination criterion:
-            Requires BOTH `conservative_linear_n < discriminating_threshold_n` AND
-            `correlated_numerical_linear_sum_n < discriminating_threshold_n` AND
-            `combined_rss_n < discriminating_threshold_n`, unless an independently validated
-            `CovarianceModelProvenance` establishes a covariance-aware combined bound `< threshold`.
+        - Requires a complete, validated `evaluated_solve_context` (non-empty `solve_id`,
+          `input_parameters_sha256`, `blade_length_m`, `refinement_level`, `z_refinement_level`,
+          `clearance_multiplier`, `lateral_dx_m`, `lateral_dy_m`, `axial_dz_m`) whenever any
+          numerical component claims qualification — rejecting omitted, empty, or malformed contexts.
+        - Binds mesh, axial, and domain provenance to exact `solve_id`, `input_parameters_sha256`,
+          non-empty `evidence_source`, explicit `is_stale=False`, `blade_length_m`, BOTH lateral
+          spacings (`dx`, `dy`), axial spacing (`dz`), refinement level / clearance multiplier,
+          `bound_classification == VALIDATED_UNCERTAINTY_BOUND`, and tight scale-aware value matching
+          (`tol = max(1e-15, 1e-9 * abs(val))`).
+        - Covariance exception is DISABLED (`COVARIANCE_EXCEPTION_ENABLED = False`): arbitrary boolean
+          flags, claimed scalars, and strings NEVER bypass conservative linear + correlated criteria.
+        - Full combined totals (`combined_rss_n` and `conservative_linear_n`) remain strictly `None`
+          whenever ANY required component or provenance check is missing, invalid, or unqualified.
     """
     def _is_valid_nonneg_float(x: Any) -> bool:
         if x is None or isinstance(x, bool):
@@ -1890,6 +1898,15 @@ def evaluate_physical_scale_discrimination_gate(
 
     def _is_valid_pos_float(x: Any) -> bool:
         return _is_valid_nonneg_float(x) and float(x) > 0.0
+
+    def _is_valid_pos_int(x: Any) -> bool:
+        return (not isinstance(x, bool)) and isinstance(x, int) and x >= 1
+
+    def _is_nonempty_str(x: Any, min_len: int = 1) -> bool:
+        return isinstance(x, str) and len(x.strip()) >= min_len
+
+    def _scale_close(a: float, b: float) -> bool:
+        return abs(float(a) - float(b)) <= max(1e-15, 1e-9 * max(abs(float(a)), abs(float(b))))
 
     def _to_mapping(obj: Any) -> Optional[Dict[str, Any]]:
         if obj is None:
@@ -1987,9 +2004,13 @@ def evaluate_physical_scale_discrimination_gate(
             },
         )
 
-    # Validate optional evaluated solve context
+    # Validate evaluated solve context strictly (P2-R11-F1: REQUIRED for any qualified path!)
     ctx_map: Optional[Dict[str, Any]] = None
-    if evaluated_solve_context is not None:
+    ctx_valid = False
+    ctx_error: Optional[str] = None
+    if evaluated_solve_context is None:
+        ctx_error = "evaluated_solve_context_missing"
+    else:
         ctx_map = _to_mapping(evaluated_solve_context)
         if ctx_map is None:
             return (
@@ -2005,8 +2026,24 @@ def evaluate_physical_scale_discrimination_gate(
                     "conservative_linear_n": None,
                 },
             )
+        ctx_checks = (
+            (_is_nonempty_str(ctx_map.get("solve_id")), "solve_id"),
+            (_is_nonempty_str(ctx_map.get("input_parameters_sha256"), min_len=16), "input_parameters_sha256"),
+            (_is_valid_pos_float(ctx_map.get("blade_length_m")), "blade_length_m"),
+            (_is_valid_pos_int(ctx_map.get("refinement_level")), "refinement_level"),
+            (_is_valid_pos_int(ctx_map.get("z_refinement_level")), "z_refinement_level"),
+            (_is_valid_pos_float(ctx_map.get("clearance_multiplier")), "clearance_multiplier"),
+            (_is_valid_pos_float(ctx_map.get("lateral_dx_m")), "lateral_dx_m"),
+            (_is_valid_pos_float(ctx_map.get("lateral_dy_m")), "lateral_dy_m"),
+            (_is_valid_pos_float(ctx_map.get("axial_dz_m")), "axial_dz_m"),
+        )
+        bad_ctx_fields = [fname for ok, fname in ctx_checks if not ok]
+        if bad_ctx_fields:
+            ctx_error = f"evaluated_solve_context_incomplete_or_invalid:{','.join(bad_ctx_fields)}"
+        else:
+            ctx_valid = True
 
-    # 2. Strict provenance validation helper for mesh, axial, and domain components (P2-R10-F1)
+    # 2. Strict provenance validation helper for mesh, axial, and domain components (P2-R11-F1)
     def _validate_numerical_provenance(
         short_name: str,
         expected_type: str,
@@ -2018,16 +2055,28 @@ def evaluate_physical_scale_discrimination_gate(
             return False, f"{short_name}_missing", None
         if not (isinstance(claimed_flag, bool) and claimed_flag):
             return False, f"{short_name}_unqualified", _to_mapping(raw_prov)
+        if not ctx_valid or ctx_map is None:
+            return False, f"{short_name}_{ctx_error or 'solve_context_invalid'}", _to_mapping(raw_prov)
         if raw_prov is None:
             return False, f"{short_name}_provenance_missing", None
         pmap = _to_mapping(raw_prov)
         if pmap is None:
             return False, f"{short_name}_provenance_malformed", None
 
-        # Reject stale provenance explicitly
-        stale_flag = pmap.get("is_stale", False)
-        if not isinstance(stale_flag, bool) or stale_flag:
-            return False, f"{short_name}_provenance_stale", pmap
+        # Require explicit is_stale boolean field set to False (missing field is rejected!)
+        if "is_stale" not in pmap or not isinstance(pmap["is_stale"], bool) or pmap["is_stale"]:
+            return False, f"{short_name}_provenance_stale_or_missing_stale_flag", pmap
+
+        # Require non-empty evidence_source, solve_id, and input_parameters_sha256 bound to ctx
+        if not _is_nonempty_str(pmap.get("evidence_source")):
+            return False, f"{short_name}_provenance_missing_evidence_source", pmap
+        if not _is_nonempty_str(pmap.get("solve_id")) or pmap["solve_id"].strip() != ctx_map["solve_id"].strip():
+            return False, f"{short_name}_provenance_solve_id_mismatch", pmap
+        if (
+            not _is_nonempty_str(pmap.get("input_parameters_sha256"), min_len=16)
+            or pmap["input_parameters_sha256"].strip() != ctx_map["input_parameters_sha256"].strip()
+        ):
+            return False, f"{short_name}_provenance_parameter_hash_mismatch", pmap
 
         # Require matching provenance_type
         if pmap.get("provenance_type") != expected_type:
@@ -2048,60 +2097,67 @@ def evaluate_physical_scale_discrimination_gate(
         if b_class != VALIDATED_UNCERTAINTY_BOUND_CLASSIFICATION:
             return False, f"{short_name}_provenance_not_validated_bound", pmap
 
-        # Require reported_uncertainty_n to match the value passed to the gate
+        # Tight scale-aware value matching (replaces broken 1 uN absolute floor!)
         rep_u = pmap.get("reported_uncertainty_n")
         if not _is_valid_nonneg_float(rep_u):
             return False, f"{short_name}_provenance_missing_or_invalid_reported_value", pmap
-        if abs(float(rep_u) - float(numeric_value)) > max(1e-12, 1e-6 * max(abs(float(numeric_value)), 1.0)):
+        if not _scale_close(float(rep_u), float(numeric_value)):
             return False, f"{short_name}_provenance_value_mismatch", pmap
 
-        # Blade length matching against solve context
-        if ctx_map is not None and "blade_length_m" in ctx_map and ctx_map["blade_length_m"] is not None:
-            p_lz = pmap.get("blade_length_m")
-            if not _is_valid_pos_float(p_lz) or abs(float(p_lz) - float(ctx_map["blade_length_m"])) > 1e-9:
-                return False, f"{short_name}_provenance_blade_length_mismatch", pmap
+        # Blade length binding
+        p_lz = pmap.get("blade_length_m")
+        if not _is_valid_pos_float(p_lz) or not _scale_close(float(p_lz), float(ctx_map["blade_length_m"])):
+            return False, f"{short_name}_provenance_blade_length_mismatch", pmap
 
-        # Component-specific physics provenance invariants
+        # Complete grid & spacing binding for ALL three provenance types (dx, dy, dz, level, clearance)
+        p_lat_lvl = pmap.get("matched_lateral_level")
+        p_dx = pmap.get("fixed_lateral_dx_m")
+        p_dy = pmap.get("fixed_lateral_dy_m")
+        p_dz = pmap.get("finest_axial_dz_m") if pmap.get("finest_axial_dz_m") is not None else pmap.get("fixed_axial_dz_m")
+
         if expected_type == "axial_convergence":
-            has_lat_lvl = (
-                "matched_lateral_level" in pmap
-                and not isinstance(pmap["matched_lateral_level"], bool)
-                and isinstance(pmap["matched_lateral_level"], int)
-                and pmap["matched_lateral_level"] >= 1
-            )
-            has_lat_dx = _is_valid_pos_float(pmap.get("fixed_lateral_dx_m")) and _is_valid_pos_float(
-                pmap.get("fixed_lateral_dy_m")
-            )
-            if not (has_lat_lvl or has_lat_dx):
-                return False, "axial_provenance_missing_lateral_context", pmap
-            if ctx_map is not None:
-                transfer_ok = (
-                    isinstance(pmap.get("cross_grid_transfer_validated"), bool)
-                    and pmap.get("cross_grid_transfer_validated") is True
-                    and isinstance(pmap.get("cross_grid_transfer_evidence"), str)
-                    and bool(pmap.get("cross_grid_transfer_evidence").strip())
-                )
-                if "refinement_level" in ctx_map and ctx_map["refinement_level"] is not None:
-                    if not has_lat_lvl:
-                        if not transfer_ok:
-                            return False, "axial_provenance_lateral_level_missing_for_context", pmap
-                    elif pmap["matched_lateral_level"] != ctx_map["refinement_level"] and not transfer_ok:
-                        return False, "axial_provenance_lateral_grid_mismatch", pmap
-                if "lateral_dx_m" in ctx_map and ctx_map["lateral_dx_m"] is not None and has_lat_dx:
-                    if abs(float(pmap["fixed_lateral_dx_m"]) - float(ctx_map["lateral_dx_m"])) > 1e-9 and not transfer_ok:
-                        return False, "axial_provenance_lateral_spacing_mismatch", pmap
+            # Strictly enforce exact lateral + axial grid binding (no unverified string/bool transfer bypass!)
+            if not _is_valid_pos_int(p_lat_lvl):
+                return False, "axial_provenance_missing_lateral_level", pmap
+            if not _is_valid_pos_float(p_dx) or not _is_valid_pos_float(p_dy):
+                return False, "axial_provenance_missing_lateral_spacings", pmap
+            if not _is_valid_pos_float(p_dz):
+                return False, "axial_provenance_missing_axial_spacing", pmap
+            if not _scale_close(float(p_dz), float(ctx_map["axial_dz_m"])):
+                return False, "axial_provenance_axial_spacing_mismatch", pmap
+            if p_lat_lvl != ctx_map["refinement_level"]:
+                return False, "axial_provenance_lateral_grid_mismatch", pmap
+            if not _scale_close(float(p_dx), float(ctx_map["lateral_dx_m"])):
+                return False, "axial_provenance_lateral_dx_mismatch", pmap
+            if not _scale_close(float(p_dy), float(ctx_map["lateral_dy_m"])):
+                return False, "axial_provenance_lateral_dy_mismatch", pmap
 
-        if expected_type == "domain_truncation":
+        elif expected_type == "mesh_convergence":
+            if not _is_valid_pos_int(p_lat_lvl) or p_lat_lvl != ctx_map["refinement_level"]:
+                return False, "mesh_provenance_refinement_level_mismatch", pmap
+            if not _is_valid_pos_float(p_dx) or not _scale_close(float(p_dx), float(ctx_map["lateral_dx_m"])):
+                return False, "mesh_provenance_lateral_dx_mismatch", pmap
+            if not _is_valid_pos_float(p_dy) or not _scale_close(float(p_dy), float(ctx_map["lateral_dy_m"])):
+                return False, "mesh_provenance_lateral_dy_mismatch", pmap
+            if not _is_valid_pos_float(p_dz) or not _scale_close(float(p_dz), float(ctx_map["axial_dz_m"])):
+                return False, "mesh_provenance_axial_dz_mismatch", pmap
+
+        elif expected_type == "domain_truncation":
             ref_mult = pmap.get("referenced_clearance_multiplier")
-            if not _is_valid_pos_float(ref_mult):
-                return False, "domain_provenance_missing_clearance_reference", pmap
-            if ctx_map is not None and "clearance_multiplier" in ctx_map and ctx_map["clearance_multiplier"] is not None:
-                if abs(float(ref_mult) - float(ctx_map["clearance_multiplier"])) > 1e-9:
-                    return False, "domain_provenance_clearance_mismatch", pmap
+            if not _is_valid_pos_float(ref_mult) or not _scale_close(float(ref_mult), float(ctx_map["clearance_multiplier"])):
+                return False, "domain_provenance_clearance_mismatch", pmap
+            if not _is_valid_pos_int(p_lat_lvl) or p_lat_lvl != ctx_map["refinement_level"]:
+                return False, "domain_provenance_refinement_level_mismatch", pmap
+            if not _is_valid_pos_float(p_dx) or not _scale_close(float(p_dx), float(ctx_map["lateral_dx_m"])):
+                return False, "domain_provenance_lateral_dx_mismatch", pmap
+            if not _is_valid_pos_float(p_dy) or not _scale_close(float(p_dy), float(ctx_map["lateral_dy_m"])):
+                return False, "domain_provenance_lateral_dy_mismatch", pmap
+            if not _is_valid_pos_float(p_dz) or not _scale_close(float(p_dz), float(ctx_map["axial_dz_m"])):
+                return False, "domain_provenance_axial_dz_mismatch", pmap
 
         return True, None, pmap
 
-    # 3. Assess completeness and qualification of all 6 required components (P2-R9-F5 & P2-R10-F1)
+    # 3. Assess completeness and qualification of all 6 required components (P2-R9-F5 .. P2-R11-F1)
     u_solver = float(linear_algebra_solver_residual_n)
     u_closure = float(discrete_momentum_closure_residual_n)
     u_mesh = float(mesh_force_discretization_uncertainty_n) if mesh_force_discretization_uncertainty_n is not None else None
@@ -2149,7 +2205,7 @@ def evaluate_physical_scale_discrimination_gate(
     partial_rss_n = float(math.sqrt(sum(t * t for t in known_terms)))
     partial_linear_n = float(sum(known_terms))
 
-    # Correlated numerical systematic sum (closure + mesh + axial + domain) only when all 4 are present & qualified
+    # Correlated numerical systematic sum (closure + mesh + axial + domain) only when all 4 are present & validated
     if (
         u_mesh is not None and effective_mesh_qualified
         and u_axial is not None and effective_axial_qualified
@@ -2185,31 +2241,17 @@ def evaluate_physical_scale_discrimination_gate(
         completeness_status = "COMPLETE_ALL_SIX_COMPONENTS_QUALIFIED"
         partial_status = "COMPLETE_BUDGET_FULL_TOTALS_VALID"
 
-    # Optional independently validated covariance-aware combination (P2-R10-F1)
+    # Covariance exception strictly DISABLED (P2-R11-F1): arbitrary bool/scalar/strings NEVER bypass linear bound!
     cov_map = _to_mapping(covariance_model_provenance) if covariance_model_provenance is not None else None
     cov_model_valid = False
-    cov_combined_n: Optional[float] = None
-    if cov_map is not None:
-        if (
-            isinstance(cov_map.get("is_independently_validated"), bool)
-            and cov_map["is_independently_validated"] is True
-            and _is_valid_nonneg_float(cov_map.get("combined_uncertainty_n"))
-            and isinstance(cov_map.get("covariance_method"), str)
-            and bool(cov_map["covariance_method"].strip())
-            and isinstance(cov_map.get("validation_reference"), str)
-            and bool(cov_map["validation_reference"].strip())
-        ):
-            cov_model_valid = True
-            cov_combined_n = float(cov_map["combined_uncertainty_n"])
+    cov_status = (
+        "COVARIANCE_EXCEPTION_DISABLED_NO_VERIFIED_PSD_MODEL"
+        if covariance_model_provenance is not None
+        else "NOT_SUPPLIED_CONSERVATIVE_LINEAR_ENFORCED"
+    )
 
-    combination_criterion_name = (
-        "INDEPENDENTLY_VALIDATED_COVARIANCE_AWARE_COMBINED_BOUND"
-        if cov_model_valid
-        else "CONSERVATIVE_LINEAR_AND_CORRELATED_NUMERICAL_COMBINED_CRITERION"
-    )
-    governing_combined_uncertainty_n: Optional[float] = (
-        cov_combined_n if (cov_model_valid and linear_uncert_n is not None) else linear_uncert_n
-    )
+    combination_criterion_name = "CONSERVATIVE_LINEAR_AND_CORRELATED_NUMERICAL_COMBINED_CRITERION"
+    governing_combined_uncertainty_n: Optional[float] = linear_uncert_n
 
     budget_summary: Dict[str, Any] = {
         "solver_linear_algebra_n": u_solver,
@@ -2227,7 +2269,10 @@ def evaluate_physical_scale_discrimination_gate(
         "correlated_numerical_linear_sum_n": correlated_numerical_linear_sum_n,
         "governing_combination_criterion": combination_criterion_name,
         "governing_combined_uncertainty_n": governing_combined_uncertainty_n,
+        "covariance_exception_enabled": COVARIANCE_EXCEPTION_ENABLED,
         "covariance_model_is_validated": cov_model_valid,
+        "covariance_model_status": cov_status,
+        "evaluated_solve_context_is_valid": ctx_valid,
         "known_components_partial_rss_n": partial_rss_n,
         "known_components_partial_linear_n": partial_linear_n,
         "partial_budget_status": partial_status,
@@ -2236,8 +2281,9 @@ def evaluate_physical_scale_discrimination_gate(
         "accounting_separation_note": (
             "Correlated numerical/discretization components (closure, mesh, axial, domain) are tracked "
             "separately in correlated_numerical_linear_sum_n from quadrature RSS; positive physical-scale "
-            "discrimination requires conservative_linear_n and correlated_numerical_linear_sum_n to pass "
-            "the threshold unless an independently validated covariance model is established."
+            "discrimination strictly enforces conservative_linear_n < threshold and "
+            "correlated_numerical_linear_sum_n < threshold (covariance exception disabled pending a "
+            "mathematically verified, solve-bound PSD covariance model)."
         ),
     }
     if ctx_map is not None:
@@ -2318,25 +2364,16 @@ def evaluate_physical_scale_discrimination_gate(
             budget_summary,
         )
 
-    # Combined uncertainty criterion (P2-R10-F1):
-    # Requires conservative_linear_n < threshold AND correlated_numerical_linear_sum_n < threshold
-    # (unless an independently validated covariance model satisfies cov_combined_n < threshold).
-    if cov_model_valid:
-        combined_passes = bool(
-            cov_combined_n is not None
-            and rss_uncert_n is not None
-            and cov_combined_n < discriminating_threshold_n
-            and rss_uncert_n < discriminating_threshold_n
-        )
-    else:
-        combined_passes = bool(
-            rss_uncert_n is not None
-            and linear_uncert_n is not None
-            and correlated_numerical_linear_sum_n is not None
-            and rss_uncert_n < discriminating_threshold_n
-            and correlated_numerical_linear_sum_n < discriminating_threshold_n
-            and linear_uncert_n < discriminating_threshold_n
-        )
+    # Combined uncertainty criterion (P2-R10-F1 & P2-R11-F1):
+    # Conservative linear total AND correlated numerical sum AND RSS MUST ALL be < threshold!
+    combined_passes = bool(
+        rss_uncert_n is not None
+        and linear_uncert_n is not None
+        and correlated_numerical_linear_sum_n is not None
+        and rss_uncert_n < discriminating_threshold_n
+        and correlated_numerical_linear_sum_n < discriminating_threshold_n
+        and linear_uncert_n < discriminating_threshold_n
+    )
 
     all_individual_pass = bool(
         u_solver < discriminating_threshold_n
@@ -2811,6 +2848,10 @@ def solve_exodus_electrostatics_3d(
         lateral_dy_m=float(dy),
         axial_dz_m=float(dz),
         solve_id="solve_exodus_electrostatics_3d_single_grid",
+        z_refinement_level=1,
+        input_parameters_sha256=hashlib.sha256(
+            f"single_3d:{lz:.9g}:{dx:.9g}:{dy:.9g}:{dz:.9g}:{params.applied_voltage_v:.9g}".encode("utf-8")
+        ).hexdigest(),
     )
 
     (
@@ -3267,6 +3308,10 @@ def run_3d_mesh_convergence_study(
             lateral_dy_m=float(r_res.dy_m),
             axial_dz_m=float(r_res.dz_m),
             solve_id=f"run_3d_mesh_convergence_study_level_{idx + 1}",
+            z_refinement_level=1,
+            input_parameters_sha256=hashlib.sha256(
+                f"mesh_3d:{idx + 1}:{r_res.finite_blade_length_m:.9g}:{r_res.dx_m:.9g}:{r_res.dy_m:.9g}:{r_res.dz_m:.9g}".encode("utf-8")
+            ).hexdigest(),
         )
 
         (
@@ -3433,6 +3478,10 @@ def run_3d_z_mesh_convergence_study(
             lateral_dy_m=float(r.dy_m),
             axial_dz_m=float(r.dz_m),
             solve_id=f"run_3d_z_mesh_convergence_study_level_{idx_z + 1}",
+            z_refinement_level=int(idx_z + 1),
+            input_parameters_sha256=hashlib.sha256(
+                f"z_3d:{idx_z + 1}:{r.finite_blade_length_m:.9g}:{r.dx_m:.9g}:{r.dy_m:.9g}:{r.dz_m:.9g}".encode("utf-8")
+            ).hexdigest(),
         )
         (
             is_res,

@@ -34,6 +34,7 @@ from pathlib import Path
 from exodus_conforming_3d import (
     DIELECTRIC_CLOSURE_REL_TOL,
     DISCRIMINATING_THRESHOLD_N,
+    ExactReferenceProvenance,
     build_conforming_3d_grid,
     compute_multilevel_convergence_metrics,
     qualify_domain_clearance_sweep,
@@ -61,8 +62,8 @@ from scripts.run_p2_r11_full_article_study import (
     _canonical_sha256,
     compare_stripped_payloads,
     strip_nondeterministic_metadata,
-    verify_r11_evidence_artifact,
 )
+from scripts.run_p2_r12_full_article_study import verify_historical_artifacts_immutability
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,6 +87,8 @@ def _make_valid_gate_kwargs(
         lateral_dy_m=0.0005291667,
         axial_dz_m=0.0042333333,
         solve_id="unit_test_validated_solve",
+        z_refinement_level=3,
+        input_parameters_sha256="d" * 64,
     )
     mesh_prov = NumericalQualificationProvenance(
         provenance_type="mesh_convergence",
@@ -94,6 +97,12 @@ def _make_valid_gate_kwargs(
         bound_classification=VALIDATED_UNCERTAINTY_BOUND_CLASSIFICATION,
         reported_uncertainty_n=u_mesh,
         blade_length_m=blade_length_m,
+        matched_lateral_level=refinement_level,
+        fixed_lateral_dx_m=ctx.lateral_dx_m,
+        fixed_lateral_dy_m=ctx.lateral_dy_m,
+        fixed_axial_dz_m=ctx.axial_dz_m,
+        solve_id=ctx.solve_id,
+        input_parameters_sha256=ctx.input_parameters_sha256,
         evidence_source="unit_test_validated_mesh_bound",
     )
     axial_prov = NumericalQualificationProvenance(
@@ -106,6 +115,9 @@ def _make_valid_gate_kwargs(
         matched_lateral_level=refinement_level,
         fixed_lateral_dx_m=ctx.lateral_dx_m,
         fixed_lateral_dy_m=ctx.lateral_dy_m,
+        finest_axial_dz_m=ctx.axial_dz_m,
+        solve_id=ctx.solve_id,
+        input_parameters_sha256=ctx.input_parameters_sha256,
         evidence_source="unit_test_validated_axial_bound",
     )
     domain_prov = NumericalQualificationProvenance(
@@ -115,7 +127,13 @@ def _make_valid_gate_kwargs(
         bound_classification=VALIDATED_UNCERTAINTY_BOUND_CLASSIFICATION,
         reported_uncertainty_n=u_domain,
         blade_length_m=blade_length_m,
+        matched_lateral_level=refinement_level,
+        fixed_lateral_dx_m=ctx.lateral_dx_m,
+        fixed_lateral_dy_m=ctx.lateral_dy_m,
+        fixed_axial_dz_m=ctx.axial_dz_m,
         referenced_clearance_multiplier=clearance_multiplier,
+        solve_id=ctx.solve_id,
+        input_parameters_sha256=ctx.input_parameters_sha256,
         evidence_source="unit_test_validated_domain_bound",
     )
     return dict(
@@ -144,8 +162,8 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
 
     def test_p2_r11_f1_mandatory_correlated_counterexample_and_fail_closed_provenance(self):
         """P2-R10-F1: Mandatory counterexample (1, 1, 8, 8, 8, 8 uN) MUST NOT resolve; defaults & provenance fail closed."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R10_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R10_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R11_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R11_REMEDIATION")
 
         # 1. Positive control: all 6 validated bounds with conservative linear sum 10 uN < 23.7 uN -> RESOLVED
         pos_kw = _make_valid_gate_kwargs(
@@ -172,7 +190,7 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
         self.assertAlmostEqual(ce_sum["correlated_numerical_linear_sum_n"], 32.0e-6, places=12)
         self.assertAlmostEqual(ce_lin, 34.0e-6, places=12)
 
-        # Independently validated covariance model override (only when explicitly validated and < threshold)
+        # P2-R11-F1: Covariance override MUST remain DISABLED (bool/scalar/strings NEVER bypass conservative linear bound!)
         cov_kw = dict(ce_kw)
         cov_kw["covariance_model_provenance"] = CovarianceModelProvenance(
             is_independently_validated=True,
@@ -180,9 +198,12 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
             covariance_method="verified_block_covariance_matrix",
             validation_reference="independent_benchmark_ref",
         )
-        cov_res, _, _, _, _, _, cov_sum = evaluate_physical_scale_discrimination_gate(**cov_kw)
-        self.assertTrue(cov_res)
-        self.assertTrue(cov_sum["covariance_model_is_validated"])
+        cov_res, cov_status, _, _, _, _, cov_sum = evaluate_physical_scale_discrimination_gate(**cov_kw)
+        self.assertFalse(cov_res, "P2-R11-F1: Claimed covariance override MUST NOT resolve counterexample!")
+        self.assertFalse(cov_sum["covariance_exception_enabled"])
+        self.assertFalse(cov_sum["covariance_model_is_validated"])
+        self.assertEqual(cov_sum["covariance_model_status"], "COVARIANCE_EXCEPTION_DISABLED_NO_VERIFIED_PSD_MODEL")
+        self.assertEqual(cov_status, "NOT_RESOLVED_CONSERVATIVE_OR_CORRELATED_UNCERTAINTY_EXCEEDS_THRESHOLD")
 
         # 3. Fail-closed defaults: omitting qualification flags or provenance MUST fail closed with null totals
         is_def, _, _, _, rss_def, lin_def, sum_def = evaluate_physical_scale_discrimination_gate(
@@ -338,16 +359,32 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
         rec_bias = compute_multilevel_convergence_metrics(
             hs, (1.234, 1.234, 1.234), solver_residual_forces_n=clean_res, quantity_name="biased_ref",
             independent_exact_reference_n=1.0,
+            independent_exact_reference_provenance=ExactReferenceProvenance(
+                reference_id="analytic_benchmark_ref",
+                derivation_source="closed_form_analytic_benchmark",
+                reference_value_n=1.0,
+                reference_uncertainty_n=0.0,
+                is_independently_verified=True,
+                is_closed_form_exact=True,
+            ),
         )
         self.assertFalse(rec_bias.is_asymptotic_qualified)
         self.assertIsNone(rec_bias.gci_error_estimate_n)
         self.assertEqual(rec_bias.qualification_status, "UNQUALIFIED_CONSTANT_BIASED_DISAGREES_WITH_REFERENCE")
         self.assertAlmostEqual(rec_bias.diagnostic_finest_envelope_n, 0.234, places=9)
 
-        # 3. Exact zero error verified AGAINST independent reference -> qualified exact zero!
+        # 3. Exact zero error verified AGAINST independent closed-form reference with provenance -> qualified exact zero!
         rec_exact = compute_multilevel_convergence_metrics(
-            hs, (0.0, 0.0, 0.0), solver_residual_forces_n=clean_res, quantity_name="exact_sym",
+            hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(0.0, 0.0, 0.0), quantity_name="exact_sym",
             independent_exact_reference_n=0.0,
+            independent_exact_reference_provenance=ExactReferenceProvenance(
+                reference_id="symmetry_identity_analytic_zero",
+                derivation_source="exact_symmetry_inversion_zero",
+                reference_value_n=0.0,
+                reference_uncertainty_n=0.0,
+                is_independently_verified=True,
+                is_closed_form_exact=True,
+            ),
         )
         self.assertTrue(rec_exact.is_asymptotic_qualified)
         self.assertTrue(rec_exact.is_validated_bound)
@@ -393,80 +430,22 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
         self.assertIn("h1_half_factor", dir_fast["matched_finest_lateral_axial_provenance"]["per_body_records"])
         self.assertIn("klat_1_to_2_kz_1_to_2", dir_fast["directional_cross_term_interactions"])
 
-    def test_p2_r11_f5_semantic_evidence_verification_and_tamper_resistance(self):
-        """P2-R10-F5: Committed R11 evidence passes full semantic+regen verification; tampered+rehashed artifacts FAIL."""
-        # Historical R10 artifact must remain preserved untouched!
-        self.assertTrue(R10_HISTORICAL_EVIDENCE_PATH.exists())
-        r10_raw = json.loads(R10_HISTORICAL_EVIDENCE_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(r10_raw["artifact_sha256"], "62c31ffcb12fb4e7b1dac70dd4cf3cd930cf982c130a0e53073848af791ac23b")
+    def test_p2_r11_f5_historical_artifacts_preserved_and_metadata_stripping(self):
+        """P2-R10-F5 / P2-R11-F4: Historical R10 & R11 artifacts remain immutable; metadata stripping is exact."""
+        hist = verify_historical_artifacts_immutability()
+        self.assertEqual(hist["r10"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
+        self.assertEqual(hist["r11"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
 
-        # Committed R11 artifact must exist and pass full verification (including fast deterministic regen!)
-        self.assertTrue(R11_EVIDENCE_PATH.exists(), f"Missing committed R11 evidence artifact: {R11_EVIDENCE_PATH}")
-        ver = verify_r11_evidence_artifact(R11_EVIDENCE_PATH, check_git_provenance=True, verify_fast_regeneration=True)
-        self.assertTrue(ver["verified"])
-
+        # Nondeterministic metadata stripping test on preserved historical R11 artifact
         base_art = json.loads(R11_EVIDENCE_PATH.read_text(encoding="utf-8"))
-
-        def _write_rehashed(tmp_path: Path, mutated_payload: dict) -> Path:
-            art = {"artifact_sha256": _canonical_sha256(mutated_payload), "payload": mutated_payload}
-            tmp_path.write_text(json.dumps(art, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            return tmp_path
-
-        with tempfile.TemporaryDirectory() as tmpd:
-            td = Path(tmpd)
-
-            # Tamper 1: Alter a force value AND rehash artifact_sha256 -> MUST FAIL semantic recalculation!
-            p1 = copy.deepcopy(base_art["payload"])
-            p1["fig21_101p6mm_full_article_convergence"]["solves"][-1]["blade_force_x_n"] += 0.05
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t1.json", p1), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 2: Fake observed_order_p / GCI AND rehash -> MUST FAIL convergence recalculation!
-            p2 = copy.deepcopy(base_art["payload"])
-            p2["fig21_101p6mm_full_article_convergence"]["per_body_convergence"]["blade"]["is_asymptotic_qualified"] = True
-            p2["fig21_101p6mm_full_article_convergence"]["per_body_convergence"]["blade"]["observed_order_p"] = 2.0
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t2.json", p2), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 3: Flip gate is_resolved=True AND rehash -> MUST FAIL gate recalculation!
-            p3 = copy.deepcopy(base_art["payload"])
-            p3["central_discrimination_gate_evaluation"]["is_resolved"] = True
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t3.json", p3), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 4: Stale/non-ancestor scientific_code_sha AND rehash -> MUST FAIL git ancestry check!
-            p4 = copy.deepcopy(base_art["payload"])
-            p4["provenance"]["scientific_code_sha"] = "0" * 40
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t4.json", p4), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 5: Stale scientific code file hash AND rehash -> MUST FAIL code hash binding!
-            p5 = copy.deepcopy(base_art["payload"])
-            p5["provenance"]["scientific_code_files"]["exodus_conforming_3d.py"]["content_sha256"] = "f" * 64
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t5.json", p5), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 6: Altered frozen blob hash AND rehash -> MUST FAIL frozen blob verification!
-            p6 = copy.deepcopy(base_art["payload"])
-            p6["provenance"]["protected_frozen_blobs"]["electrostatics_baseline.py"] = "1" * 40
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t6.json", p6), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Tamper 7: Inconsistent domain qualification flag AND rehash -> MUST FAIL domain recalculation!
-            p7 = copy.deepcopy(base_art["payload"])
-            p7["fig21_101p6mm_full_article_convergence"]["per_grid_domain_studies"][-1]["domain_truncation_bound_is_qualified"] = True
-            with self.assertRaises(AssertionError):
-                verify_r11_evidence_artifact(_write_rehashed(td / "t7.json", p7), check_git_provenance=True, verify_fast_regeneration=False)
-
-            # Nondeterministic metadata stripping test: altering runtime/timestamp leaves stripped numerical payload identical!
-            p8 = copy.deepcopy(base_art["payload"])
-            p8["generated_at_utc"] = "2099-01-01T00:00:00Z"
-            p8["computational_resources"]["total_runtime_s"] = 9999.0
-            diffs = compare_stripped_payloads(
-                strip_nondeterministic_metadata(base_art["payload"]),
-                strip_nondeterministic_metadata(p8),
-            )
-            self.assertEqual(diffs, [])
+        p8 = copy.deepcopy(base_art["payload"])
+        p8["generated_at_utc"] = "2099-01-01T00:00:00Z"
+        p8["computational_resources"]["total_runtime_s"] = 9999.0
+        diffs = compare_stripped_payloads(
+            strip_nondeterministic_metadata(base_art["payload"]),
+            strip_nondeterministic_metadata(p8),
+        )
+        self.assertEqual(diffs, [])
 
 
 if __name__ == "__main__":
