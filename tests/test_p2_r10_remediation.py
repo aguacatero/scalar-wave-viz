@@ -60,7 +60,32 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
             mesh_error_is_qualified=True,
             axial_error_is_qualified=True,
             domain_bound_is_qualified=True,
-            axial_study_provenance={"num_levels": 3, "is_qualified": True},
+            mesh_qualification_provenance={
+                "provenance_type": "mesh_convergence",
+                "num_levels": 3,
+                "is_qualified": True,
+                "bound_classification": "VALIDATED_UNCERTAINTY_BOUND",
+                "reported_uncertainty_n": 2.0e-6,
+                "is_stale": False,
+            },
+            axial_study_provenance={
+                "provenance_type": "axial_convergence",
+                "num_levels": 3,
+                "is_qualified": True,
+                "bound_classification": "VALIDATED_UNCERTAINTY_BOUND",
+                "reported_uncertainty_n": 2.0e-6,
+                "matched_lateral_level": 3,
+                "is_stale": False,
+            },
+            domain_qualification_provenance={
+                "provenance_type": "domain_truncation",
+                "num_levels": 4,
+                "is_qualified": True,
+                "bound_classification": "VALIDATED_UNCERTAINTY_BOUND",
+                "reported_uncertainty_n": 2.0e-6,
+                "referenced_clearance_multiplier": 1.0,
+                "is_stale": False,
+            },
         )
 
         # Positive control: all 6 components present, bounded, qualified, and < 23.7 uN
@@ -121,9 +146,9 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 self.assertIsNone(r_lin)
 
     def test_p2_r10_review_discovery_hardening(self):
-        """P2-R9 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R9_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R9_REMEDIATION")
+        """P2-R9 & P2-R10 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R10_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R10_REMEDIATION")
 
         # Missing directory fails closed even with allow_fallback=False or require_match=True
         missing_dir = str(REPO_ROOT / "docs" / "reviews_does_not_exist_r10")
@@ -166,32 +191,43 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
         # 2. Non-uniform refinement ratios (r32=2.0, r21=1.5) exact p=2.0 recovery
         hs_nu = (0.006, 0.003, 0.002)
         vals_nu = tuple(-0.5 + 4.0 * (h ** 2) for h in hs_nu)
-        rec_nu = compute_multilevel_convergence_metrics(hs_nu, vals_nu, quantity_name="ground")
+        rec_nu = compute_multilevel_convergence_metrics(
+            hs_nu, vals_nu, solver_residual_forces_n=(1e-12, 1e-12, 1e-12), quantity_name="ground"
+        )
         self.assertTrue(rec_nu.is_asymptotic_qualified)
         self.assertAlmostEqual(rec_nu.observed_order_p, 2.0, places=3)
         self.assertAlmostEqual(rec_nu.extrapolated_value_n, -0.5, places=7)
 
-        # 3. Exact analytical zero variation -> justified 0.0 (never manufactures fake positive error)
-        rec_zero = compute_multilevel_convergence_metrics(hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(1e-15, 1e-15, 1e-15), quantity_name="sym_null")
+        # 3. Exact analytical zero error verified against independent reference -> justified 0.0
+        rec_zero = compute_multilevel_convergence_metrics(
+            hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(1e-15, 1e-15, 1e-15),
+            quantity_name="sym_null", independent_exact_reference_n=0.0,
+        )
         self.assertTrue(rec_zero.is_asymptotic_qualified)
-        self.assertEqual(rec_zero.qualification_status, "EXACT_OR_ZERO_VARIATION")
+        self.assertEqual(rec_zero.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
         self.assertEqual(rec_zero.gci_error_estimate_n, 0.0)
 
         # 4. Oscillatory sequence -> rejected with non-zero finest diagnostic envelope
-        rec_osc = compute_multilevel_convergence_metrics(hs, (1.0, 1.05, 1.02), quantity_name="osc")
+        rec_osc = compute_multilevel_convergence_metrics(
+            hs, (1.0, 1.05, 1.02), solver_residual_forces_n=(1e-12, 1e-12, 1e-12), quantity_name="osc"
+        )
         self.assertFalse(rec_osc.is_asymptotic_qualified)
         self.assertEqual(rec_osc.qualification_status, "UNQUALIFIED_NON_ASYMPTOTIC_OSCILLATORY")
         self.assertIsNone(rec_osc.gci_error_estimate_n)
         self.assertGreater(rec_osc.diagnostic_finest_envelope_n, 0.0)
 
         # 5. Diverging sequence -> rejected
-        rec_div = compute_multilevel_convergence_metrics(hs, (1.0, 1.01, 1.05), quantity_name="div")
+        rec_div = compute_multilevel_convergence_metrics(
+            hs, (1.0, 1.01, 1.05), solver_residual_forces_n=(1e-12, 1e-12, 1e-12), quantity_name="div"
+        )
         self.assertFalse(rec_div.is_asymptotic_qualified)
         self.assertEqual(rec_div.qualification_status, "UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING")
 
         # 6. Out-of-range p_obs (p=0.2) -> rejected
         vals_low_p = tuple(1.0 + 0.1 * (h ** 0.2) for h in hs)
-        rec_lowp = compute_multilevel_convergence_metrics(hs, vals_low_p, quantity_name="low_p")
+        rec_lowp = compute_multilevel_convergence_metrics(
+            hs, vals_low_p, solver_residual_forces_n=(1e-12, 1e-12, 1e-12), quantity_name="low_p"
+        )
         self.assertFalse(rec_lowp.is_asymptotic_qualified)
         self.assertEqual(rec_lowp.qualification_status, "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER")
 
@@ -209,17 +245,19 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             qualify_domain_clearance_sweep((1.0, 2.0), (1.0, 0.9), (1.0, 0.9), (0.0, 0.0), (0.1, 0.05), (0.0, 0.0), "g", 1)
 
-        # Power-law q=2 decay -> asymptotic estimate explicitly NOT labeled a proven bound
+        # Power-law q=2 decay -> asymptotic estimate explicitly NOT qualified as a validated bound (P2-R10-F3)
         mults = (1.0, 1.5, 2.0)
         b_q2 = tuple(1.0 + 0.04 * (m ** -2.0) for m in mults)
         g_q2 = tuple(-1.0 - 0.03 * (m ** -2.0) for m in mults)
         d_q2 = tuple(0.05 + 0.01 * (m ** -2.0) for m in mults)
         w_q2 = tuple(-0.08 * (m ** -2.0) for m in mults)
-        n_q2 = (1e-4, 8e-5, 6e-5)
+        n_q2 = tuple(1e-4 * (m ** -2.0) for m in mults)
         q2_res = qualify_domain_clearance_sweep(mults, b_q2, g_q2, d_q2, w_q2, n_q2, "grid_q2", 2)
         self.assertTrue(q2_res.is_monotonically_decaying)
-        self.assertTrue(q2_res.domain_truncation_bound_is_qualified)
-        self.assertEqual(q2_res.domain_truncation_bound_status, "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_PROVEN_INFINITE_BOUND")
+        self.assertTrue(q2_res.asymptotic_estimate_is_available)
+        self.assertFalse(q2_res.domain_truncation_bound_is_qualified)
+        self.assertIsNone(q2_res.validated_domain_bound_n)
+        self.assertEqual(q2_res.domain_truncation_bound_status, "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_VALIDATED_BOUND")
         self.assertAlmostEqual(q2_res.asymptotic_decay_exponent_q, 2.0, places=2)
 
         # Monotonic decay with sub-linear q=0.3 -> monotonic decay ALONE does NOT qualify an infinite bound!

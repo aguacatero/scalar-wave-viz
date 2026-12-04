@@ -845,6 +845,20 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         verified_status = "VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED"
 
         # Case 1: Tiny closure (1 uN), but large mesh error (50 uN > 23.7 uN) -> MUST FAIL CLOSED
+        _prov_mesh_ok = lambda u: {
+            "provenance_type": "mesh_convergence", "num_levels": 3, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "is_stale": False,
+        }
+        _prov_axial_ok = lambda u: {
+            "provenance_type": "axial_convergence", "num_levels": 3, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
+            "matched_lateral_level": 3, "is_stale": False,
+        }
+        _prov_dom_ok = lambda u: {
+            "provenance_type": "domain_truncation", "num_levels": 4, "is_qualified": True,
+            "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u,
+            "referenced_clearance_multiplier": 1.0, "is_stale": False,
+        }
         is_res, status, _, _, _, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -856,6 +870,12 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=5.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(5.0e-5),
+            axial_study_provenance=_prov_axial_ok(5.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(5.0e-6),
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
@@ -872,6 +892,12 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=5.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(5.0e-6),
+            axial_study_provenance=_prov_axial_ok(5.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(4.0e-5),
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
@@ -888,11 +914,17 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=5.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(5.0e-6),
+            axial_study_provenance=_prov_axial_ok(5.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(5.0e-6),
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
 
-        # Case 4: All individual errors < 23.7 uN (15 uN each), but combined RSS = 26 uN > 23.7 uN -> MUST FAIL CLOSED
+        # Case 4: All individual errors < 23.7 uN (15 uN each), but combined RSS & linear > 23.7 uN -> MUST FAIL CLOSED
         is_res, status, _, _, _, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -904,9 +936,21 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=5.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(1.5e-5),
+            axial_study_provenance=_prov_axial_ok(5.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(1.5e-5),
         )
         self.assertFalse(is_res)
-        self.assertEqual(status, "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
+        self.assertIn(
+            status,
+            (
+                "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION",
+                "NOT_RESOLVED_CONSERVATIVE_OR_CORRELATED_UNCERTAINTY_EXCEEDS_THRESHOLD",
+            ),
+        )
 
         # Case 5a: Small errors everywhere, but VACUUM unverified status (Finding P2-R6-F3) -> MUST FAIL CLOSED
         is_res, status, _, _, _, _, _ = evaluate_physical_scale_discrimination_gate(
@@ -995,6 +1039,12 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=False,
             z_mesh_discretization_uncertainty_n=2.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
+            axial_study_provenance=_prov_axial_ok(2.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(2.0e-6),
         )
         self.assertFalse(is_res)
         self.assertEqual(status, "NOT_RESOLVED_UNBOUNDED_MODEL_PARAMETER_UNCERTAINTY")
@@ -1017,6 +1067,10 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=None,  # Missing axial evidence!
+            mesh_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(2.0e-6),
         )
         self.assertFalse(is_res)
         self.assertFalse(is_cons)
@@ -1035,6 +1089,10 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=2.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
+            axial_study_provenance=_prov_axial_ok(2.0e-6),
         )
         self.assertFalse(is_res)
         self.assertFalse(is_cons)
@@ -1055,13 +1113,17 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=2.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
+            axial_study_provenance=_prov_axial_ok(2.0e-6),
         )
         self.assertFalse(is_res)
         self.assertIsNone(rss)
         self.assertIsNone(lin)
         self.assertIsNone(b_sum["domain_clearance_n"])
 
-        # Case 8: All criteria satisfied, allowlisted verified status, and qualified axial uncertainty -> RESOLVED
+        # Case 8: All criteria satisfied, allowlisted verified status, validated bounds & conservative linear < 23.7 uN -> RESOLVED
         is_res, status, is_cons, _, rss, lin, b_sum = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -1073,6 +1135,12 @@ class ExodusFinite3DModelTests(unittest.TestCase):
             discriminating_threshold_n=threshold,
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=2.0e-6,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_prov_mesh_ok(2.0e-6),
+            axial_study_provenance=_prov_axial_ok(2.0e-6),
+            domain_qualification_provenance=_prov_dom_ok(2.0e-6),
         )
         self.assertTrue(is_res)
         self.assertTrue(is_cons)
@@ -1080,6 +1148,7 @@ class ExodusFinite3DModelTests(unittest.TestCase):
         self.assertIsNotNone(rss)
         self.assertIsNotNone(lin)
         self.assertLess(rss, threshold)
+        self.assertLess(lin, threshold)
 
     def test_fig21_nine_blade_commensurate_geometry_and_force_balance(self):
         """Regression P2-R3-F2: FIG. 21 9-blade 3D article on commensurate grid with 1.0000 geometry ratios."""
@@ -1713,7 +1782,10 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertLess(meta["step_differences_max_n"][1], meta["step_differences_max_n"][0])
         self.assertEqual(meta["sensitivity_classification"], "FINITE_DIFFERENCE_PLACEMENT_SENSITIVITY_ESTIMATE_NOT_PROVEN_INFINITE_BOUND")
 
-        # Test that altering domain placement sensitivity directly alters production gate RSS (when all 6 terms bounded/qualified)
+        # Test that altering domain placement sensitivity directly alters production gate RSS (when all 6 terms bounded/validated)
+        _m_p = lambda u: {"provenance_type": "mesh_convergence", "num_levels": 3, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "is_stale": False}
+        _a_p = lambda u: {"provenance_type": "axial_convergence", "num_levels": 3, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "matched_lateral_level": 3, "is_stale": False}
+        _d_p = lambda u: {"provenance_type": "domain_truncation", "num_levels": 4, "is_qualified": True, "bound_classification": "VALIDATED_UNCERTAINTY_BOUND", "reported_uncertainty_n": u, "referenced_clearance_multiplier": 1.0, "is_stale": False}
         _, _, _, _, rss_nom, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
             discrete_momentum_closure_residual_n=1.0e-6,
@@ -1724,6 +1796,12 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             whole_body_status="VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED",
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=1.0e-5,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_m_p(5.0e-6),
+            axial_study_provenance=_a_p(1.0e-5),
+            domain_qualification_provenance=_d_p(1.0e-5),
         )
         _, _, _, _, rss_high, _, _ = evaluate_physical_scale_discrimination_gate(
             linear_algebra_solver_residual_n=1e-10,
@@ -1735,6 +1813,12 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
             whole_body_status="VERIFIED_CONSERVATIVE_ALL_BODIES_CLOSED",
             missing_parameter_model_is_bounded=True,
             z_mesh_discretization_uncertainty_n=1.0e-5,
+            mesh_error_is_qualified=True,
+            axial_error_is_qualified=True,
+            domain_bound_is_qualified=True,
+            mesh_qualification_provenance=_m_p(5.0e-6),
+            axial_study_provenance=_a_p(1.0e-5),
+            domain_qualification_provenance=_d_p(2.0e-5),
         )
         self.assertIsNotNone(rss_nom)
         self.assertIsNotNone(rss_high)
@@ -1824,10 +1908,10 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertFalse(res_lvl2.finite_3d_is_conserved)
 
     def test_governing_review_metadata_consistency(self):
-        """Regression P2-R7-M2, P2-R8-M2 & P2-R9: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
+        """Regression P2-R7-M2, P2-R8-M2, P2-R9 & P2-R10: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
         discovered = discover_governing_review_round(require_match=True)
-        self.assertEqual(discovered, "P2_R9_REMEDIATION")
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R9_REMEDIATION")
+        self.assertEqual(discovered, "P2_R10_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R10_REMEDIATION")
         self.assertEqual(discovered, CURRENT_GOVERNING_REVIEW)
 
     def test_p0_and_p1_baselines_remain_preserved(self):

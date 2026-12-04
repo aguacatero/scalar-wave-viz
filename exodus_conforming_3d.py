@@ -60,6 +60,13 @@ class MultilevelBodyConvergenceRecord:
     is_contracting: bool
     is_residual_contaminated: bool
     is_asymptotic_qualified: bool
+    is_validated_bound: bool
+    solver_residual_evidence_valid: bool
+    solver_residual_classification: str
+    passes_predeclared_abs_criterion: bool
+    passes_predeclared_rel_criterion: bool
+    abs_criterion_threshold_n: float
+    rel_criterion_threshold: float
     qualification_status: str
     error_estimate_classification: str
     notes: str
@@ -69,43 +76,71 @@ class MultilevelBodyConvergenceRecord:
 class AxialStudyProvenance:
     """Auditable provenance record for a >=3-level axial (z) convergence study."""
 
+    provenance_type: str
     study_type: str
     num_levels: int
     dz_levels_m: Tuple[float, ...]
     refinement_ratios: Tuple[float, ...]
+    matched_lateral_level: int
     fixed_lateral_dx_m: float
     fixed_lateral_dy_m: float
     blade_length_m: float
     per_body_records: Dict[str, Dict[str, Any]]
     max_qualified_body_error_n: Optional[float]
     max_diagnostic_envelope_n: float
+    reported_uncertainty_n: float
+    bound_classification: str
     is_qualified: bool
+    is_validated_bound: bool
+    is_stale: bool
     qualification_status: str
 
 
 @dataclass(frozen=True)
 class DomainClearanceQualificationResult:
-    """Per-grid >=3-clearance domain sensitivity & truncation qualification (P2-R9-F2)."""
+    """Per-grid >=3-clearance domain sensitivity & truncation qualification (P2-R9-F2 & P2-R10-F3)."""
 
+    provenance_type: str
     grid_label: str
     refinement_level: int
+    evaluated_clearance_multiplier: float
     clearance_multipliers: Tuple[float, ...]
     blade_forces_n: Tuple[float, ...]
     ground_forces_n: Tuple[float, ...]
     dielectric_forces_n: Tuple[float, ...]
     physical_wall_reactions_n: Tuple[float, ...]
     net_system_forces_n: Tuple[float, ...]
+    h1_literal_forces_n: Tuple[float, ...]
+    h1_half_factor_forces_n: Tuple[float, ...]
     step_differences_blade_n: Tuple[float, ...]
     step_differences_ground_n: Tuple[float, ...]
     step_differences_dielectric_n: Tuple[float, ...]
     step_differences_net_n: Tuple[float, ...]
+    step_differences_h1_literal_n: Tuple[float, ...]
+    step_differences_h1_half_factor_n: Tuple[float, ...]
     step_differences_max_body_n: Tuple[float, ...]
+    step_differences_by_pair: Dict[str, Dict[str, float]]
+    first_pair_sensitivity_n: float
+    last_pair_sensitivity_n: float
+    observed_shift_from_evaluated_to_largest_n: float
+    observed_shift_by_quantity_n: Dict[str, float]
     is_monotonically_decaying: bool
     finite_box_placement_sensitivity_n: float
     asymptotic_decay_exponent_q: Optional[float]
+    asymptotic_remainder_at_fit_largest_domain_n: Optional[float]
+    asymptotic_remainder_at_evaluated_domain_n: Optional[float]
     asymptotic_truncation_estimate_n: Optional[float]
+    asymptotic_estimate_is_available: bool
+    validated_domain_bound_n: Optional[float]
     domain_truncation_bound_is_qualified: bool
+    bound_classification: str
     domain_truncation_bound_status: str
+    holdout_clearance_multiplier: Optional[float]
+    holdout_max_pred_vs_obs_error_n: Optional[float]
+    holdout_pred_vs_obs_by_quantity_n: Optional[Dict[str, Dict[str, float]]]
+    holdout_within_asymptotic_envelope: Optional[bool]
+    near_body_mesh_invariance_verified: bool
+    max_near_body_face_drift_m: float
     provenance_note: str
 
 
@@ -166,17 +201,26 @@ def compute_multilevel_convergence_metrics(
     min_valid_order_p: float = 0.5,
     max_valid_order_p: float = 3.5,
     gci_safety_factor: float = 1.25,
+    independent_exact_reference_n: Optional[float] = None,
+    exact_reference_tol_n: float = 1e-12,
+    abs_criterion_threshold_n: float = DISCRIMINATING_THRESHOLD_N,
+    rel_criterion_threshold: float = 0.005,
+    solver_residual_classification: str = "ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
 ) -> MultilevelBodyConvergenceRecord:
     """Compute independently qualified multi-level convergence metrics on >=3 matched grids.
 
-    Rules (P2-R9-F4):
+    Rules (P2-R9-F4 & P2-R10-F4):
         1. Requires >= 3 strictly refining grids (h_0 > h_1 > ... > h_{m-1} > 0).
         2. Never computes finest-grid error as |F_finest - F_finest| = 0.0.
-        3. Does NOT manufacture positive error when exact zero variation is justified
-           (e.g., analytical symmetry or exact null solution with machine-clean residuals).
-        4. Rejects oscillatory, diverging, out-of-range p_obs, or solver-residual-contaminated
-           convergence sequences (setting is_asymptotic_qualified=False).
-        5. Explicitly tags GCI estimates as RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND.
+        3. Rejects missing (`None`), non-finite, negative, or bool `solver_residual_forces_n`
+           for qualification — NEVER silently defaulting missing residuals to 0.0.
+        4. Separates observed zero variation from independently established exact zero error:
+           constant sequences only qualify as exact zero error when verified against an explicit
+           `independent_exact_reference_n`; otherwise fail closed as UNQUALIFIED_OBSERVED_ZERO_VARIATION_UNVERIFIED_BIAS.
+        5. Rejects oscillatory, diverging, out-of-range p_obs, or solver-residual-contaminated
+           convergence sequences.
+        6. Keeps Roache GCI explicitly tagged as RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND
+           with `is_validated_bound = False`, and applies predeclared absolute and relative criteria separately.
     """
     h_arr = [float(h) for h in grid_spacings_m]
     v_arr = [float(v) for v in values_n]
@@ -203,27 +247,18 @@ def compute_multilevel_convergence_metrics(
         ratios.append(float(r))
 
     step_diffs = [float(abs(v_arr[i + 1] - v_arr[i])) for i in range(len(v_arr) - 1)]
-    res_arr = (
-        [float(r) for r in solver_residual_forces_n]
-        if solver_residual_forces_n is not None
-        else [0.0] * len(v_arr)
-    )
-    if len(res_arr) != len(v_arr):
-        raise ValueError("solver_residual_forces_n must match values_n length")
-
-    # Use finest 3 levels for asymptotic triplet analysis
     f0, f1, f2 = v_arr[-3], v_arr[-2], v_arr[-1]
     r32, r21 = ratios[-2], ratios[-1]
     e32 = f1 - f0
     e21 = f2 - f1
     abs_e32 = abs(e32)
     abs_e21 = abs(e21)
-    max_res_triplet = max(abs(res_arr[-3]), abs(res_arr[-2]), abs(res_arr[-1]))
-    scale = max(abs(f0), abs(f1), abs(f2), 1.0)
-    zero_tol = 1e-13 * scale
+    is_monotonic = bool(e32 * e21 > 0.0)
+    is_contracting = bool(abs_e21 < abs_e32)
+    diag_envelope = float(max(abs_e21, abs_e32))
 
-    # Exact-zero variation check (do not manufacture fake positive error when zero is exact)
-    if abs_e32 <= zero_tol and abs_e21 <= zero_tol and max_res_triplet <= max(1e-12, zero_tol * 10.0):
+    # Strict validation of solver residual evidence (P2-R10-F4: never silently default None -> 0.0!)
+    if solver_residual_forces_n is None:
         return MultilevelBodyConvergenceRecord(
             quantity_name=quantity_name,
             num_levels=len(v_arr),
@@ -232,25 +267,174 @@ def compute_multilevel_convergence_metrics(
             refinement_ratios=tuple(ratios),
             step_differences_n=tuple(step_diffs),
             observed_order_p=None,
-            extrapolated_value_n=float(f2),
-            gci_error_estimate_n=0.0,
-            diagnostic_finest_envelope_n=0.0,
-            is_monotonic=True,
-            is_contracting=True,
+            extrapolated_value_n=None,
+            gci_error_estimate_n=None,
+            diagnostic_finest_envelope_n=diag_envelope,
+            is_monotonic=is_monotonic,
+            is_contracting=is_contracting,
             is_residual_contaminated=False,
-            is_asymptotic_qualified=True,
-            qualification_status="EXACT_OR_ZERO_VARIATION",
-            error_estimate_classification="EXACT_ZERO_VARIATION_VERIFIED",
-            notes="All three finest grids agree to machine tolerance with clean solver residuals; zero error is justified.",
+            is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=False,
+            solver_residual_classification="MISSING_SOLVER_RESIDUAL_EVIDENCE",
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
+            qualification_status="UNQUALIFIED_MISSING_SOLVER_RESIDUAL_EVIDENCE",
+            error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+            notes="Solver residual evidence was omitted (None); qualification fails closed instead of defaulting residuals to 0.0.",
         )
 
-    is_monotonic = bool(e32 * e21 > 0.0)
-    is_contracting = bool(abs_e21 < abs_e32)
+    if len(solver_residual_forces_n) != len(v_arr):
+        raise ValueError("solver_residual_forces_n must match values_n length")
+
+    res_arr: List[float] = []
+    res_valid = True
+    for r_item in solver_residual_forces_n:
+        if r_item is None or isinstance(r_item, bool):
+            res_valid = False
+            break
+        try:
+            fr = float(r_item)
+        except (TypeError, ValueError):
+            res_valid = False
+            break
+        if not math.isfinite(fr) or fr < 0.0:
+            res_valid = False
+            break
+        res_arr.append(fr)
+
+    if not res_valid:
+        return MultilevelBodyConvergenceRecord(
+            quantity_name=quantity_name,
+            num_levels=len(v_arr),
+            grid_spacings_m=tuple(h_arr),
+            values_n=tuple(v_arr),
+            refinement_ratios=tuple(ratios),
+            step_differences_n=tuple(step_diffs),
+            observed_order_p=None,
+            extrapolated_value_n=None,
+            gci_error_estimate_n=None,
+            diagnostic_finest_envelope_n=diag_envelope,
+            is_monotonic=is_monotonic,
+            is_contracting=is_contracting,
+            is_residual_contaminated=True,
+            is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=False,
+            solver_residual_classification="INVALID_SOLVER_RESIDUAL_EVIDENCE",
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
+            qualification_status="UNQUALIFIED_INVALID_SOLVER_RESIDUAL_EVIDENCE",
+            error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+            notes="Solver residual sequence contains non-finite, negative, bool, or None values; qualification fails closed.",
+        )
+
+    max_res_triplet = max(abs(res_arr[-3]), abs(res_arr[-2]), abs(res_arr[-1]))
+    scale = max(abs(f0), abs(f1), abs(f2), 1.0)
+    zero_tol = 1e-13 * scale
+
+    # Observed zero variation vs independently established exact zero error (P2-R10-F4)
+    if abs_e32 <= zero_tol and abs_e21 <= zero_tol:
+        if independent_exact_reference_n is not None and not isinstance(independent_exact_reference_n, bool):
+            ref_val = float(independent_exact_reference_n)
+            if math.isfinite(ref_val):
+                bias_err = abs(f2 - ref_val)
+                ref_tol = max(float(exact_reference_tol_n), 1e-12 * max(abs(ref_val), 1.0))
+                if bias_err <= ref_tol and max_res_triplet <= max(1e-12, zero_tol * 10.0):
+                    return MultilevelBodyConvergenceRecord(
+                        quantity_name=quantity_name,
+                        num_levels=len(v_arr),
+                        grid_spacings_m=tuple(h_arr),
+                        values_n=tuple(v_arr),
+                        refinement_ratios=tuple(ratios),
+                        step_differences_n=tuple(step_diffs),
+                        observed_order_p=None,
+                        extrapolated_value_n=float(f2),
+                        gci_error_estimate_n=0.0,
+                        diagnostic_finest_envelope_n=0.0,
+                        is_monotonic=True,
+                        is_contracting=True,
+                        is_residual_contaminated=False,
+                        is_asymptotic_qualified=True,
+                        is_validated_bound=True,
+                        solver_residual_evidence_valid=True,
+                        solver_residual_classification=solver_residual_classification,
+                        passes_predeclared_abs_criterion=True,
+                        passes_predeclared_rel_criterion=True,
+                        abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                        rel_criterion_threshold=float(rel_criterion_threshold),
+                        qualification_status="EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED",
+                        error_estimate_classification="EXACT_ZERO_ERROR_VERIFIED_AGAINST_REFERENCE",
+                        notes="All three finest grids agree with the independent exact reference within tolerance with clean solver residuals.",
+                    )
+                return MultilevelBodyConvergenceRecord(
+                    quantity_name=quantity_name,
+                    num_levels=len(v_arr),
+                    grid_spacings_m=tuple(h_arr),
+                    values_n=tuple(v_arr),
+                    refinement_ratios=tuple(ratios),
+                    step_differences_n=tuple(step_diffs),
+                    observed_order_p=None,
+                    extrapolated_value_n=None,
+                    gci_error_estimate_n=None,
+                    diagnostic_finest_envelope_n=float(max(bias_err, max_res_triplet)),
+                    is_monotonic=False,
+                    is_contracting=False,
+                    is_residual_contaminated=bool(max_res_triplet > max(1e-12, zero_tol * 10.0)),
+                    is_asymptotic_qualified=False,
+                    is_validated_bound=False,
+                    solver_residual_evidence_valid=True,
+                    solver_residual_classification=solver_residual_classification,
+                    passes_predeclared_abs_criterion=False,
+                    passes_predeclared_rel_criterion=False,
+                    abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                    rel_criterion_threshold=float(rel_criterion_threshold),
+                    qualification_status="UNQUALIFIED_CONSTANT_BIASED_DISAGREES_WITH_REFERENCE",
+                    error_estimate_classification="OBSERVED_ZERO_VARIATION_CONTRADICTS_EXACT_REFERENCE",
+                    notes=(
+                        f"Constant grid values ({f2:.6e} N) show zero grid variation but disagree with independent "
+                        f"exact reference ({ref_val:.6e} N) by {bias_err:.3e} N; rejected as systematically biased."
+                    ),
+                )
+
+        # Observed zero variation WITHOUT independent exact reference cannot prove zero continuum error!
+        return MultilevelBodyConvergenceRecord(
+            quantity_name=quantity_name,
+            num_levels=len(v_arr),
+            grid_spacings_m=tuple(h_arr),
+            values_n=tuple(v_arr),
+            refinement_ratios=tuple(ratios),
+            step_differences_n=tuple(step_diffs),
+            observed_order_p=None,
+            extrapolated_value_n=None,
+            gci_error_estimate_n=None,
+            diagnostic_finest_envelope_n=float(max(abs_e21, max_res_triplet)),
+            is_monotonic=False,
+            is_contracting=False,
+            is_residual_contaminated=False,
+            is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=True,
+            solver_residual_classification=solver_residual_classification,
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
+            qualification_status="UNQUALIFIED_OBSERVED_ZERO_VARIATION_UNVERIFIED_BIAS",
+            error_estimate_classification="OBSERVED_ZERO_VARIATION_NOT_PROVEN_ZERO_ERROR",
+            notes=(
+                "Repeated identical grid values exhibit zero observed variation without an independent exact "
+                "reference; constant bias cannot be ruled out so zero continuum error is NOT established."
+            ),
+        )
+
     is_residual_contaminated = bool(
         max_res_triplet > 0.05 * max(abs_e21, 1e-30) and max_res_triplet > 1e-12
     )
-    # Conservative non-zero diagnostic envelope on finest grid (NEVER 0.0 when steps vary)
-    diag_envelope = float(max(abs_e21, abs_e32))
 
     if is_residual_contaminated:
         return MultilevelBodyConvergenceRecord(
@@ -268,10 +452,17 @@ def compute_multilevel_convergence_metrics(
             is_contracting=is_contracting,
             is_residual_contaminated=True,
             is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=True,
+            solver_residual_classification=solver_residual_classification,
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
             qualification_status="UNQUALIFIED_SOLVER_RESIDUAL_CONTAMINATED",
             error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
             notes=(
-                f"Linear-algebra residual ({max_res_triplet:.3e} N) exceeds 5% of finest step delta "
+                f"Linear-algebra residual proxy ({max_res_triplet:.3e} N) exceeds 5% of finest step delta "
                 f"({abs_e21:.3e} N); observed order cannot be qualified."
             ),
         )
@@ -292,6 +483,13 @@ def compute_multilevel_convergence_metrics(
             is_contracting=is_contracting,
             is_residual_contaminated=False,
             is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=True,
+            solver_residual_classification=solver_residual_classification,
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
             qualification_status="UNQUALIFIED_NON_ASYMPTOTIC_OSCILLATORY",
             error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
             notes="Non-monotonic / oscillatory convergence across finest 3 grids; Richardson extrapolation rejected.",
@@ -313,6 +511,13 @@ def compute_multilevel_convergence_metrics(
             is_contracting=False,
             is_residual_contaminated=False,
             is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=True,
+            solver_residual_classification=solver_residual_classification,
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
             qualification_status="UNQUALIFIED_NON_CONTRACTING_OR_DIVERGING",
             error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
             notes="Inter-grid differences did not contract on refinement; Richardson extrapolation rejected.",
@@ -335,6 +540,13 @@ def compute_multilevel_convergence_metrics(
             is_contracting=True,
             is_residual_contaminated=False,
             is_asymptotic_qualified=False,
+            is_validated_bound=False,
+            solver_residual_evidence_valid=True,
+            solver_residual_classification=solver_residual_classification,
+            passes_predeclared_abs_criterion=False,
+            passes_predeclared_rel_criterion=False,
+            abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+            rel_criterion_threshold=float(rel_criterion_threshold),
             qualification_status="UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
             error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
             notes=(
@@ -346,6 +558,9 @@ def compute_multilevel_convergence_metrics(
     denom = (r21 ** p_obs) - 1.0
     f_extrap = float(f2 + (f2 - f1) / denom)
     gci_est = float(gci_safety_factor * abs_e21 / denom)
+    rel_gci = float(gci_est / max(abs(f2), 1e-12))
+    passes_abs = bool(gci_est < float(abs_criterion_threshold_n))
+    passes_rel = bool(rel_gci < float(rel_criterion_threshold))
 
     return MultilevelBodyConvergenceRecord(
         quantity_name=quantity_name,
@@ -362,11 +577,19 @@ def compute_multilevel_convergence_metrics(
         is_contracting=True,
         is_residual_contaminated=False,
         is_asymptotic_qualified=True,
+        is_validated_bound=False,  # Roache GCI is an asymptotic error estimate, NEVER a guaranteed bound
+        solver_residual_evidence_valid=True,
+        solver_residual_classification=solver_residual_classification,
+        passes_predeclared_abs_criterion=passes_abs,
+        passes_predeclared_rel_criterion=passes_rel,
+        abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+        rel_criterion_threshold=float(rel_criterion_threshold),
         qualification_status="QUALIFIED_ASYMPTOTIC_RICHARDSON_GCI_ESTIMATE",
         error_estimate_classification="RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND",
         notes=(
             f"Monotonic contracting 3-level convergence with p_obs={p_obs:.3f} (Fs={gci_safety_factor}). "
-            "Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound."
+            "Roache GCI is an asymptotic error estimate, not a mathematically guaranteed upper bound; "
+            f"abs_criterion={passes_abs} (<{abs_criterion_threshold_n:.3e} N), rel_criterion={passes_rel} (<{rel_criterion_threshold:.3%})."
         ),
     )
 
@@ -380,14 +603,23 @@ def qualify_domain_clearance_sweep(
     net_system_forces_n: Sequence[float],
     grid_label: str,
     refinement_level: int,
+    h1_literal_forces_n: Optional[Sequence[float]] = None,
+    h1_half_factor_forces_n: Optional[Sequence[float]] = None,
+    evaluated_clearance_multiplier: float = 1.0,
+    near_body_mesh_invariance_verified: bool = False,
+    max_near_body_face_drift_m: float = 0.0,
 ) -> DomainClearanceQualificationResult:
-    """Qualify a >=3-clearance domain sweep on a single fixed grid (P2-R9-F2).
+    """Qualify a >=3-clearance domain sweep referenced to `evaluated_clearance_multiplier` (P2-R10-F3).
 
     Explicitly separates:
-        1. Physical grounded-wall reaction force (part of momentum ledger)
-        2. Finite-box placement sensitivity (max inter-clearance step difference)
-        3. Asymptotic power-law truncation estimate (never claiming monotonic decay alone proves
-           an infinite-domain upper bound).
+        1. Physical grounded-wall reaction force (separate momentum ledger term)
+        2. Pairwise finite-box placement sensitivities (1.0x->1.5x, 1.5x->2.0x, ...) and total
+           observed shift from the exact evaluated domain `m_eval` to the largest tested domain
+        3. Asymptotic power-law truncation estimates referenced to BOTH `m_fit_max` AND `m_eval`
+           (NEVER applying a 2.0x remainder to a 1.0x solve!)
+        4. Independent larger-domain holdout validation when >=4 clearances are evaluated
+        5. Validated bounds (`domain_truncation_bound_is_qualified=False`, `validated_domain_bound_n=None`
+           for any asymptotic extrapolation estimate that is not a proven upper bound!).
     """
     mults = [float(m) for m in clearance_multipliers]
     if len(mults) < 3:
@@ -397,12 +629,28 @@ def qualify_domain_clearance_sweep(
             raise ValueError(f"clearance_multipliers must be strictly increasing, got {mults}")
 
     n = len(mults)
+    eval_mult = float(evaluated_clearance_multiplier)
+    eval_idx: Optional[int] = None
+    for idx, m_val in enumerate(mults):
+        if abs(m_val - eval_mult) <= 1e-9:
+            eval_idx = idx
+            break
+    if eval_idx is None:
+        raise ValueError(
+            f"evaluated_clearance_multiplier={eval_mult} must appear in clearance_multipliers={tuple(mults)}"
+        )
+
+    h1_lit_seq = tuple(float(x) for x in h1_literal_forces_n) if h1_literal_forces_n is not None else tuple(0.0 for _ in range(n))
+    h1_half_seq = tuple(float(x) for x in h1_half_factor_forces_n) if h1_half_factor_forces_n is not None else tuple(0.0 for _ in range(n))
+
     for name, seq in [
         ("blade", blade_forces_n),
         ("ground", ground_forces_n),
         ("dielectric", dielectric_forces_n),
         ("wall", physical_wall_reactions_n),
         ("net", net_system_forces_n),
+        ("h1_literal", h1_lit_seq),
+        ("h1_half_factor", h1_half_seq),
     ]:
         if len(seq) != n:
             raise ValueError(f"{name} force sequence length {len(seq)} != {n}")
@@ -411,97 +659,189 @@ def qualify_domain_clearance_sweep(
     d_ground = tuple(float(abs(ground_forces_n[i + 1] - ground_forces_n[i])) for i in range(n - 1))
     d_diel = tuple(float(abs(dielectric_forces_n[i + 1] - dielectric_forces_n[i])) for i in range(n - 1))
     d_net = tuple(float(abs(net_system_forces_n[i + 1] - net_system_forces_n[i])) for i in range(n - 1))
+    d_h1_lit = tuple(float(abs(h1_lit_seq[i + 1] - h1_lit_seq[i])) for i in range(n - 1))
+    d_h1_half = tuple(float(abs(h1_half_seq[i + 1] - h1_half_seq[i])) for i in range(n - 1))
     d_max = tuple(
-        float(max(d_blade[i], d_ground[i], d_diel[i])) for i in range(n - 1)
+        float(max(d_blade[i], d_ground[i], d_diel[i], d_net[i], d_h1_half[i]))
+        for i in range(n - 1)
+    )
+
+    step_by_pair: Dict[str, Dict[str, float]] = {}
+    for i in range(n - 1):
+        pair_key = f"{mults[i]:g}x->{mults[i + 1]:g}x"
+        step_by_pair[pair_key] = {
+            "blade_n": d_blade[i],
+            "ground_n": d_ground[i],
+            "dielectric_n": d_diel[i],
+            "net_n": d_net[i],
+            "h1_literal_n": d_h1_lit[i],
+            "h1_half_factor_n": d_h1_half[i],
+            "physical_wall_reaction_delta_n": float(abs(physical_wall_reactions_n[i + 1] - physical_wall_reactions_n[i])),
+            "max_relevant_n": d_max[i],
+        }
+
+    # Total observed shift referenced to the EXACT evaluated solve m_eval -> largest tested domain
+    shift_by_qty: Dict[str, float] = {
+        "blade_n": float(abs(blade_forces_n[-1] - blade_forces_n[eval_idx])),
+        "ground_n": float(abs(ground_forces_n[-1] - ground_forces_n[eval_idx])),
+        "dielectric_n": float(abs(dielectric_forces_n[-1] - dielectric_forces_n[eval_idx])),
+        "net_n": float(abs(net_system_forces_n[-1] - net_system_forces_n[eval_idx])),
+        "h1_literal_n": float(abs(h1_lit_seq[-1] - h1_lit_seq[eval_idx])),
+        "h1_half_factor_n": float(abs(h1_half_seq[-1] - h1_half_seq[eval_idx])),
+    }
+    observed_shift_from_eval = float(
+        max(
+            shift_by_qty["blade_n"],
+            shift_by_qty["ground_n"],
+            shift_by_qty["dielectric_n"],
+            shift_by_qty["net_n"],
+            shift_by_qty["h1_half_factor_n"],
+        )
     )
 
     is_mono_decay = all(d_max[i + 1] < d_max[i] for i in range(len(d_max) - 1))
-    placement_sens = float(d_max[-1])  # Finest-pair placement sensitivity at largest clearances
+    first_pair_sens = float(d_max[0])
+    last_pair_sens = float(d_max[-1])
+    # Reference finite-box placement sensitivity directly to the evaluated solve (NOT last-pair 2x!)
+    placement_sens_eval = observed_shift_from_eval
 
-    # Attempt power-law asymptotic decay fit F(m) = F_inf + C * m^(-q) on worst body across finest 3 clearances
-    # Never treat monotonic decay alone as a mathematically proven infinite-domain upper bound!
-    m0, m1, m2 = mults[-3], mults[-2], mults[-1]
-    # Check each body's power-law asymptotic remainder and take conservative maximum
-    body_series = [blade_forces_n[-3:], ground_forces_n[-3:], dielectric_forces_n[-3:]]
+    # Fit power-law F(m) = F_inf + C * m^(-q) on first 3 points (m0, m1, m2);
+    # if >=4 clearances exist, use m[-1] as an INDEPENDENT LARGER-DOMAIN HOLDOUT!
+    has_holdout = n >= 4
+    m0, m1, m2 = mults[0], mults[1], mults[2]
+    m_holdout = mults[-1] if has_holdout else None
+
+    qty_series_map: Dict[str, Sequence[float]] = {
+        "blade": blade_forces_n,
+        "ground": ground_forces_n,
+        "dielectric": dielectric_forces_n,
+        "net": net_system_forces_n,
+        "h1_half_factor": h1_half_seq,
+    }
     q_candidates: List[float] = []
-    asymp_estimates: List[float] = []
+    rem_at_fit_max_list: List[float] = []
+    rem_at_eval_list: List[float] = []
+    holdout_details: Dict[str, Dict[str, float]] = {}
     all_bodies_power_law_consistent = True
 
-    for series in body_series:
+    for q_name, series in qty_series_map.items():
         f0, f1, f2 = float(series[0]), float(series[1]), float(series[2])
         e10 = f1 - f0
         e21 = f2 - f1
         if abs(e10) <= 1e-13 and abs(e21) <= 1e-13:
-            asymp_estimates.append(0.0)
+            rem_at_fit_max_list.append(0.0)
+            rem_at_eval_list.append(0.0)
+            if has_holdout:
+                f_obs = float(series[-1])
+                holdout_details[q_name] = {
+                    "predicted_n": f2,
+                    "observed_n": f_obs,
+                    "abs_error_n": abs(f_obs - f2),
+                    "asymptotic_envelope_at_holdout_n": 0.0,
+                }
             continue
         if e10 * e21 <= 0.0 or abs(e21) >= abs(e10):
             all_bodies_power_law_consistent = False
             continue
-        # Solve (m0^(-q) - m1^(-q)) / (m1^(-q) - m2^(-q)) = |e10 / e21|
-        # Note this is equivalent to generalized order with inverse spacings h_k = 1/m_k!
         q_val = _solve_generalized_order_p(f0, f1, f2, r32=m1 / m0, r21=m2 / m1)
         if q_val is None or q_val < 1.0 or q_val > 6.0:
             all_bodies_power_law_consistent = False
             continue
         q_candidates.append(q_val)
-        # Asymptotic remainder |F_inf - F(m2)| = |e21| / ((m2/m1)^q - 1) with safety factor 1.5
-        rem = float(1.5 * abs(e21) / ((m2 / m1) ** q_val - 1.0))
-        asymp_estimates.append(rem)
+        # Solve C and F_inf from F(m1) and F(m2):
+        #   F(m1) - F(m2) = C * (m1^(-q) - m2^(-q))
+        c_coeff = (f1 - f2) / ((m1 ** (-q_val)) - (m2 ** (-q_val)))
+        f_inf = f2 - c_coeff * (m2 ** (-q_val))
+        # Extrapolated remainder at m2 (fit largest) AND at m_eval (exact evaluated solve!)
+        rem_fit_max = float(1.5 * abs(c_coeff) * (m2 ** (-q_val)))
+        rem_eval = float(1.5 * abs(c_coeff) * (eval_mult ** (-q_val)))
+        rem_at_fit_max_list.append(rem_fit_max)
+        rem_at_eval_list.append(rem_eval)
 
-    if is_mono_decay and all_bodies_power_law_consistent and q_candidates:
-        min_q = float(min(q_candidates))
-        asymp_est = float(max(asymp_estimates))
-        return DomainClearanceQualificationResult(
-            grid_label=grid_label,
-            refinement_level=refinement_level,
-            clearance_multipliers=tuple(mults),
-            blade_forces_n=tuple(float(x) for x in blade_forces_n),
-            ground_forces_n=tuple(float(x) for x in ground_forces_n),
-            dielectric_forces_n=tuple(float(x) for x in dielectric_forces_n),
-            physical_wall_reactions_n=tuple(float(x) for x in physical_wall_reactions_n),
-            net_system_forces_n=tuple(float(x) for x in net_system_forces_n),
-            step_differences_blade_n=d_blade,
-            step_differences_ground_n=d_ground,
-            step_differences_dielectric_n=d_diel,
-            step_differences_net_n=d_net,
-            step_differences_max_body_n=d_max,
-            is_monotonically_decaying=True,
-            finite_box_placement_sensitivity_n=placement_sens,
-            asymptotic_decay_exponent_q=min_q,
-            asymptotic_truncation_estimate_n=asymp_est,
-            domain_truncation_bound_is_qualified=True,
-            domain_truncation_bound_status="ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_PROVEN_INFINITE_BOUND",
-            provenance_note=(
-                f"Computed directly on grid '{grid_label}' across {len(mults)} clearances {tuple(mults)} "
-                f"(never copied from coarser grid). Monotonic power-law decay observed (min q={min_q:.2f}); "
-                "asymptotic estimate (Fs=1.5) is an extrapolation estimate, not a mathematically proven upper bound."
-            ),
+        if has_holdout and m_holdout is not None:
+            f_pred_h = float(f_inf + c_coeff * (m_holdout ** (-q_val)))
+            f_obs_h = float(series[-1])
+            env_h = float(1.5 * abs(c_coeff) * (m_holdout ** (-q_val)))
+            holdout_details[q_name] = {
+                "predicted_n": f_pred_h,
+                "observed_n": f_obs_h,
+                "abs_error_n": float(abs(f_obs_h - f_pred_h)),
+                "asymptotic_envelope_at_holdout_n": env_h,
+            }
+
+    asymp_available = bool(is_mono_decay and all_bodies_power_law_consistent and q_candidates)
+    min_q = float(min(q_candidates)) if q_candidates else None
+    rem_fit_max_n = float(max(rem_at_fit_max_list)) if asymp_available else None
+    rem_eval_n = float(max(rem_at_eval_list)) if asymp_available else None
+
+    holdout_max_err: Optional[float] = None
+    holdout_within_env: Optional[bool] = None
+    if has_holdout and holdout_details:
+        holdout_max_err = float(max(d["abs_error_n"] for d in holdout_details.values()))
+        holdout_within_env = bool(
+            all(d["abs_error_n"] <= max(d["asymptotic_envelope_at_holdout_n"], 1e-12) for d in holdout_details.values())
         )
 
+    # P2-R10-F3: An asymptotic power-law extrapolation estimate is NEVER a proven upper bound!
+    # Keep domain_truncation_bound_is_qualified=False and validated_domain_bound_n=None!
+    bound_status = (
+        "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_VALIDATED_BOUND"
+        if asymp_available
+        else "UNQUALIFIED_FINITE_BOX_SENSITIVITY_ONLY_NOT_PROVEN_INFINITE_BOUND"
+    )
+    bound_class = (
+        "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_VALIDATED_BOUND"
+        if asymp_available
+        else "FINITE_BOX_SENSITIVITY_ESTIMATE_NOT_VALIDATED_BOUND"
+    )
+
     return DomainClearanceQualificationResult(
+        provenance_type="domain_truncation",
         grid_label=grid_label,
-        refinement_level=refinement_level,
+        refinement_level=int(refinement_level),
+        evaluated_clearance_multiplier=eval_mult,
         clearance_multipliers=tuple(mults),
         blade_forces_n=tuple(float(x) for x in blade_forces_n),
         ground_forces_n=tuple(float(x) for x in ground_forces_n),
         dielectric_forces_n=tuple(float(x) for x in dielectric_forces_n),
         physical_wall_reactions_n=tuple(float(x) for x in physical_wall_reactions_n),
         net_system_forces_n=tuple(float(x) for x in net_system_forces_n),
+        h1_literal_forces_n=h1_lit_seq,
+        h1_half_factor_forces_n=h1_half_seq,
         step_differences_blade_n=d_blade,
         step_differences_ground_n=d_ground,
         step_differences_dielectric_n=d_diel,
         step_differences_net_n=d_net,
+        step_differences_h1_literal_n=d_h1_lit,
+        step_differences_h1_half_factor_n=d_h1_half,
         step_differences_max_body_n=d_max,
+        step_differences_by_pair=step_by_pair,
+        first_pair_sensitivity_n=first_pair_sens,
+        last_pair_sensitivity_n=last_pair_sens,
+        observed_shift_from_evaluated_to_largest_n=observed_shift_from_eval,
+        observed_shift_by_quantity_n=shift_by_qty,
         is_monotonically_decaying=is_mono_decay,
-        finite_box_placement_sensitivity_n=placement_sens,
-        asymptotic_decay_exponent_q=float(min(q_candidates)) if q_candidates else None,
-        asymptotic_truncation_estimate_n=None,
-        domain_truncation_bound_is_qualified=False,
-        domain_truncation_bound_status="UNQUALIFIED_FINITE_BOX_SENSITIVITY_ONLY_NOT_PROVEN_INFINITE_BOUND",
+        finite_box_placement_sensitivity_n=placement_sens_eval,
+        asymptotic_decay_exponent_q=min_q,
+        asymptotic_remainder_at_fit_largest_domain_n=rem_fit_max_n,
+        asymptotic_remainder_at_evaluated_domain_n=rem_eval_n,
+        asymptotic_truncation_estimate_n=rem_eval_n,  # Strictly referenced to evaluated domain m_eval!
+        asymptotic_estimate_is_available=asymp_available,
+        validated_domain_bound_n=None,
+        domain_truncation_bound_is_qualified=False,  # Extrapolation estimate != validated bound
+        bound_classification=bound_class,
+        domain_truncation_bound_status=bound_status,
+        holdout_clearance_multiplier=m_holdout,
+        holdout_max_pred_vs_obs_error_n=holdout_max_err,
+        holdout_pred_vs_obs_by_quantity_n=holdout_details if (has_holdout and holdout_details) else None,
+        holdout_within_asymptotic_envelope=holdout_within_env,
+        near_body_mesh_invariance_verified=bool(near_body_mesh_invariance_verified),
+        max_near_body_face_drift_m=float(max_near_body_face_drift_m),
         provenance_note=(
-            f"Computed directly on grid '{grid_label}' across {len(mults)} clearances {tuple(mults)}. "
-            "Monotonic decay alone does not prove an infinite-domain bound; power-law asymptotic decay "
-            "was not uniformly qualified across all bodies (physical wall reaction tracked separately)."
+            f"Computed directly on grid '{grid_label}' across {len(mults)} clearances {tuple(mults)}, "
+            f"referenced to evaluated solve at {eval_mult:g}x (never applying a larger-domain remainder "
+            "to the 1.0x solve). Physical wall reaction is tracked separately; asymptotic estimates remain "
+            "distinct from validated upper bounds (validated_domain_bound_n=None)."
         ),
     )
 
@@ -605,6 +945,48 @@ def _find_exact_face_index(faces: np.ndarray, coord_m: float, tol: float = 1e-9)
     return idx
 
 
+def _build_margin_segments_low(
+    outer_coord: float,
+    inner_coord: float,
+    n_base: int,
+    k: int,
+    growth: float,
+    fixed_near_margin: Optional[float],
+) -> List[np.ndarray]:
+    """Build low-side margin face segments preserving exact near-body mesh when domain expands."""
+    total_margin = inner_coord - outer_coord
+    if fixed_near_margin is not None and total_margin > fixed_near_margin + 1e-12:
+        collar_coord = inner_coord - float(fixed_near_margin)
+        extra = collar_coord - outer_coord
+        n_ext_base = max(2, int(round(3.0 * extra / max(float(fixed_near_margin), 1e-9))))
+        return [
+            _subdivide_interval_graded(outer_coord, collar_coord, n_ext_base, k, growth, toward_end=True),
+            _subdivide_interval_graded(collar_coord, inner_coord, n_base, k, growth, toward_end=True),
+        ]
+    return [_subdivide_interval_graded(outer_coord, inner_coord, n_base, k, growth, toward_end=True)]
+
+
+def _build_margin_segments_high(
+    inner_coord: float,
+    outer_coord: float,
+    n_base: int,
+    k: int,
+    growth: float,
+    fixed_near_margin: Optional[float],
+) -> List[np.ndarray]:
+    """Build high-side margin face segments preserving exact near-body mesh when domain expands."""
+    total_margin = outer_coord - inner_coord
+    if fixed_near_margin is not None and total_margin > fixed_near_margin + 1e-12:
+        collar_coord = inner_coord + float(fixed_near_margin)
+        extra = outer_coord - collar_coord
+        n_ext_base = max(2, int(round(3.0 * extra / max(float(fixed_near_margin), 1e-9))))
+        return [
+            _subdivide_interval_graded(inner_coord, collar_coord, n_base, k, growth, toward_end=False),
+            _subdivide_interval_graded(collar_coord, outer_coord, n_ext_base, k, growth, toward_end=False),
+        ]
+    return [_subdivide_interval_graded(inner_coord, outer_coord, n_base, k, growth, toward_end=False)]
+
+
 def build_conforming_3d_grid(
     params: ExodusPatentParameters,
     refinement_level: int = 1,
@@ -619,6 +1001,9 @@ def build_conforming_3d_grid(
     n_gap_base: int = 4,
     n_blade_h_base: int = 4,
     n_lz_base: int = 8,
+    fixed_near_body_margin_x_m: Optional[float] = None,
+    fixed_near_body_margin_y_m: Optional[float] = None,
+    fixed_near_body_margin_z_m: Optional[float] = None,
 ) -> Conforming3DGrid:
     """Build a physically fixed, face-conforming 3D finite-volume grid for Exodus embodiments.
 
@@ -626,6 +1011,10 @@ def build_conforming_3d_grid(
     outer enclosure walls) is pinned to exact SI coordinates in meters across all refinement levels.
     Nested integer refinement (refinement_level=1, 2, 3...) guarantees exact uniform refinement
     ratios r = k_fine / k_coarse everywhere in the domain with ZERO geometry drift.
+
+    When `fixed_near_body_margin_{x,y,z}_m` are provided during domain-clearance sweeps, the entire
+    1.0x reference interior + near-body collar mesh is preserved bit-for-bit identical (zero near-body
+    discretization confounding) while extra graded cells are appended only in the outer extension shell.
     """
     if refinement_level < 1:
         raise ValueError(f"refinement_level must be >= 1, got {refinement_level}")
@@ -672,15 +1061,20 @@ def build_conforming_3d_grid(
     x_min = x_diel_l_nom - margin_xl
     x_max = x_diel_r_nom + margin_xr
 
-    # Build X face segments
+    # Build X face segments (at least 2*k cells in dielectric pads so electrode X contours stay strictly
+    # inside homogeneous dielectric even at k=1, never touching conductor faces or dielectric-vacuum faces!)
     x_segs: List[np.ndarray] = []
     if has_diel and pad_x > 0.0:
         if x_diel_l >= x_gnd_l - 1e-12 or x_diel_r <= x_base_r + 1e-12:
             raise ValueError("dielectric_x_shift_m crossed conductor boundary")
-        x_segs.append(_subdivide_interval_graded(x_min, x_diel_l, n_margin_base_x, k, margin_growth, toward_end=True))
-        x_segs.append(_subdivide_interval_uniform(x_diel_l, x_gnd_l, max(1, k)))
+        x_segs.extend(
+            _build_margin_segments_low(x_min, x_diel_l, n_margin_base_x, k, margin_growth, fixed_near_body_margin_x_m)
+        )
+        x_segs.append(_subdivide_interval_uniform(x_diel_l, x_gnd_l, max(2, 2 * k)))
     else:
-        x_segs.append(_subdivide_interval_graded(x_min, x_gnd_l, n_margin_base_x, k, margin_growth, toward_end=True))
+        x_segs.extend(
+            _build_margin_segments_low(x_min, x_gnd_l, n_margin_base_x, k, margin_growth, fixed_near_body_margin_x_m)
+        )
 
     if ground_sheet_mode == "finite_thickness_0p25mm":
         x_segs.append(_subdivide_interval_uniform(x_gnd_l, x_gnd_r, max(1, k)))
@@ -696,10 +1090,14 @@ def build_conforming_3d_grid(
     x_segs.append(_subdivide_interval_uniform(x_base_l, x_base_r, max(1, k)))
 
     if has_diel and pad_x > 0.0:
-        x_segs.append(_subdivide_interval_uniform(x_base_r, x_diel_r, max(1, k)))
-        x_segs.append(_subdivide_interval_graded(x_diel_r, x_max, n_margin_base_x, k, margin_growth, toward_end=False))
+        x_segs.append(_subdivide_interval_uniform(x_base_r, x_diel_r, max(2, 2 * k)))
+        x_segs.extend(
+            _build_margin_segments_high(x_diel_r, x_max, n_margin_base_x, k, margin_growth, fixed_near_body_margin_x_m)
+        )
     else:
-        x_segs.append(_subdivide_interval_graded(x_base_r, x_max, n_margin_base_x, k, margin_growth, toward_end=False))
+        x_segs.extend(
+            _build_margin_segments_high(x_base_r, x_max, n_margin_base_x, k, margin_growth, fixed_near_body_margin_x_m)
+        )
 
     x_faces = _concat_face_segments(x_segs)
 
@@ -730,23 +1128,23 @@ def build_conforming_3d_grid(
             y_breaks.update([b_lo, b_hi])
 
     sorted_y_int = sorted(y_breaks)
-    # Deduplicate near-identical coordinates within 1e-12 m
     y_int_clean = [sorted_y_int[0]]
     for yc in sorted_y_int[1:]:
         if yc - y_int_clean[-1] > 1e-9:
             y_int_clean.append(yc)
 
-    y_segs: List[np.ndarray] = [
-        _subdivide_interval_graded(y_min, y_int_clean[0], n_margin_base_y, k, margin_growth, toward_end=True)
-    ]
+    y_segs: List[np.ndarray] = _build_margin_segments_low(
+        y_min, y_int_clean[0], n_margin_base_y, k, margin_growth, fixed_near_body_margin_y_m
+    )
     for idx in range(len(y_int_clean) - 1):
         a_y, b_y = y_int_clean[idx], y_int_clean[idx + 1]
         span = b_y - a_y
-        # Base cells proportional to physical width (~1 cell per ~3.2 mm, min 1 cell per blade/gap)
         n_sub_base = max(1, int(round(span / 0.0032)))
         y_segs.append(_subdivide_interval_uniform(a_y, b_y, n_sub_base * k))
-    y_segs.append(
-        _subdivide_interval_graded(y_int_clean[-1], y_max, n_margin_base_y, k, margin_growth, toward_end=False)
+    y_segs.extend(
+        _build_margin_segments_high(
+            y_int_clean[-1], y_max, n_margin_base_y, k, margin_growth, fixed_near_body_margin_y_m
+        )
     )
     y_faces = _concat_face_segments(y_segs)
 
@@ -754,11 +1152,15 @@ def build_conforming_3d_grid(
     half_lz = 0.5 * float(params.blade_length_m)
     z_min = -half_lz - float(params.enclosure_margin_z_m)
     z_max = half_lz + float(params.enclosure_margin_z_m)
-    z_segs = [
-        _subdivide_interval_graded(z_min, -half_lz, n_margin_base_z, kz, margin_growth, toward_end=True),
-        _subdivide_interval_uniform(-half_lz, half_lz, n_lz_base * kz),
-        _subdivide_interval_graded(half_lz, z_max, n_margin_base_z, kz, margin_growth, toward_end=False),
-    ]
+    z_segs: List[np.ndarray] = _build_margin_segments_low(
+        z_min, -half_lz, n_margin_base_z, kz, margin_growth, fixed_near_body_margin_z_m
+    )
+    z_segs.append(_subdivide_interval_uniform(-half_lz, half_lz, n_lz_base * kz))
+    z_segs.extend(
+        _build_margin_segments_high(
+            half_lz, z_max, n_margin_base_z, kz, margin_growth, fixed_near_body_margin_z_m
+        )
+    )
     z_faces = _concat_face_segments(z_segs)
 
     x_centers = 0.5 * (x_faces[:-1] + x_faces[1:])
@@ -809,12 +1211,13 @@ def build_conforming_3d_grid(
         mask_blade[iz_min:iz_max, iy_b_lo:iy_b_hi, ix_tip:ix_base_l] = True
         blade_tip_spans_list.append((iy_b_lo, iy_b_hi - 1))
 
-    # Dielectric potting (strictly face-conforming cell region)
+    # Dielectric potting (strictly face-conforming non-conductor cell region; P2-R10-F2)
     eps_r = np.ones((nz, ny, nx), dtype=float)
     if has_diel:
         iy_d_min = min(iy_gnd_min, iy_base_min)
         iy_d_max = max(iy_gnd_max, iy_base_max)
         mask_dielectric[iz_min:iz_max, iy_d_min:iy_d_max, ix_diel_l:ix_diel_r] = True
+        mask_dielectric[mask_blade | mask_ground] = False
         eps_r[mask_dielectric] = float(params.dielectric_relative_permittivity)
 
     return Conforming3DGrid(
@@ -1039,8 +1442,9 @@ def compute_conforming_face_fields(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compute cell-centered electric fields (Ex, Ey, Ez) = -grad(Phi) on non-uniform grid.
 
-    Uses exact one-sided half-cell differences adjacent to conductor faces and outer V=0 walls,
-    and zeros fields inside equipotential conductor cells.
+    Uses exact one-sided half-cell differences adjacent to conductor faces, outer V=0 walls,
+    AND exact zero-thickness Dirichlet ground-sheet faces (P2-R10-F2), and zeros fields
+    inside equipotential conductor cells.
     """
     xc, yc, zc = grid.x_centers, grid.y_centers, grid.z_centers
     dx, dy, dz = grid.dx, grid.dy, grid.dz
@@ -1049,8 +1453,6 @@ def compute_conforming_face_fields(
     # Face-normal gradients (exact at every interior & boundary face):
     # Right/left half-cell distances take 0 inside conductors (exact face-Dirichlet placement)
     def _axis_grad(pot, coords, widths, axis):
-        # Compute cell-centered gradient as average of left-face and right-face normal gradients
-        # where each face gradient uses exact distance (0.5*d_free to conductor/outer boundary).
         sl_l = [slice(None)] * 3
         sl_r = [slice(None)] * 3
         sl_l[axis] = slice(None, -1)
@@ -1074,6 +1476,22 @@ def compute_conforming_face_fields(
         dn_over_eps0 = np.where(fix_l & fix_r, 0.0, -(pot[tr] - pot[tl]) / rel_sum)
         g_int_left_side = dn_over_eps0 / eps_l
         g_int_right_side = dn_over_eps0 / eps_r
+
+        # Exact two-sided half-cell Dirichlet V = 0 reconstruction on zero-thickness ground sheet (P2-R10-F2)
+        if (
+            axis == 2
+            and grid.ground_sheet_mode == "zero_thickness_sheet"
+            and grid.ground_face_ix is not None
+            and grid.ground_face_iy_slice is not None
+            and grid.ground_face_iz_slice is not None
+        ):
+            fix = grid.ground_face_ix
+            y0, y1 = grid.ground_face_iy_slice
+            z0, z1 = grid.ground_face_iz_slice
+            # Right face of cell (fix - 1) touches V = 0 sheet at distance 0.5 * dx[fix - 1]
+            g_int_left_side[z0:z1, y0:y1, fix - 1] = -(0.0 - pot[z0:z1, y0:y1, fix - 1]) / (0.5 * dx[fix - 1])
+            # Left face of cell (fix) touches V = 0 sheet at distance 0.5 * dx[fix]
+            g_int_right_side[z0:z1, y0:y1, fix - 1] = -(pot[z0:z1, y0:y1, fix] - 0.0) / (0.5 * dx[fix])
 
         # Boundary face gradients (outer V = 0 wall at distance 0.5*w)
         s0 = [slice(None)] * 3
@@ -1108,70 +1526,208 @@ def integrate_conforming_maxwell_stress_box_x(
     iy_r: int,
     iz_l: int,
     iz_r: int,
-) -> float:
-    """Integrate the 6-face closed Maxwell stress box force along X on exact grid faces.
+    medium_side: str = "homogeneous_only",
+    return_audit: bool = False,
+) -> Any:
+    """Integrate the 6-face closed Maxwell stress box force along X on exact grid faces (P2-R10-F2).
 
-    Box spans cells [iz_l:iz_r, iy_l:iy_r, ix_l:ix_r], so faces are:
-        - Left X face:  x_faces[ix_l]  (between cell ix_l-1 and ix_l, outward normal -x)
-        - Right X face: x_faces[ix_r]  (between cell ix_r-1 and ix_r, outward normal +x)
-        - Bottom Y face: y_faces[iy_l] (between cell iy_l-1 and iy_l, outward normal -y)
-        - Top Y face:    y_faces[iy_r] (between cell iy_r-1 and iy_r, outward normal +y)
-        - Front Z face:  z_faces[iz_l] (between cell iz_l-1 and iz_l, outward normal -z)
-        - Back Z face:   z_faces[iz_r] (between cell iz_r-1 and iz_r, outward normal +z)
+    Physical & numerical invariants enforced:
+        1. NEVER treats harmonic flux permittivity as a physical constitutive stress medium.
+        2. `medium_side="homogeneous_only"` (default, fail-closed): raises ValueError if any
+           non-conductor box face straddles a dielectric permittivity jump or a zero-thickness sheet.
+        3. `medium_side="inner_one_sided"` / `"outer_one_sided"`: evaluates exact one-sided
+           physical Maxwell stress T(eps_side, E_side) using exact continuous normal displacement
+           D_n/eps0 = -(Phi_r - Phi_l)/(w_l/eps_l + w_r/eps_r), own-medium normal field
+           E_{n,side} = (D_n/eps0)/eps_side, and interpolated tangential field E_t.
+        4. On conductor-adjacent faces (fixed_l ^ fixed_r), uses the EXACT free-side half-cell
+           distance (0.5 * d_free) and free-side permittivity with exact equipotential E_t = 0
+           (never center-to-center distance w_l + w_r!).
     """
-    xc, yc, zc = grid.x_centers, grid.y_centers, grid.z_centers
+    if medium_side not in ("homogeneous_only", "inner_one_sided", "outer_one_sided"):
+        raise ValueError(f"Unsupported medium_side={medium_side!r}")
+
     dx, dy, dz = grid.dx, grid.dy, grid.dz
     eps = grid.eps_r
+    fixed = grid.mask_blade | grid.mask_ground
+
+    audit: Dict[str, Any] = {
+        "medium_side": medium_side,
+        "homogeneous_free_face_cells": 0,
+        "conductor_adjacent_face_cells": 0,
+        "dielectric_interface_face_cells": 0,
+        "zero_sheet_face_cells": 0,
+    }
+
+    def _select_side_eps(eps_l: np.ndarray, eps_r: np.ndarray, sign: float) -> np.ndarray:
+        # For +1 outward normal (right/top/back face), il is inner and ir is outer.
+        # For -1 outward normal (left/bottom/front face), ir is inner and il is outer.
+        if medium_side == "inner_one_sided":
+            return eps_l if sign > 0.0 else eps_r
+        if medium_side == "outer_one_sided":
+            return eps_r if sign > 0.0 else eps_l
+        return eps_l  # homogeneous_only: eps_l == eps_r verified
 
     def _x_face_integral(fx_idx: int, sign: float) -> float:
-        # Face between cell i_l = fx_idx - 1 and i_r = fx_idx
         il, ir = fx_idx - 1, fx_idx
         w_l = 0.5 * dx[il]
         w_r = 0.5 * dx[ir]
-        dist = xc[ir] - xc[il]
+        fix_l = fixed[iz_l:iz_r, iy_l:iy_r, il]
+        fix_r = fixed[iz_l:iz_r, iy_l:iy_r, ir]
         eps_l = eps[iz_l:iz_r, iy_l:iy_r, il]
         eps_r = eps[iz_l:iz_r, iy_l:iy_r, ir]
-        eps_f = (w_l + w_r) / (w_l / eps_l + w_r / eps_r)
-        ex_f = -(pot_3d[iz_l:iz_r, iy_l:iy_r, ir] - pot_3d[iz_l:iz_r, iy_l:iy_r, il]) / dist
-        # Linear interpolation of tangential fields to face
-        alpha = w_r / (w_l + w_r)
-        ey_f = alpha * ey[iz_l:iz_r, iy_l:iy_r, il] + (1.0 - alpha) * ey[iz_l:iz_r, iy_l:iy_r, ir]
-        ez_f = alpha * ez[iz_l:iz_r, iy_l:iy_r, il] + (1.0 - alpha) * ez[iz_l:iz_r, iy_l:iy_r, ir]
+        pot_l = pot_3d[iz_l:iz_r, iy_l:iy_r, il]
+        pot_r = pot_3d[iz_l:iz_r, iy_l:iy_r, ir]
         area = dz[iz_l:iz_r, None] * dy[None, iy_l:iy_r]
-        txx = 0.5 * EPSILON_0 * eps_f * (ex_f**2 - ey_f**2 - ez_f**2)
+
+        # Check zero-thickness sheet overlap on this X face
+        sheet_mask = np.zeros_like(fix_l, dtype=bool)
+        if (
+            grid.ground_sheet_mode == "zero_thickness_sheet"
+            and grid.ground_face_ix == fx_idx
+            and grid.ground_face_iy_slice is not None
+            and grid.ground_face_iz_slice is not None
+        ):
+            y0, y1 = grid.ground_face_iy_slice
+            z0, z1 = grid.ground_face_iz_slice
+            oy0, oy1 = max(iy_l, y0), min(iy_r, y1)
+            oz0, oz1 = max(iz_l, z0), min(iz_r, z1)
+            if oy1 > oy0 and oz1 > oz0:
+                sheet_mask[oz0 - iz_l : oz1 - iz_l, oy0 - iy_l : oy1 - iy_l] = True
+                if medium_side == "homogeneous_only":
+                    raise ValueError(
+                        f"Stress box X face ix={fx_idx} coincides with zero-thickness ground sheet under homogeneous_only"
+                    )
+
+        both_fixed = fix_l & fix_r
+        one_fixed = (fix_l ^ fix_r) & (~sheet_mask)
+        free_both = (~fix_l) & (~fix_r) & (~sheet_mask)
+        is_jump = free_both & (np.abs(eps_l - eps_r) > 1e-12)
+        if medium_side == "homogeneous_only" and np.any(is_jump):
+            raise ValueError(
+                f"Mixed-media dielectric interface encountered on stress box X face ix={fx_idx} under medium_side='homogeneous_only'"
+            )
+
+        audit["homogeneous_free_face_cells"] += int(np.sum(free_both & (~is_jump)))
+        audit["conductor_adjacent_face_cells"] += int(np.sum(one_fixed))
+        audit["dielectric_interface_face_cells"] += int(np.sum(is_jump))
+        audit["zero_sheet_face_cells"] += int(np.sum(sheet_mask))
+
+        txx = np.zeros_like(pot_l, dtype=float)
+
+        # Case 1: Free-to-free face (homogeneous or explicit one-sided physical medium)
+        if np.any(free_both):
+            eps_sel = _select_side_eps(eps_l, eps_r, sign)
+            rel_sum = (w_l / eps_l) + (w_r / eps_r)
+            dn_over_eps0 = -(pot_r - pot_l) / rel_sum
+            ex_sel = dn_over_eps0 / eps_sel
+            alpha = w_r / (w_l + w_r)
+            ey_f = alpha * ey[iz_l:iz_r, iy_l:iy_r, il] + (1.0 - alpha) * ey[iz_l:iz_r, iy_l:iy_r, ir]
+            ez_f = alpha * ez[iz_l:iz_r, iy_l:iy_r, il] + (1.0 - alpha) * ez[iz_l:iz_r, iy_l:iy_r, ir]
+            txx_free = 0.5 * EPSILON_0 * eps_sel * (ex_sel**2 - ey_f**2 - ez_f**2)
+            txx = np.where(free_both, txx_free, txx)
+
+        # Case 2: Conductor-adjacent face -> exact free-side half-cell distance, E_t = 0
+        if np.any(one_fixed):
+            d_free = np.where(fix_l, w_r, w_l)
+            eps_free = np.where(fix_l, eps_r, eps_l)
+            ex_cond = -(pot_r - pot_l) / d_free
+            txx_cond = 0.5 * EPSILON_0 * eps_free * (ex_cond**2)
+            txx = np.where(one_fixed, txx_cond, txx)
+
+        # Case 3: Zero-thickness sheet face -> exact selected-side half-cell field to V = 0, E_t = 0
+        if np.any(sheet_mask):
+            use_left = (medium_side == "inner_one_sided" and sign > 0.0) or (
+                medium_side == "outer_one_sided" and sign < 0.0
+            )
+            if use_left:
+                ex_sh = -(0.0 - pot_l) / w_l
+                eps_sh = eps_l
+            else:
+                ex_sh = -(pot_r - 0.0) / w_r
+                eps_sh = eps_r
+            txx_sh = 0.5 * EPSILON_0 * eps_sh * (ex_sh**2)
+            txx = np.where(sheet_mask, txx_sh, txx)
+
+        txx = np.where(both_fixed, 0.0, txx)
         return float(sign * np.sum(txx * area))
 
     def _y_face_integral(fy_idx: int, sign: float) -> float:
         jl, jr = fy_idx - 1, fy_idx
         w_l = 0.5 * dy[jl]
         w_r = 0.5 * dy[jr]
-        dist = yc[jr] - yc[jl]
+        fix_l = fixed[iz_l:iz_r, jl, ix_l:ix_r]
+        fix_r = fixed[iz_l:iz_r, jr, ix_l:ix_r]
         eps_l = eps[iz_l:iz_r, jl, ix_l:ix_r]
         eps_r = eps[iz_l:iz_r, jr, ix_l:ix_r]
-        eps_f = (w_l + w_r) / (w_l / eps_l + w_r / eps_r)
-        ey_f = -(pot_3d[iz_l:iz_r, jr, ix_l:ix_r] - pot_3d[iz_l:iz_r, jl, ix_l:ix_r]) / dist
-        alpha = w_r / (w_l + w_r)
-        ex_f = alpha * ex[iz_l:iz_r, jl, ix_l:ix_r] + (1.0 - alpha) * ex[iz_l:iz_r, jr, ix_l:ix_r]
+        pot_l = pot_3d[iz_l:iz_r, jl, ix_l:ix_r]
+        pot_r = pot_3d[iz_l:iz_r, jr, ix_l:ix_r]
         area = dz[iz_l:iz_r, None] * dx[None, ix_l:ix_r]
-        txy = EPSILON_0 * eps_f * ex_f * ey_f
+
+        one_fixed = fix_l ^ fix_r
+        free_both = (~fix_l) & (~fix_r)
+        is_jump = free_both & (np.abs(eps_l - eps_r) > 1e-12)
+        if medium_side == "homogeneous_only" and np.any(is_jump):
+            raise ValueError(
+                f"Mixed-media dielectric interface encountered on stress box Y face iy={fy_idx} under medium_side='homogeneous_only'"
+            )
+
+        audit["homogeneous_free_face_cells"] += int(np.sum(free_both & (~is_jump)))
+        audit["conductor_adjacent_face_cells"] += int(np.sum(one_fixed))
+        audit["dielectric_interface_face_cells"] += int(np.sum(is_jump))
+
+        # On a Y-normal equipotential conductor face, tangential E_x = 0 -> T_xy = 0 identically!
+        txy = np.zeros_like(pot_l, dtype=float)
+        if np.any(free_both):
+            eps_sel = _select_side_eps(eps_l, eps_r, sign)
+            rel_sum = (w_l / eps_l) + (w_r / eps_r)
+            dn_over_eps0 = -(pot_r - pot_l) / rel_sum
+            ey_sel = dn_over_eps0 / eps_sel
+            alpha = w_r / (w_l + w_r)
+            ex_f = alpha * ex[iz_l:iz_r, jl, ix_l:ix_r] + (1.0 - alpha) * ex[iz_l:iz_r, jr, ix_l:ix_r]
+            txy_free = EPSILON_0 * eps_sel * ex_f * ey_sel
+            txy = np.where(free_both, txy_free, txy)
+
         return float(sign * np.sum(txy * area))
 
     def _z_face_integral(fz_idx: int, sign: float) -> float:
         kl, kr = fz_idx - 1, fz_idx
         w_l = 0.5 * dz[kl]
         w_r = 0.5 * dz[kr]
-        dist = zc[kr] - zc[kl]
+        fix_l = fixed[kl, iy_l:iy_r, ix_l:ix_r]
+        fix_r = fixed[kr, iy_l:iy_r, ix_l:ix_r]
         eps_l = eps[kl, iy_l:iy_r, ix_l:ix_r]
         eps_r = eps[kr, iy_l:iy_r, ix_l:ix_r]
-        eps_f = (w_l + w_r) / (w_l / eps_l + w_r / eps_r)
-        ez_f = -(pot_3d[kr, iy_l:iy_r, ix_l:ix_r] - pot_3d[kl, iy_l:iy_r, ix_l:ix_r]) / dist
-        alpha = w_r / (w_l + w_r)
-        ex_f = alpha * ex[kl, iy_l:iy_r, ix_l:ix_r] + (1.0 - alpha) * ex[kr, iy_l:iy_r, ix_l:ix_r]
+        pot_l = pot_3d[kl, iy_l:iy_r, ix_l:ix_r]
+        pot_r = pot_3d[kr, iy_l:iy_r, ix_l:ix_r]
         area = dy[iy_l:iy_r, None] * dx[None, ix_l:ix_r]
-        txz = EPSILON_0 * eps_f * ex_f * ez_f
+
+        one_fixed = fix_l ^ fix_r
+        free_both = (~fix_l) & (~fix_r)
+        is_jump = free_both & (np.abs(eps_l - eps_r) > 1e-12)
+        if medium_side == "homogeneous_only" and np.any(is_jump):
+            raise ValueError(
+                f"Mixed-media dielectric interface encountered on stress box Z face iz={fz_idx} under medium_side='homogeneous_only'"
+            )
+
+        audit["homogeneous_free_face_cells"] += int(np.sum(free_both & (~is_jump)))
+        audit["conductor_adjacent_face_cells"] += int(np.sum(one_fixed))
+        audit["dielectric_interface_face_cells"] += int(np.sum(is_jump))
+
+        # On a Z-normal equipotential conductor face, tangential E_x = 0 -> T_xz = 0 identically!
+        txz = np.zeros_like(pot_l, dtype=float)
+        if np.any(free_both):
+            eps_sel = _select_side_eps(eps_l, eps_r, sign)
+            rel_sum = (w_l / eps_l) + (w_r / eps_r)
+            dn_over_eps0 = -(pot_r - pot_l) / rel_sum
+            ez_sel = dn_over_eps0 / eps_sel
+            alpha = w_r / (w_l + w_r)
+            ex_f = alpha * ex[kl, iy_l:iy_r, ix_l:ix_r] + (1.0 - alpha) * ex[kr, iy_l:iy_r, ix_l:ix_r]
+            txz_free = EPSILON_0 * eps_sel * ex_f * ez_sel
+            txz = np.where(free_both, txz_free, txz)
+
         return float(sign * np.sum(txz * area))
 
-    return (
+    total = (
         _x_face_integral(ix_r, +1.0)
         + _x_face_integral(ix_l, -1.0)
         + _y_face_integral(iy_r, +1.0)
@@ -1179,6 +1735,384 @@ def integrate_conforming_maxwell_stress_box_x(
         + _z_face_integral(iz_r, +1.0)
         + _z_face_integral(iz_l, -1.0)
     )
+    if return_audit:
+        return float(total), audit
+    return float(total)
+
+
+def compute_conforming_direct_conductor_force_x(
+    grid: Conforming3DGrid,
+    pot_3d: np.ndarray,
+    conductor: str = "blade",
+) -> float:
+    """Independent direct conductor surface traction along X on exact Dirichlet faces (P2-R10-F2).
+
+    On an equipotential conductor face with outward unit normal n_x (+1 or -1) into a medium of
+    permittivity eps_free, tangential E = 0, so the exact local electrostatic traction on the
+    conductor is:
+        t_x = n_x * 0.5 * eps0 * eps_free * E_n^2,
+    where E_n is evaluated over the exact half-cell distance 0.5 * dx_free from the conductor face
+    to the adjacent free cell center. Works for finite-thickness electrodes AND zero-thickness sheet!
+    """
+    if conductor not in ("blade", "ground"):
+        raise ValueError(f"Unsupported conductor={conductor!r}")
+
+    dx, dy, dz = grid.dx, grid.dy, grid.dz
+    eps = grid.eps_r
+    area_yz = dz[:, None] * dy[None, :]
+    nz, ny, nx = grid.shape
+
+    if conductor == "ground" and grid.ground_sheet_mode == "zero_thickness_sheet":
+        if (
+            grid.ground_face_ix is None
+            or grid.ground_face_iy_slice is None
+            or grid.ground_face_iz_slice is None
+        ):
+            return 0.0
+        fix = grid.ground_face_ix
+        y0, y1 = grid.ground_face_iy_slice
+        z0, z1 = grid.ground_face_iz_slice
+        area_sub = dz[z0:z1, None] * dy[None, y0:y1]
+        # Left side of sheet: outward normal from sheet is -x; E_x = -(0 - pot_l) / (0.5*dx_l)
+        ex_left = pot_3d[z0:z1, y0:y1, fix - 1] / (0.5 * dx[fix - 1])
+        # Right side of sheet: outward normal from sheet is +x; E_x = -(pot_r - 0) / (0.5*dx_r)
+        ex_right = -pot_3d[z0:z1, y0:y1, fix] / (0.5 * dx[fix])
+        f_left = float(-np.sum(0.5 * EPSILON_0 * eps[z0:z1, y0:y1, fix - 1] * (ex_left**2) * area_sub))
+        f_right = float(+np.sum(0.5 * EPSILON_0 * eps[z0:z1, y0:y1, fix] * (ex_right**2) * area_sub))
+        return float(f_left + f_right)
+
+    target_mask = grid.mask_blade if conductor == "blade" else grid.mask_ground
+    all_fixed = grid.mask_blade | grid.mask_ground
+    total_fx = 0.0
+    for ix in range(1, nx):
+        t_l = target_mask[:, :, ix - 1]
+        t_r = target_mask[:, :, ix]
+        f_l = all_fixed[:, :, ix - 1]
+        f_r = all_fixed[:, :, ix]
+        # Exposed right face of target conductor (outward normal +x into free cell ix)
+        right_exposed = t_l & (~f_r)
+        if np.any(right_exposed):
+            ex_r = -(pot_3d[:, :, ix] - pot_3d[:, :, ix - 1]) / (0.5 * dx[ix])
+            tx = +0.5 * EPSILON_0 * eps[:, :, ix] * (ex_r**2)
+            total_fx += float(np.sum(tx[right_exposed] * area_yz[right_exposed]))
+        # Exposed left face of target conductor (outward normal -x into free cell ix - 1)
+        left_exposed = t_r & (~f_l)
+        if np.any(left_exposed):
+            ex_l = -(pot_3d[:, :, ix] - pot_3d[:, :, ix - 1]) / (0.5 * dx[ix - 1])
+            tx = -0.5 * EPSILON_0 * eps[:, :, ix - 1] * (ex_l**2)
+            total_fx += float(np.sum(tx[left_exposed] * area_yz[left_exposed]))
+    return float(total_fx)
+
+
+def run_manufactured_dielectric_interface_benchmark() -> Dict[str, Any]:
+    """Manufactured 3D dielectric interface jump benchmark on unequal half-cells (P2-R10-F2).
+
+    Constructs an exact piecewise-linear potential field Phi(x, y, z) across a planar X-normal
+    dielectric jump (eps_1 = 1.0 for x < x_if, eps_2 = 3.8 for x > x_if) with unequal cell widths
+    dx_1 != dx_2 and nonzero tangential field E_y != 0, satisfying exact normal-displacement
+    continuity eps_1 * E_{x,1} = eps_2 * E_{x,2} = D_n/eps0 and tangential continuity E_{y,1} = E_{y,2}.
+
+    Verifies:
+        1. `medium_side="homogeneous_only"` fails closed (raises ValueError) on a box straddling the jump.
+        2. Exact one-sided stress jump T_xx(vac) - T_xx(diel) matches the exact analytical
+           Korteweg-Helmholtz traction to machine precision (< 1e-12).
+        3. Demonstrates and quantifies the physical error produced by the forbidden harmonic-epsilon
+           normal stress formula.
+    """
+    eps_1, eps_2 = 1.0, 3.8
+    e_x1 = 1.0e5  # V/m in vacuum (x < x_if)
+    e_x2 = e_x1 * (eps_1 / eps_2)  # exact D_n continuity in dielectric (x > x_if)
+    e_y0 = 4.0e4  # continuous tangential field
+    x_if = 0.010
+
+    # Deliberately unequal cell widths around x_if (dx_left = 0.002 m, dx_right = 0.005 m)
+    x_faces = np.array([0.0, 0.004, 0.008, 0.010, 0.015, 0.020, 0.026], dtype=float)
+    y_faces = np.array([0.0, 0.004, 0.008, 0.012, 0.016], dtype=float)
+    z_faces = np.array([0.0, 0.005, 0.010, 0.015, 0.020], dtype=float)
+    xc = 0.5 * (x_faces[:-1] + x_faces[1:])
+    yc = 0.5 * (y_faces[:-1] + y_faces[1:])
+    zc = 0.5 * (z_faces[:-1] + z_faces[1:])
+    dx, dy, dz = np.diff(x_faces), np.diff(y_faces), np.diff(z_faces)
+    nz, ny, nx = len(zc), len(yc), len(xc)
+
+    ix_if = 3  # x_faces[3] == 0.010
+    mask_zero = np.zeros((nz, ny, nx), dtype=bool)
+    mask_diel = np.zeros((nz, ny, nx), dtype=bool)
+    mask_diel[:, :, ix_if:] = True
+    eps_r = np.where(mask_diel, eps_2, eps_1)
+
+    grid = Conforming3DGrid(
+        x_faces=x_faces, y_faces=y_faces, z_faces=z_faces,
+        x_centers=xc, y_centers=yc, z_centers=zc,
+        dx=dx, dy=dy, dz=dz,
+        mask_blade=mask_zero, mask_ground=mask_zero, mask_dielectric=mask_diel,
+        eps_r=eps_r, ground_sheet_mode="finite_thickness_0p25mm",
+    )
+
+    # Exact piecewise-linear potential: Phi(x, y, z) = -e_x*(x - x_if) - e_y0*y
+    x3 = xc[None, None, :]
+    y3 = yc[None, :, None]
+    pot = np.where(x3 < x_if, -e_x1 * (x3 - x_if), -e_x2 * (x3 - x_if)) - e_y0 * y3
+    pot = np.broadcast_to(pot, (nz, ny, nx)).copy()
+
+    # Supply exact analytical tangential fields (avoiding outer-wall BC distortion at outer boundaries)
+    ex = np.where(mask_diel, e_x2, e_x1)
+    ey = np.full((nz, ny, nx), e_y0, dtype=float)
+    ez = np.zeros((nz, ny, nx), dtype=float)
+
+    # Integrate box [iz=1:3, iy=1:3, ix=1:3] whose right X face ix_r=3 sits EXACTLY on the jump x_if!
+    homog_rejected = False
+    try:
+        integrate_conforming_maxwell_stress_box_x(
+            grid, pot, ex, ey, ez, 1, ix_if, 1, 3, 1, 3, medium_side="homogeneous_only"
+        )
+    except ValueError:
+        homog_rejected = True
+
+    f_inner, audit_in = integrate_conforming_maxwell_stress_box_x(
+        grid, pot, ex, ey, ez, 1, ix_if, 1, 3, 1, 3, medium_side="inner_one_sided", return_audit=True
+    )
+    f_outer, audit_out = integrate_conforming_maxwell_stress_box_x(
+        grid, pot, ex, ey, ez, 1, ix_if, 1, 3, 1, 3, medium_side="outer_one_sided", return_audit=True
+    )
+
+    # On box [1:3, 1:3, 1:3], left face ix=1 is in vacuum (eps_1); right face ix=3 is the jump!
+    # Under inner_one_sided, right face is ALSO in vacuum (eps_1) -> uniform field -> F_inner == 0 identically!
+    # Under outer_one_sided, right face is in dielectric (eps_2), so F_outer - F_inner = (T_xx(eps_2) - T_xx(eps_1)) * A_sub
+    # = -F_KH on dielectric!
+    area_sub = float((z_faces[3] - z_faces[1]) * (y_faces[3] - y_faces[1]))
+    dn = EPSILON_0 * eps_1 * e_x1
+    t_xx_1 = 0.5 * (dn**2 / (EPSILON_0 * eps_1) - EPSILON_0 * eps_1 * e_y0**2)
+    t_xx_2 = 0.5 * (dn**2 / (EPSILON_0 * eps_2) - EPSILON_0 * eps_2 * e_y0**2)
+    analytic_jump_force_n = float((t_xx_2 - t_xx_1) * area_sub)
+    observed_jump_force_n = float(f_outer - f_inner)
+    jump_rel_err = float(abs(observed_jump_force_n - analytic_jump_force_n) / max(abs(analytic_jump_force_n), 1e-18))
+
+    # Quantify the error of the forbidden harmonic-epsilon normal stress formula on unequal half-cells
+    w_l = 0.5 * dx[ix_if - 1]
+    w_r = 0.5 * dx[ix_if]
+    eps_harm = (w_l + w_r) / (w_l / eps_1 + w_r / eps_2)
+    ex_center = -(pot[1, 1, ix_if] - pot[1, 1, ix_if - 1]) / (w_l + w_r)
+    t_xx_harm = 0.5 * EPSILON_0 * eps_harm * (ex_center**2 - e_y0**2)
+    harm_vs_side1_rel_err = float(abs(t_xx_harm - t_xx_1) / max(abs(t_xx_1), 1e-18))
+    harm_vs_side2_rel_err = float(abs(t_xx_harm - t_xx_2) / max(abs(t_xx_2), 1e-18))
+
+    # Verify KH surface integral on the same face (outward normal from dielectric eps_2 -> vacuum eps_1 is -x)
+    f_kh_full, _ = compute_conforming_korteweg_helmholtz_dielectric_force_x(grid, pot, ey, ez)
+    area_full = float((z_faces[-1] - z_faces[0]) * (y_faces[-1] - y_faces[0]))
+    analytic_kh_full_n = float(-(t_xx_1 - t_xx_2) * area_full)  # n_x = -1 -> t_x = -1 * (T_xx_vac - T_xx_diel) -> wait: check sign!
+    # Wait: t_KH = n_x * 0.5 * [(1/eps_1 - 1/eps_2)*Dn^2/eps0 + eps0*(eps_2 - eps_1)*Et^2]
+    #            = (-1) * (T_xx_1 - T_xx_2) = T_xx_2 - T_xx_1!
+    analytic_kh_full_n = float((t_xx_2 - t_xx_1) * area_full)
+    kh_rel_err = float(abs(f_kh_full - analytic_kh_full_n) / max(abs(analytic_kh_full_n), 1e-18))
+
+    return {
+        "benchmark_id": "MANUFACTURED_3D_DIELECTRIC_INTERFACE_UNEQUAL_HALF_CELLS",
+        "homogeneous_only_rejected_mixed_face": homog_rejected,
+        "f_inner_uniform_vacuum_n": float(f_inner),
+        "observed_jump_force_n": observed_jump_force_n,
+        "analytic_jump_force_n": analytic_jump_force_n,
+        "jump_rel_err": jump_rel_err,
+        "kh_full_face_force_n": float(f_kh_full),
+        "analytic_kh_full_face_n": analytic_kh_full_n,
+        "kh_rel_err": kh_rel_err,
+        "forbidden_harmonic_vs_vacuum_rel_err": harm_vs_side1_rel_err,
+        "forbidden_harmonic_vs_dielectric_rel_err": harm_vs_side2_rel_err,
+        "audit_inner": audit_in,
+        "audit_outer": audit_out,
+        "passes": bool(homog_rejected and abs(f_inner) < 1e-12 and jump_rel_err < 1e-12 and kh_rel_err < 1e-12),
+    }
+
+
+def run_manufactured_unequal_half_cell_conductor_benchmark() -> Dict[str, Any]:
+    """Manufactured unequal-half-cell conductor & zero-thickness ground-sheet benchmark (P2-R10-F2).
+
+    Tests BOTH:
+        1. Finite-thickness conductor cell adjacent to unequal free cells (dx_left != dx_cond != dx_right),
+           verifying exact half-cell gradient distance (0.5 * dx_free) vs broken center-to-center distance.
+        2. Exact zero-thickness Dirichlet V = 0 ground sheet between unequal free cells, verifying
+           compute_conforming_face_fields(), compute_conforming_direct_conductor_force_x(), and
+           integrate_conforming_maxwell_stress_box_x() match exact analytical fields & forces to < 1e-12.
+    """
+    e_left = -2.0e5   # V/m on left of conductor (Phi = -e_left * (x - x_cl))
+    e_right = 5.0e5   # V/m on right of conductor (Phi = -e_right * (x - x_cr))
+    eps_val = 2.5
+
+    # Case A: Finite-thickness conductor at cell ix=2 (x in [0.005, 0.008], width 3 mm)
+    # Left free cell ix=1 width = 2 mm (w_l = 1 mm); right free cell ix=3 width = 6 mm (w_r = 3 mm)
+    x_faces_a = np.array([0.0, 0.003, 0.005, 0.008, 0.014, 0.020], dtype=float)
+    y_faces = np.array([0.0, 0.004, 0.008, 0.012], dtype=float)
+    z_faces = np.array([0.0, 0.005, 0.010, 0.015], dtype=float)
+    xc_a = 0.5 * (x_faces_a[:-1] + x_faces_a[1:])
+    yc = 0.5 * (y_faces[:-1] + y_faces[1:])
+    zc = 0.5 * (z_faces[:-1] + z_faces[1:])
+    dx_a, dy, dz = np.diff(x_faces_a), np.diff(y_faces), np.diff(z_faces)
+    nz, ny, nx_a = len(zc), len(yc), len(xc_a)
+
+    mask_blade_a = np.zeros((nz, ny, nx_a), dtype=bool)
+    mask_blade_a[:, :, 2] = True
+    mask_zero_a = np.zeros((nz, ny, nx_a), dtype=bool)
+    eps_a = np.full((nz, ny, nx_a), eps_val, dtype=float)
+    grid_a = Conforming3DGrid(
+        x_faces=x_faces_a, y_faces=y_faces, z_faces=z_faces,
+        x_centers=xc_a, y_centers=yc, z_centers=zc,
+        dx=dx_a, dy=dy, dz=dz,
+        mask_blade=mask_blade_a, mask_ground=mask_zero_a, mask_dielectric=mask_zero_a,
+        eps_r=eps_a, ground_sheet_mode="finite_thickness_0p25mm",
+    )
+    pot_a = np.zeros((nz, ny, nx_a), dtype=float)
+    for ix in range(nx_a):
+        if ix < 2:
+            pot_a[:, :, ix] = -e_left * (xc_a[ix] - x_faces_a[2])
+        elif ix > 2:
+            pot_a[:, :, ix] = -e_right * (xc_a[ix] - x_faces_a[3])
+        else:
+            pot_a[:, :, ix] = 0.0
+
+    ex_a = np.zeros_like(pot_a)
+    ex_a[:, :, :2] = e_left
+    ex_a[:, :, 3:] = e_right
+    ey_a = np.zeros_like(pot_a)
+    ez_a = np.zeros_like(pot_a)
+
+    area_sub = float((z_faces[2] - z_faces[1]) * (y_faces[2] - y_faces[1]))
+    area_full = float((z_faces[-1] - z_faces[0]) * (y_faces[-1] - y_faces[0]))
+    # Exact force on conductor: +0.5*eps0*eps*E_right^2*A - 0.5*eps0*eps*E_left^2*A
+    f_analytic_sub = float(0.5 * EPSILON_0 * eps_val * (e_right**2 - e_left**2) * area_sub)
+    f_analytic_full = float(0.5 * EPSILON_0 * eps_val * (e_right**2 - e_left**2) * area_full)
+
+    # Box tightly wrapping conductor cell ix=2 ([2:3]) so BOTH X faces are conductor-adjacent!
+    f_box_cond_adj = integrate_conforming_maxwell_stress_box_x(
+        grid_a, pot_a, ex_a, ey_a, ez_a, 2, 3, 1, 2, 1, 2, medium_side="homogeneous_only"
+    )
+    f_direct_a = compute_conforming_direct_conductor_force_x(grid_a, pot_a, conductor="blade")
+    err_box_a = float(abs(f_box_cond_adj - f_analytic_sub) / abs(f_analytic_sub))
+    err_direct_a = float(abs(f_direct_a - f_analytic_full) / abs(f_analytic_full))
+
+    # Case B: Exact zero-thickness Dirichlet V=0 ground sheet on face ix=2 (x = 0.005)
+    # Left cell ix=1 width = 2 mm, right cell ix=2 width = 6 mm (unequal half-cells!)
+    x_faces_b = np.array([0.0, 0.003, 0.005, 0.011, 0.017], dtype=float)
+    xc_b = 0.5 * (x_faces_b[:-1] + x_faces_b[1:])
+    dx_b = np.diff(x_faces_b)
+    nx_b = len(xc_b)
+    mask_zero_b = np.zeros((nz, ny, nx_b), dtype=bool)
+    eps_b = np.full((nz, ny, nx_b), eps_val, dtype=float)
+    grid_b = Conforming3DGrid(
+        x_faces=x_faces_b, y_faces=y_faces, z_faces=z_faces,
+        x_centers=xc_b, y_centers=yc, z_centers=zc,
+        dx=dx_b, dy=dy, dz=dz,
+        mask_blade=mask_zero_b, mask_ground=mask_zero_b, mask_dielectric=mask_zero_b,
+        eps_r=eps_b, ground_sheet_mode="zero_thickness_sheet",
+        ground_face_ix=2, ground_face_iy_slice=(0, ny), ground_face_iz_slice=(0, nz),
+    )
+    pot_b = np.zeros((nz, ny, nx_b), dtype=float)
+    for ix in range(nx_b):
+        if ix < 2:
+            pot_b[:, :, ix] = -e_left * (xc_b[ix] - x_faces_b[2])
+        else:
+            pot_b[:, :, ix] = -e_right * (xc_b[ix] - x_faces_b[2])
+
+    ex_b_rec, _, _ = compute_conforming_face_fields(grid_b, pot_b)
+    # Interior cells adjacent to zero-thickness sheet (ix=1 on left, ix=2 on right) must recover exact fields!
+    # Note: outer wall faces at ix=0 and ix=nx_b-1 have V=0 wall BC, so check exact face reconstruction at ix=1 (left) and ix=2 (right)
+    # For cell ix=1: left face is between ix=0 and ix=1 (exact linear -> e_left), right face is sheet (exact half-cell -> e_left)!
+    # For cell ix=2: left face is sheet (exact half-cell -> e_right), right face is between ix=2 and ix=3 (exact linear -> e_right)!
+    ex_left_rec = float(ex_b_rec[1, 1, 1])
+    ex_right_rec = float(ex_b_rec[1, 1, 2])
+    err_ex_left_sheet = float(abs(ex_left_rec - e_left) / abs(e_left))
+    err_ex_right_sheet = float(abs(ex_right_rec - e_right) / abs(e_right))
+
+    f_direct_sheet = compute_conforming_direct_conductor_force_x(grid_b, pot_b, conductor="ground")
+    err_direct_sheet = float(abs(f_direct_sheet - f_analytic_full) / abs(f_analytic_full))
+
+    # Homogeneous stress box surrounding the zero-thickness sheet (ix=1 to ix=3)
+    ey_b = np.zeros_like(pot_b)
+    ez_b = np.zeros_like(pot_b)
+    f_box_sheet = integrate_conforming_maxwell_stress_box_x(
+        grid_b, pot_b, ex_b_rec, ey_b, ez_b, 1, 3, 1, 2, 1, 2, medium_side="homogeneous_only"
+    )
+    err_box_sheet = float(abs(f_box_sheet - f_analytic_sub) / abs(f_analytic_sub))
+
+    return {
+        "benchmark_id": "MANUFACTURED_UNEQUAL_HALF_CELL_CONDUCTOR_AND_ZERO_SHEET",
+        "finite_conductor_box_rel_err": err_box_a,
+        "finite_conductor_direct_rel_err": err_direct_a,
+        "zero_sheet_ex_left_rel_err": err_ex_left_sheet,
+        "zero_sheet_ex_right_rel_err": err_ex_right_sheet,
+        "zero_sheet_direct_force_rel_err": err_direct_sheet,
+        "zero_sheet_surrounding_box_rel_err": err_box_sheet,
+        "passes": bool(
+            err_box_a < 1e-12
+            and err_direct_a < 1e-12
+            and err_ex_left_sheet < 1e-12
+            and err_ex_right_sheet < 1e-12
+            and err_direct_sheet < 1e-12
+            and err_box_sheet < 1e-12
+        ),
+    }
+
+
+def compute_contour_offset_sensitivity(
+    grid: Conforming3DGrid,
+    pot_3d: np.ndarray,
+    ex: np.ndarray,
+    ey: np.ndarray,
+    ez: np.ndarray,
+    ax_l: int,
+    ax_r: int,
+    ay_l: int,
+    ay_r: int,
+    az_l: int,
+    az_r: int,
+    bx_l: int,
+    bx_r: int,
+    by_l: int,
+    by_r: int,
+    bz_l: int,
+    bz_r: int,
+    electrode_medium_side: str = "inner_one_sided",
+) -> Dict[str, Any]:
+    """Measure Maxwell-stress contour-offset sensitivity on a fixed solved potential field (P2-R10-F2)."""
+    nz, ny, nx = grid.shape
+    f_art_nom = integrate_conforming_maxwell_stress_box_x(
+        grid, pot_3d, ex, ey, ez, ax_l, ax_r, ay_l, ay_r, az_l, az_r, medium_side="homogeneous_only"
+    )
+    # Shift article outer vacuum box outward by 1 cell on all 6 faces (strictly inside vacuum)
+    ax_l2 = max(1, ax_l - 1)
+    ax_r2 = min(nx - 1, ax_r + 1)
+    ay_l2 = max(1, ay_l - 1)
+    ay_r2 = min(ny - 1, ay_r + 1)
+    az_l2 = max(1, az_l - 1)
+    az_r2 = min(nz - 1, az_r + 1)
+    f_art_shifted = integrate_conforming_maxwell_stress_box_x(
+        grid, pot_3d, ex, ey, ez, ax_l2, ax_r2, ay_l2, ay_r2, az_l2, az_r2, medium_side="homogeneous_only"
+    )
+    art_diff = abs(f_art_shifted - f_art_nom)
+
+    # Shift blade X gap contour by -1 cell (staying strictly inside the free gap between ground and blade)
+    f_blade_nom = integrate_conforming_maxwell_stress_box_x(
+        grid, pot_3d, ex, ey, ez, bx_l, bx_r, by_l, by_r, bz_l, bz_r, medium_side=electrode_medium_side
+    )
+    bx_l_shift = bx_l - 1 if (bx_l - 1) > grid.ix_gnd_r else bx_l + 1
+    if bx_l_shift < grid.ix_tip and bx_l_shift > grid.ix_gnd_r:
+        f_blade_shifted = integrate_conforming_maxwell_stress_box_x(
+            grid, pot_3d, ex, ey, ez, bx_l_shift, bx_r, by_l, by_r, bz_l, bz_r, medium_side=electrode_medium_side
+        )
+        blade_diff = abs(f_blade_shifted - f_blade_nom)
+    else:
+        f_blade_shifted = f_blade_nom
+        blade_diff = 0.0
+
+    return {
+        "article_contour_nominal_n": float(f_art_nom),
+        "article_contour_shifted_n": float(f_art_shifted),
+        "article_contour_offset_abs_diff_n": float(art_diff),
+        "article_contour_offset_rel_diff": float(art_diff / max(abs(f_art_nom), 1e-12)),
+        "blade_contour_nominal_n": float(f_blade_nom),
+        "blade_contour_shifted_n": float(f_blade_shifted),
+        "blade_contour_offset_abs_diff_n": float(blade_diff),
+        "blade_contour_offset_rel_diff": float(blade_diff / max(abs(f_blade_nom), 1e-12)),
+    }
 
 
 def compute_conforming_direct_wall_force_x(
@@ -1569,6 +2503,8 @@ class ConformingFig21SolveResult:
     coenergy_j: float
     blade_force_x_n: float
     ground_force_x_n: float
+    blade_direct_surface_force_x_n: float
+    ground_direct_surface_force_x_n: float
     article_outer_box_force_x_n: float
     dielectric_contour_diff_x_n: float
     dielectric_interface_kh_x_n: float
@@ -1576,7 +2512,10 @@ class ConformingFig21SolveResult:
     dielectric_three_way_rel_discrepancy: Optional[float]
     dielectric_three_way_abs_discrepancy_n: Optional[float]
     dielectric_closure_status: str
+    dielectric_closure_note: str
     dielectric_interface_metadata: Dict[str, Any]
+    stress_box_audit: Dict[str, Any]
+    contour_offset_sensitivity: Dict[str, Any]
     physical_wall_reaction_x_n: float
     net_system_force_x_n: float
     relative_closure_residual: float
@@ -1596,6 +2535,9 @@ def solve_conforming_fig21_3d(
     dielectric_pad_x_m: float = 0.001,
     rtol: float = DEFAULT_SOLVER_RTOL,
     maxiter: int = DEFAULT_SOLVER_MAXITER,
+    fixed_near_body_margin_x_m: Optional[float] = None,
+    fixed_near_body_margin_y_m: Optional[float] = None,
+    fixed_near_body_margin_z_m: Optional[float] = None,
 ) -> ConformingFig21SolveResult:
     """Solve the declared 3D FIG. 21 (or single-blade) assembly on a physically fixed conforming grid."""
     if params is None:
@@ -1622,6 +2564,9 @@ def solve_conforming_fig21_3d(
         ground_sheet_mode=ground_sheet_mode,
         dielectric_x_shift_m=0.0,
         dielectric_pad_x_m=pad_x,
+        fixed_near_body_margin_x_m=fixed_near_body_margin_x_m,
+        fixed_near_body_margin_y_m=fixed_near_body_margin_y_m,
+        fixed_near_body_margin_z_m=fixed_near_body_margin_z_m,
     )
     pot, rel_res, coenergy_j, cg_info = solve_conforming_3d_linear_system(
         grid, voltage_v=params.applied_voltage_v, rtol=rtol, maxiter=maxiter
@@ -1637,20 +2582,17 @@ def solve_conforming_fig21_3d(
     kz = int(z_refinement_level) if z_refinement_level is not None else int(refinement_level)
     ext_z = max(1, kz)
 
-    # For blade & ground inside dielectric potting, keep boxes strictly INSIDE the dielectric
-    # region (when has_diel) so blade+ground boxes measure electrode forces in dielectric medium
-    # while article box sits strictly in vacuum OUTSIDE the dielectric!
+    # For blade & ground inside dielectric potting, pad_x has >= 2*k cells even at k=1 so
+    # bx_r and gx_l sit STRICTLY inside homogeneous dielectric (never touching conductor faces!).
     if has_diel and pad_x > 0.0:
         bx_l = gap_mid_ix
-        bx_r = min(nx - 1, grid.ix_base_r)  # Inside dielectric pad or at interface? Use midpoint of right pad!
         ix_diel_r = _find_exact_face_index(grid.x_faces, grid.feature_coords_m["x_diel_r"])
         ix_diel_l = _find_exact_face_index(grid.x_faces, grid.feature_coords_m["x_diel_l"])
-        # Place blade right face inside dielectric if pad has >=2 cells, else at ix_base_r
-        bx_r = (grid.ix_base_r + ix_diel_r) // 2 if (ix_diel_r - grid.ix_base_r) >= 2 else grid.ix_base_r
-        gx_l = (ix_diel_l + grid.ix_gnd_l) // 2 if (grid.ix_gnd_l - ix_diel_l) >= 2 else grid.ix_gnd_l
+        bx_r = (grid.ix_base_r + ix_diel_r) // 2
+        gx_l = (ix_diel_l + grid.ix_gnd_l) // 2
         gx_r = gap_mid_ix
 
-        # Article outer box strictly in VACUUM surrounding entire dielectric + electrodes
+        # Article outer box strictly in HOMOGENEOUS VACUUM surrounding entire dielectric + electrodes
         ax_l = max(1, ix_diel_l - ext_x)
         ax_r = min(nx - 1, ix_diel_r + ext_x)
     else:
@@ -1671,32 +2613,66 @@ def solve_conforming_fig21_3d(
     ay_r = max(by_r, gy_r)
     az_l, az_r = bz_l, bz_r
 
-    # Note: when has_diel, blade/ground boxes must not cross y/z dielectric-vacuum boundaries if we
-    # want F_article_vac - (F_blade_in_diel + F_ground_in_diel) to equal the X-face dielectric force!
-    # Keep y/z faces of blade/ground boxes aligned with dielectric/electrode extent when has_diel:
+    # Electrode boxes:
+    # - In vacuum: strictly homogeneous_only (fail-closed)
+    # - In dielectric potting: explicit inner_one_sided constitutive dielectric stress on Y/Z
+    #   dielectric-vacuum boundaries (where T_xy = E_x*D_y and T_xz = E_x*D_z have zero jump)
+    #   and exact conductor half-cell distances on any conductor-adjacent face (P2-R10-F2).
     if has_diel:
         iy_d_min = min(grid.iy_gnd_min, grid.iy_base_min)
         iy_d_max = max(grid.iy_gnd_max, grid.iy_base_max)
-        f_blade = integrate_conforming_maxwell_stress_box_x(
-            grid, pot, ex, ey, ez, bx_l, bx_r, iy_d_min, iy_d_max, grid.iz_min, grid.iz_max
+        elec_by_l, elec_by_r = iy_d_min, iy_d_max
+        elec_bz_l, elec_bz_r = grid.iz_min, grid.iz_max
+        elec_side = "inner_one_sided"
+        f_blade, blade_audit = integrate_conforming_maxwell_stress_box_x(
+            grid, pot, ex, ey, ez, bx_l, bx_r, elec_by_l, elec_by_r, elec_bz_l, elec_bz_r,
+            medium_side=elec_side, return_audit=True,
         )
-        f_ground = integrate_conforming_maxwell_stress_box_x(
-            grid, pot, ex, ey, ez, gx_l, gx_r, iy_d_min, iy_d_max, grid.iz_min, grid.iz_max
+        f_ground, ground_audit = integrate_conforming_maxwell_stress_box_x(
+            grid, pot, ex, ey, ez, gx_l, gx_r, elec_by_l, elec_by_r, elec_bz_l, elec_bz_r,
+            medium_side=elec_side, return_audit=True,
         )
     else:
-        f_blade = integrate_conforming_maxwell_stress_box_x(
-            grid, pot, ex, ey, ez, bx_l, bx_r, by_l, by_r, bz_l, bz_r
+        elec_by_l, elec_by_r = by_l, by_r
+        elec_bz_l, elec_bz_r = bz_l, bz_r
+        elec_side = "homogeneous_only"
+        f_blade, blade_audit = integrate_conforming_maxwell_stress_box_x(
+            grid, pot, ex, ey, ez, bx_l, bx_r, by_l, by_r, bz_l, bz_r,
+            medium_side="homogeneous_only", return_audit=True,
         )
-        f_ground = integrate_conforming_maxwell_stress_box_x(
-            grid, pot, ex, ey, ez, gx_l, gx_r, gy_l, gy_r, bz_l, bz_r
+        f_ground, ground_audit = integrate_conforming_maxwell_stress_box_x(
+            grid, pot, ex, ey, ez, gx_l, gx_r, gy_l, gy_r, bz_l, bz_r,
+            medium_side="homogeneous_only", return_audit=True,
         )
 
-    f_article = integrate_conforming_maxwell_stress_box_x(
-        grid, pot, ex, ey, ez, ax_l, ax_r, ay_l, ay_r, az_l, az_r
+    # Article outer box MUST ALWAYS sit in 100% homogeneous vacuum (fail-closed!)
+    f_article, article_audit = integrate_conforming_maxwell_stress_box_x(
+        grid, pot, ex, ey, ez, ax_l, ax_r, ay_l, ay_r, az_l, az_r,
+        medium_side="homogeneous_only", return_audit=True,
     )
     f_wall = compute_conforming_direct_wall_force_x(grid, pot)
 
-    # Dielectric forces
+    # Independent direct conductor surface traction (exact half-cell Dirichlet faces, P2-R10-F2)
+    f_blade_direct = compute_conforming_direct_conductor_force_x(grid, pot, conductor="blade")
+    f_ground_direct = compute_conforming_direct_conductor_force_x(grid, pot, conductor="ground")
+
+    # Contour-offset sensitivity diagnostic on fixed potential field (P2-R10-F2)
+    contour_sens = compute_contour_offset_sensitivity(
+        grid, pot, ex, ey, ez,
+        ax_l, ax_r, ay_l, ay_r, az_l, az_r,
+        bx_l, bx_r, elec_by_l, elec_by_r, elec_bz_l, elec_bz_r,
+        electrode_medium_side=elec_side,
+    )
+
+    stress_audit = {
+        "blade_box": blade_audit,
+        "ground_box": ground_audit,
+        "article_vacuum_box": article_audit,
+        "direct_vs_contour_blade_abs_diff_n": float(abs(f_blade_direct - f_blade)),
+        "direct_vs_contour_ground_abs_diff_n": float(abs(f_ground_direct - f_ground)),
+    }
+
+    # Dielectric forces (retained strictly separate: contour, Korteweg-Helmholtz, virtual work)
     f_diel_contour = float(f_article - (f_blade + f_ground)) if has_diel else 0.0
     f_diel_kh, kh_meta = (
         compute_conforming_korteweg_helmholtz_dielectric_force_x(grid, pot, ey, ez)
@@ -1708,7 +2684,6 @@ def solve_conforming_fig21_3d(
     diel_rel_disc: Optional[float] = None
     diel_abs_disc: Optional[float] = None
     if has_diel and compute_dielectric_virtual_work and pad_x > 0.0:
-        # Smooth conforming perturbation of dielectric-vacuum X faces (+-delta_x) at fixed electrode voltage
         delta_x = min(2e-5, 0.1 * pad_x / refinement_level)
         grid_p = build_conforming_3d_grid(
             params,
@@ -1717,6 +2692,9 @@ def solve_conforming_fig21_3d(
             ground_sheet_mode=ground_sheet_mode,
             dielectric_x_shift_m=+delta_x,
             dielectric_pad_x_m=pad_x,
+            fixed_near_body_margin_x_m=fixed_near_body_margin_x_m,
+            fixed_near_body_margin_y_m=fixed_near_body_margin_y_m,
+            fixed_near_body_margin_z_m=fixed_near_body_margin_z_m,
         )
         _, _, w_plus, _ = solve_conforming_3d_linear_system(
             grid_p, voltage_v=params.applied_voltage_v, rtol=min(rtol, 1e-11), maxiter=maxiter
@@ -1728,6 +2706,9 @@ def solve_conforming_fig21_3d(
             ground_sheet_mode=ground_sheet_mode,
             dielectric_x_shift_m=-delta_x,
             dielectric_pad_x_m=pad_x,
+            fixed_near_body_margin_x_m=fixed_near_body_margin_x_m,
+            fixed_near_body_margin_y_m=fixed_near_body_margin_y_m,
+            fixed_near_body_margin_z_m=fixed_near_body_margin_z_m,
         )
         _, _, w_minus, _ = solve_conforming_3d_linear_system(
             grid_m, voltage_v=params.applied_voltage_v, rtol=min(rtol, 1e-11), maxiter=maxiter
@@ -1746,15 +2727,24 @@ def solve_conforming_fig21_3d(
             if diel_rel_disc <= DIELECTRIC_CLOSURE_REL_TOL
             else "CONFORMING_THREE_WAY_EXCEEDS_REL_TOL"
         )
+        diel_note = (
+            f"Three-way dielectric comparison (KH={f_diel_kh:.6e} N, contour={f_diel_contour:.6e} N, "
+            f"VW={f_diel_vw:.6e} N): max abs discrepancy={diel_abs_disc:.3e} N ({diel_rel_disc:.2%}). "
+            "Passing the 5% relative cross-check tolerance NEVER establishes 23.7 uN physical discrimination."
+        )
     elif has_diel:
         diel_abs_disc = float(abs(f_diel_kh - f_diel_contour))
         diel_rel_disc = float(diel_abs_disc / max(abs(f_diel_kh), abs(f_diel_contour), 1e-12))
         diel_status = "CONFORMING_INTERFACE_AND_CONTOUR_ONLY_VW_NOT_RUN"
+        diel_note = (
+            f"Two-way dielectric comparison (KH={f_diel_kh:.6e} N, contour={f_diel_contour:.6e} N): "
+            f"abs discrepancy={diel_abs_disc:.3e} N ({diel_rel_disc:.2%}); VW not run."
+        )
     else:
         diel_status = "VACUUM_NO_DIELECTRIC"
+        diel_note = "Vacuum configuration (eps_r = 1.0); no dielectric body."
 
-    # Whole-system net force: F_article (which = F_blade + F_ground + F_diel_contour) + F_wall,
-    # OR explicitly using independent Korteweg-Helmholtz dielectric force so net residual tests closure!
+    # Whole-system net force using independent Korteweg-Helmholtz dielectric force so net residual tests closure!
     f_diel_used = f_diel_kh if has_diel else 0.0
     f_net = float(f_blade + f_ground + f_diel_used + f_wall)
     char_f = max(abs(f_blade), abs(f_ground), abs(f_article), 1e-12)
@@ -1804,6 +2794,8 @@ def solve_conforming_fig21_3d(
         coenergy_j=float(coenergy_j),
         blade_force_x_n=float(f_blade),
         ground_force_x_n=float(f_ground),
+        blade_direct_surface_force_x_n=float(f_blade_direct),
+        ground_direct_surface_force_x_n=float(f_ground_direct),
         article_outer_box_force_x_n=float(f_article),
         dielectric_contour_diff_x_n=float(f_diel_contour),
         dielectric_interface_kh_x_n=float(f_diel_kh),
@@ -1811,7 +2803,10 @@ def solve_conforming_fig21_3d(
         dielectric_three_way_rel_discrepancy=diel_rel_disc,
         dielectric_three_way_abs_discrepancy_n=diel_abs_disc,
         dielectric_closure_status=diel_status,
+        dielectric_closure_note=diel_note,
         dielectric_interface_metadata=kh_meta,
+        stress_box_audit=stress_audit,
+        contour_offset_sensitivity=contour_sens,
         physical_wall_reaction_x_n=float(f_wall),
         net_system_force_x_n=float(f_net),
         relative_closure_residual=rel_closure,
@@ -1823,16 +2818,41 @@ def solve_conforming_fig21_3d(
     )
 
 
+def _measure_near_body_face_drift(
+    ref_grid: Conforming3DGrid, expanded_grid: Conforming3DGrid
+) -> float:
+    """Measure max coordinate drift of expanded_grid faces inside the exact 1.0x reference box."""
+    max_drift = 0.0
+    for ref_arr, exp_arr in (
+        (ref_grid.x_faces, expanded_grid.x_faces),
+        (ref_grid.y_faces, expanded_grid.y_faces),
+        (ref_grid.z_faces, expanded_grid.z_faces),
+    ):
+        lo, hi = float(ref_arr[0]) - 1e-12, float(ref_arr[-1]) + 1e-12
+        sub = exp_arr[(exp_arr >= lo) & (exp_arr <= hi)]
+        if len(sub) != len(ref_arr):
+            return float("inf")
+        max_drift = max(max_drift, float(np.max(np.abs(sub - ref_arr))))
+    return max_drift
+
+
 def run_conforming_fig21_full_article_convergence_study(
     levels: Tuple[int, ...] = (1, 2, 3),
     params: Optional[ExodusPatentParameters] = None,
     ground_sheet_mode: str = "finite_thickness_0p25mm",
     compute_dielectric_virtual_work: bool = True,
-    per_grid_clearance_multipliers: Optional[Tuple[float, ...]] = (1.0, 1.5, 2.0),
+    per_grid_clearance_multipliers: Optional[Tuple[float, ...]] = (1.0, 1.5, 2.0, 3.0),
+    run_solver_tolerance_check: bool = True,
 ) -> Dict[str, Any]:
     """Run full declared 101.6 mm FIG. 21 >=3-level physically matched conforming study.
 
-    Addresses P2-R9-F1, P2-R9-F2, P2-R9-F3, and P2-R9-F4 together on the declared 101.6 mm geometry!
+    Addresses P2-R9-F1..F4 & P2-R10-F2..F4 together on the declared 101.6 mm geometry:
+        - Exact fixed physical feature breakpoints across all levels (0.0 m drift)
+        - Per-grid >=4-clearance domain sweeps (1.0x, 1.5x, 2.0x + independent 3.0x holdout)
+          with bit-for-bit invariant 1.0x near-body collar mesh (zero near-body confounding!)
+          and all domain estimates strictly referenced to the evaluated 1.0x solve
+        - Per-body convergence across blade, ground, dielectric (KH/contour/VW), wall, net,
+          h1_literal, and h1_half_factor with explicit proxy classification & solver-rtol sensitivity check.
     """
     if len(levels) < 3:
         raise ValueError("Full-article convergence study requires >= 3 matched refinement levels")
@@ -1845,6 +2865,8 @@ def run_conforming_fig21_full_article_convergence_study(
             enclosure_margin_z_m=0.0127,
         )
 
+    has_diel = abs(params.dielectric_relative_permittivity - 1.0) > 1e-12
+    pad_x = 0.001 if has_diel else 0.0
     solves: List[ConformingFig21SolveResult] = []
     domain_studies: List[Dict[str, Any]] = []
 
@@ -1858,8 +2880,14 @@ def run_conforming_fig21_full_article_convergence_study(
         solves.append(res_k)
 
         if per_grid_clearance_multipliers is not None:
-            # Evaluate >=3 domain clearances DIRECTLY on this exact grid level k (NEVER copied!)
-            c_blade, c_gnd, c_diel, c_wall, c_net = [], [], [], [], []
+            ref_grid_k = build_conforming_3d_grid(
+                params,
+                refinement_level=k,
+                ground_sheet_mode=ground_sheet_mode,
+                dielectric_pad_x_m=pad_x,
+            )
+            c_blade, c_gnd, c_diel, c_wall, c_net, c_h1_lit, c_h1_half = [], [], [], [], [], [], []
+            max_nb_drift = 0.0
             for mult in per_grid_clearance_multipliers:
                 if abs(mult - 1.0) < 1e-12:
                     r_m = res_k
@@ -1870,17 +2898,32 @@ def run_conforming_fig21_full_article_convergence_study(
                         enclosure_margin_y_m=params.enclosure_margin_y_m * mult,
                         enclosure_margin_z_m=params.enclosure_margin_z_m * mult,
                     )
+                    exp_grid_k = build_conforming_3d_grid(
+                        p_m,
+                        refinement_level=k,
+                        ground_sheet_mode=ground_sheet_mode,
+                        dielectric_pad_x_m=pad_x,
+                        fixed_near_body_margin_x_m=params.enclosure_margin_x_m,
+                        fixed_near_body_margin_y_m=params.enclosure_margin_y_m,
+                        fixed_near_body_margin_z_m=params.enclosure_margin_z_m,
+                    )
+                    max_nb_drift = max(max_nb_drift, _measure_near_body_face_drift(ref_grid_k, exp_grid_k))
                     r_m = solve_conforming_fig21_3d(
                         params=p_m,
                         refinement_level=k,
                         ground_sheet_mode=ground_sheet_mode,
                         compute_dielectric_virtual_work=False,
+                        fixed_near_body_margin_x_m=params.enclosure_margin_x_m,
+                        fixed_near_body_margin_y_m=params.enclosure_margin_y_m,
+                        fixed_near_body_margin_z_m=params.enclosure_margin_z_m,
                     )
                 c_blade.append(r_m.blade_force_x_n)
                 c_gnd.append(r_m.ground_force_x_n)
                 c_diel.append(r_m.dielectric_interface_kh_x_n)
                 c_wall.append(r_m.physical_wall_reaction_x_n)
                 c_net.append(r_m.net_system_force_x_n)
+                c_h1_lit.append(r_m.h1_3d_literal_eq11_force_n)
+                c_h1_half.append(r_m.h1_3d_half_factor_force_n)
 
             dom_q = qualify_domain_clearance_sweep(
                 clearance_multipliers=per_grid_clearance_multipliers,
@@ -1889,13 +2932,18 @@ def run_conforming_fig21_full_article_convergence_study(
                 dielectric_forces_n=c_diel,
                 physical_wall_reactions_n=c_wall,
                 net_system_forces_n=c_net,
+                h1_literal_forces_n=c_h1_lit,
+                h1_half_factor_forces_n=c_h1_half,
                 grid_label=f"conforming_fig21_101p6mm_level_{k}",
                 refinement_level=k,
+                evaluated_clearance_multiplier=1.0,
+                near_body_mesh_invariance_verified=bool(max_nb_drift <= 1e-12),
+                max_near_body_face_drift_m=max_nb_drift,
             )
             domain_studies.append(asdict(dom_q))
 
     spacings = [s.effective_lateral_h_m for s in solves]
-    solver_res_forces = [abs(s.blade_force_x_n) * s.solver_residual for s in solves]
+    solver_res_proxies = [abs(s.blade_force_x_n) * s.solver_residual for s in solves]
 
     per_body_series = {
         "blade": [s.blade_force_x_n for s in solves],
@@ -1904,6 +2952,7 @@ def run_conforming_fig21_full_article_convergence_study(
         "dielectric_contour": [s.dielectric_contour_diff_x_n for s in solves],
         "wall": [s.physical_wall_reaction_x_n for s in solves],
         "net": [s.net_system_force_x_n for s in solves],
+        "h1_literal": [s.h1_3d_literal_eq11_force_n for s in solves],
         "h1_half_factor": [s.h1_3d_half_factor_force_n for s in solves],
     }
     if all(s.dielectric_virtual_work_x_n is not None for s in solves):
@@ -1914,12 +2963,44 @@ def run_conforming_fig21_full_article_convergence_study(
             compute_multilevel_convergence_metrics(
                 grid_spacings_m=spacings,
                 values_n=vals,
-                solver_residual_forces_n=solver_res_forces,
+                solver_residual_forces_n=solver_res_proxies,
                 quantity_name=name,
+                solver_residual_classification="ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
             )
         )
         for name, vals in per_body_series.items()
     }
+
+    # Empirical solver-tolerance tightening sensitivity control (rtol=1e-10 vs 1e-12 on mid level; P2-R10-F4)
+    solver_tol_check: Optional[Dict[str, Any]] = None
+    if run_solver_tolerance_check:
+        k_check = levels[1] if len(levels) >= 2 else levels[0]
+        r_nom = solves[1] if len(levels) >= 2 else solves[0]
+        r_tight = solve_conforming_fig21_3d(
+            params=params,
+            refinement_level=k_check,
+            ground_sheet_mode=ground_sheet_mode,
+            compute_dielectric_virtual_work=False,
+            rtol=1e-12,
+        )
+        tol_diffs = {
+            "blade_n": float(abs(r_tight.blade_force_x_n - r_nom.blade_force_x_n)),
+            "ground_n": float(abs(r_tight.ground_force_x_n - r_nom.ground_force_x_n)),
+            "dielectric_kh_n": float(abs(r_tight.dielectric_interface_kh_x_n - r_nom.dielectric_interface_kh_x_n)),
+            "wall_n": float(abs(r_tight.physical_wall_reaction_x_n - r_nom.physical_wall_reaction_x_n)),
+            "net_n": float(abs(r_tight.net_system_force_x_n - r_nom.net_system_force_x_n)),
+            "h1_half_factor_n": float(abs(r_tight.h1_3d_half_factor_force_n - r_nom.h1_3d_half_factor_force_n)),
+        }
+        solver_tol_check = {
+            "refinement_level": int(k_check),
+            "rtol_nominal": DEFAULT_SOLVER_RTOL,
+            "rtol_tight": 1e-12,
+            "residual_nominal": float(r_nom.solver_residual),
+            "residual_tight": float(r_tight.solver_residual),
+            "per_body_abs_force_shift_n": tol_diffs,
+            "max_empirical_solver_force_shift_n": float(max(tol_diffs.values())),
+            "classification": "EMPIRICAL_RTOL_TIGHTENING_SENSITIVITY_CHECK_NOT_CERTIFIED_ERROR_BOUND",
+        }
 
     # Verify exact physical geometry invariance across all levels
     ref_coords = solves[0].feature_coords_m
@@ -1930,6 +3011,8 @@ def run_conforming_fig21_full_article_convergence_study(
 
     core_bodies = ("blade", "ground", "dielectric_kh", "wall", "net")
     all_core_qualified = all(per_body_conv[b]["is_asymptotic_qualified"] for b in core_bodies)
+    all_core_abs_pass = all(per_body_conv[b]["passes_predeclared_abs_criterion"] for b in core_bodies)
+    all_core_rel_pass = all(per_body_conv[b]["passes_predeclared_rel_criterion"] for b in core_bodies)
     max_qualified_mesh_err = (
         float(max(per_body_conv[b]["gci_error_estimate_n"] for b in core_bodies))
         if all_core_qualified
@@ -1957,11 +3040,17 @@ def run_conforming_fig21_full_article_convergence_study(
         "solves": [asdict(s) for s in solves],
         "per_body_convergence": per_body_conv,
         "all_core_bodies_asymptotically_qualified": all_core_qualified,
+        "all_core_bodies_validated_bounds": False,
+        "all_core_bodies_pass_abs_criterion": all_core_abs_pass,
+        "all_core_bodies_pass_rel_criterion": all_core_rel_pass,
         "max_qualified_core_mesh_error_n": max_qualified_mesh_err,
         "max_core_diagnostic_envelope_n": max_diag_envelope,
+        "solver_residual_proxy_classification": "ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
+        "solver_tolerance_sensitivity_check": solver_tol_check,
         "per_grid_domain_studies": domain_studies,
         "dielectric_three_way_contracts": diel_contracts,
         "finest_dielectric_three_way_rel_discrepancy": finest.dielectric_three_way_rel_discrepancy,
+        "finest_dielectric_three_way_abs_discrepancy_n": finest.dielectric_three_way_abs_discrepancy_n,
         "finest_net_system_force_x_n": finest.net_system_force_x_n,
         "discriminating_threshold_n": DISCRIMINATING_THRESHOLD_N,
         "finest_exceeds_23p7_uN_target": bool(
@@ -1969,7 +3058,7 @@ def run_conforming_fig21_full_article_convergence_study(
             or abs(finest.net_system_force_x_n) >= DISCRIMINATING_THRESHOLD_N
             or (
                 domain_studies
-                and domain_studies[-1]["finite_box_placement_sensitivity_n"] >= DISCRIMINATING_THRESHOLD_N
+                and domain_studies[-1]["observed_shift_from_evaluated_to_largest_n"] >= DISCRIMINATING_THRESHOLD_N
             )
         ),
     }
@@ -1981,7 +3070,7 @@ def run_conforming_fig21_axial_convergence_study(
     params: Optional[ExodusPatentParameters] = None,
     ground_sheet_mode: str = "finite_thickness_0p25mm",
 ) -> AxialStudyProvenance:
-    """Run >=3-level axial (z) convergence study on declared 101.6 mm FIG. 21 across ALL bodies."""
+    """Run >=3-level axial (z) convergence study on declared 101.6 mm FIG. 21 across ALL bodies + H1 (P2-R10-F4)."""
     if len(z_levels) < 3:
         raise ValueError("Axial convergence study requires >= 3 z refinement levels")
     if params is None:
@@ -2005,7 +3094,7 @@ def run_conforming_fig21_axial_convergence_study(
     ]
     dz_levels = tuple(s.effective_axial_dz_m for s in solves)
     ratios = tuple(dz_levels[i] / dz_levels[i + 1] for i in range(len(dz_levels) - 1))
-    res_forces = [abs(s.blade_force_x_n) * s.solver_residual for s in solves]
+    res_proxies = [abs(s.blade_force_x_n) * s.solver_residual for s in solves]
 
     body_map = {
         "blade": [s.blade_force_x_n for s in solves],
@@ -2013,42 +3102,202 @@ def run_conforming_fig21_axial_convergence_study(
         "dielectric_kh": [s.dielectric_interface_kh_x_n for s in solves],
         "wall": [s.physical_wall_reaction_x_n for s in solves],
         "net": [s.net_system_force_x_n for s in solves],
+        "h1_literal": [s.h1_3d_literal_eq11_force_n for s in solves],
+        "h1_half_factor": [s.h1_3d_half_factor_force_n for s in solves],
     }
     records = {
         name: asdict(
             compute_multilevel_convergence_metrics(
                 grid_spacings_m=dz_levels,
                 values_n=vals,
-                solver_residual_forces_n=res_forces,
+                solver_residual_forces_n=res_proxies,
                 quantity_name=f"axial_{name}",
+                solver_residual_classification="ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
             )
         )
         for name, vals in body_map.items()
     }
-    all_qual = all(records[b]["is_asymptotic_qualified"] for b in body_map)
+    core_axial = ("blade", "ground", "dielectric_kh", "wall", "net")
+    all_qual = all(records[b]["is_asymptotic_qualified"] for b in core_axial)
     max_qual = (
-        float(max(records[b]["gci_error_estimate_n"] for b in body_map)) if all_qual else None
+        float(max(records[b]["gci_error_estimate_n"] for b in core_axial)) if all_qual else None
     )
-    max_diag = float(max(records[b]["diagnostic_finest_envelope_n"] for b in body_map))
+    max_diag = float(max(records[b]["diagnostic_finest_envelope_n"] for b in core_axial))
+    reported_u = max_qual if max_qual is not None else max_diag
 
     return AxialStudyProvenance(
-        study_type="CONFORMING_3D_AXIAL_Z_REFINEMENT_MULTIBODY",
+        provenance_type="axial_convergence",
+        study_type="CONFORMING_3D_AXIAL_Z_REFINEMENT_MULTIBODY_WITH_H1",
         num_levels=len(solves),
         dz_levels_m=dz_levels,
         refinement_ratios=ratios,
+        matched_lateral_level=int(fixed_lateral_level),
         fixed_lateral_dx_m=solves[0].effective_lateral_h_m,
         fixed_lateral_dy_m=solves[0].effective_lateral_h_m,
         blade_length_m=float(params.blade_length_m),
         per_body_records=records,
         max_qualified_body_error_n=max_qual,
         max_diagnostic_envelope_n=max_diag,
+        reported_uncertainty_n=float(reported_u),
+        bound_classification=(
+            "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND"
+            if all_qual
+            else "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY"
+        ),
         is_qualified=all_qual,
+        is_validated_bound=False,
+        is_stale=False,
         qualification_status=(
             "QUALIFIED_MULTIBODY_AXIAL_GCI_ESTIMATE"
             if all_qual
             else "UNQUALIFIED_NON_ASYMPTOTIC_AXIAL_CONVERGENCE"
         ),
     )
+
+
+def run_conforming_fig21_directional_interaction_study(
+    lateral_levels: Tuple[int, ...] = (1, 2, 3),
+    z_levels_by_lateral: Optional[Dict[int, Tuple[int, ...]]] = None,
+    params: Optional[ExodusPatentParameters] = None,
+    ground_sheet_mode: str = "finite_thickness_0p25mm",
+) -> Dict[str, Any]:
+    """Run matched axial refinement across lateral resolutions & quantify directional cross-terms (P2-R10-F4).
+
+    Eliminates the R10-F4 defect of applying a lateral-k=1 axial study to a lateral-k=3 solve by:
+        1. Running >=3-level axial refinement at EVERY lateral level including the evaluated k=3
+           (default: k_lat=1 -> kz=(1,2,4), k_lat=2 -> kz=(1,2,4), k_lat=3 -> kz=(1,2,3)).
+        2. Computing the exact directional cross-term interaction
+               Delta_cross(q) = [F_q(k_hi, z_hi) - F_q(k_hi, z_lo)] - [F_q(k_lo, z_hi) - F_q(k_lo, z_lo)]
+           across all core bodies AND both H1 literal and half-factor predictions.
+    """
+    if params is None:
+        params = ExodusPatentParameters.fig_21_nine_blade_article(
+            applied_voltage_v=25000.0,
+            blade_length_m=0.1016,
+            enclosure_margin_x_m=0.0127,
+            enclosure_margin_y_m=0.0127,
+            enclosure_margin_z_m=0.0127,
+        )
+    if z_levels_by_lateral is None:
+        z_levels_by_lateral = {1: (1, 2, 4), 2: (1, 2, 4), 3: (1, 2, 3)}
+
+    axial_by_lateral: Dict[str, Dict[str, Any]] = {}
+    solve_grid_cache: Dict[Tuple[int, int], ConformingFig21SolveResult] = {}
+
+    for k_lat in lateral_levels:
+        z_lvls = z_levels_by_lateral.get(k_lat, (1, 2, 3))
+        if len(z_lvls) < 3:
+            raise ValueError(f"z_levels for lateral level {k_lat} must have >= 3 entries")
+        solves_k: List[ConformingFig21SolveResult] = []
+        for kz in z_lvls:
+            r_kz = solve_conforming_fig21_3d(
+                params=params,
+                refinement_level=k_lat,
+                z_refinement_level=kz,
+                ground_sheet_mode=ground_sheet_mode,
+                compute_dielectric_virtual_work=False,
+            )
+            solves_k.append(r_kz)
+            solve_grid_cache[(k_lat, kz)] = r_kz
+
+        dz_levels = tuple(s.effective_axial_dz_m for s in solves_k)
+        ratios = tuple(dz_levels[i] / dz_levels[i + 1] for i in range(len(dz_levels) - 1))
+        res_proxies = [abs(s.blade_force_x_n) * s.solver_residual for s in solves_k]
+        body_map = {
+            "blade": [s.blade_force_x_n for s in solves_k],
+            "ground": [s.ground_force_x_n for s in solves_k],
+            "dielectric_kh": [s.dielectric_interface_kh_x_n for s in solves_k],
+            "wall": [s.physical_wall_reaction_x_n for s in solves_k],
+            "net": [s.net_system_force_x_n for s in solves_k],
+            "h1_literal": [s.h1_3d_literal_eq11_force_n for s in solves_k],
+            "h1_half_factor": [s.h1_3d_half_factor_force_n for s in solves_k],
+        }
+        records = {
+            name: asdict(
+                compute_multilevel_convergence_metrics(
+                    grid_spacings_m=dz_levels,
+                    values_n=vals,
+                    solver_residual_forces_n=res_proxies,
+                    quantity_name=f"axial_klat{k_lat}_{name}",
+                    solver_residual_classification="ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
+                )
+            )
+            for name, vals in body_map.items()
+        }
+        core_axial = ("blade", "ground", "dielectric_kh", "wall", "net")
+        all_qual = all(records[b]["is_asymptotic_qualified"] for b in core_axial)
+        max_qual = (
+            float(max(records[b]["gci_error_estimate_n"] for b in core_axial)) if all_qual else None
+        )
+        max_diag = float(max(records[b]["diagnostic_finest_envelope_n"] for b in core_axial))
+        reported_u = max_qual if max_qual is not None else max_diag
+
+        prov = AxialStudyProvenance(
+            provenance_type="axial_convergence",
+            study_type=f"CONFORMING_3D_AXIAL_Z_MATCHED_KLAT_{k_lat}",
+            num_levels=len(solves_k),
+            dz_levels_m=dz_levels,
+            refinement_ratios=ratios,
+            matched_lateral_level=int(k_lat),
+            fixed_lateral_dx_m=solves_k[0].effective_lateral_h_m,
+            fixed_lateral_dy_m=solves_k[0].effective_lateral_h_m,
+            blade_length_m=float(params.blade_length_m),
+            per_body_records=records,
+            max_qualified_body_error_n=max_qual,
+            max_diagnostic_envelope_n=max_diag,
+            reported_uncertainty_n=float(reported_u),
+            bound_classification=(
+                "RICHARDSON_GCI_ESTIMATE_NOT_MATHEMATICAL_GUARANTEED_BOUND"
+                if all_qual
+                else "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY"
+            ),
+            is_qualified=all_qual,
+            is_validated_bound=False,
+            is_stale=False,
+            qualification_status=(
+                "QUALIFIED_MULTIBODY_AXIAL_GCI_ESTIMATE"
+                if all_qual
+                else "UNQUALIFIED_NON_ASYMPTOTIC_AXIAL_CONVERGENCE"
+            ),
+        )
+        axial_by_lateral[f"k_lat_{k_lat}"] = asdict(prov)
+
+    # Quantify directional cross-term interaction between lateral pairs using common kz in (1, 2)
+    qty_extractors = {
+        "blade": lambda s: s.blade_force_x_n,
+        "ground": lambda s: s.ground_force_x_n,
+        "dielectric_kh": lambda s: s.dielectric_interface_kh_x_n,
+        "wall": lambda s: s.physical_wall_reaction_x_n,
+        "net": lambda s: s.net_system_force_x_n,
+        "h1_literal": lambda s: s.h1_3d_literal_eq11_force_n,
+        "h1_half_factor": lambda s: s.h1_3d_half_factor_force_n,
+    }
+    cross_terms: Dict[str, Dict[str, float]] = {}
+    for idx in range(len(lateral_levels) - 1):
+        k_lo, k_hi = lateral_levels[idx], lateral_levels[idx + 1]
+        if (k_lo, 1) in solve_grid_cache and (k_lo, 2) in solve_grid_cache and (k_hi, 1) in solve_grid_cache and (k_hi, 2) in solve_grid_cache:
+            pair_key = f"klat_{k_lo}_to_{k_hi}_kz_1_to_2"
+            ct_map: Dict[str, float] = {}
+            for q_name, fn in qty_extractors.items():
+                dz_lo = fn(solve_grid_cache[(k_lo, 2)]) - fn(solve_grid_cache[(k_lo, 1)])
+                dz_hi = fn(solve_grid_cache[(k_hi, 2)]) - fn(solve_grid_cache[(k_hi, 1)])
+                ct_map[f"{q_name}_axial_shift_klat_lo_n"] = float(dz_lo)
+                ct_map[f"{q_name}_axial_shift_klat_hi_n"] = float(dz_hi)
+                ct_map[f"{q_name}_cross_interaction_n"] = float(dz_hi - dz_lo)
+            ct_map["max_abs_core_cross_interaction_n"] = float(
+                max(abs(ct_map[f"{b}_cross_interaction_n"]) for b in ("blade", "ground", "dielectric_kh", "wall", "net"))
+            )
+            cross_terms[pair_key] = ct_map
+
+    finest_lat = lateral_levels[-1]
+    return {
+        "study_id": "FIG21_101P6MM_MATCHED_AXIAL_AND_DIRECTIONAL_INTERACTION",
+        "blade_length_m": float(params.blade_length_m),
+        "lateral_levels": tuple(int(k) for k in lateral_levels),
+        "axial_studies_by_lateral_level": axial_by_lateral,
+        "matched_finest_lateral_axial_provenance": axial_by_lateral[f"k_lat_{finest_lat}"],
+        "directional_cross_term_interactions": cross_terms,
+    }
 
 
 def run_conforming_fig21_ground_sheet_comparison(
