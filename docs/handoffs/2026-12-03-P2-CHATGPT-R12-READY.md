@@ -9,11 +9,11 @@
 - **Review Round:** **P2 R12** (remediating canonical independent R11 review [#pullrequestreview-6183370258](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6183370258), archived verbatim in `docs/reviews/2026-12-03-P2-CHATGPT-R11-REVIEW.md`; `3 HIGH, 1 MEDIUM`, all blocking)
 - **Predeclared Remediation Plan:** `docs/plans/2026-12-03-P2-R12-REMEDIATION-PLAN.md`
 - **Integrated `main` Base SHA:** `a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`
-- **Exact R12 Scientific Implementation SHA (Commit 1):** `a6ff4b4c13e261c1ac26125ba2b2e072a1d04c9b`
+- **Exact R12 Scientific Implementation SHA (Commit 1):** `4a90767e20e3182d2313e15674290b0c84ca1185`
 - **Active R12 Evidence Artifact:** `docs/evidence/p2_r12_full_article_evidence.json`
-  - Canonical payload SHA-256: `9b6074ea9a929c8ec4a5f71354663550bf50d7adafd37e5634f7bf3098517105`
-  - Raw file SHA-256: `9aaae2a496879aa67a47ebbcbb5c4f71654104d1d72ad52e38083dc2cedb87f2`
-  - Generated directly from `a6ff4b4c13e261c1ac26125ba2b2e072a1d04c9b` via `python3 scripts/run_p2_r12_full_article_study.py`
+  - Canonical payload SHA-256: `e21ebd761910458651f5bafb9cf4603352eff8143beba52d1772016398d5ce09`
+  - Raw file SHA-256: `0a73ed14532d7858f4f661306683aed0786445d4dbadb1a970c5e33e8f5e9093`
+  - Generated directly from `4a90767e20e3182d2313e15674290b0c84ca1185` via `python3 scripts/run_p2_r12_full_article_study.py`
   - Mandatory full deterministic regeneration gate: `python3 scripts/run_p2_r12_full_article_study.py --verify-full-regeneration` (`FULL_DETERMINISTIC_REGENERATION_GATE: PASS`)
 - **Preserved Immutable Historical Evidence Artifacts:**
   - R10 (`docs/evidence/p2_r10_full_article_evidence.json`): file SHA-256 `a266a603fa5da0adbd88c6fa419048674bfb029653e78e1281f8e5e24bcfa46a`, payload SHA-256 `62c31ffcb12fb4e7b1dac70dd4cf3cd930cf982c130a0e53073848af791ac23b`
@@ -62,7 +62,7 @@
   - Lateral mesh (`49.82 mN` core / `116.71 mN` all-body), matched axial (`3.50 mN`), domain truncation (`85.39 mN` over `1.0x->3.0x`), and unquantified patent-omitted physical parameters (tip radius $r_{\text{tip}}$, dielectric loss $\tan\delta$, enclosure geometry $U$, lead routing) all remain unqualified/unbounded relative to `23.7 µN`.
   - Direct conductor-face half-cell integration exhibits an honestly documented $O(h^{1/3})$ corner-singularity deficit (`193.41 mN` vs conformal VW on the 9 sharp-cornered blades at `k=3`), while closed homogeneous Maxwell contours reconcile with independent conformal fixed-$V$ virtual work to `< 0.8%` on FIG. 21 and `0.084%` on the smooth-plate benchmark.
 - **Reviewer Acceptance Criteria for P2 R12:**
-  1. Confirm `P2-R11-F1`–`F4` are fully remediated at exact scientific code SHA `a6ff4b4c13e261c1ac26125ba2b2e072a1d04c9b` and candidate PR HEAD.
+  1. Confirm `P2-R11-F1`–`F4` are fully remediated at exact scientific code SHA `4a90767e20e3182d2313e15674290b0c84ca1185` and candidate PR HEAD.
   2. Confirm both Push CI and PR CI pass on the exact candidate PR HEAD, including all `332` tests, `--check-committed`, manifest provenance (`P2_R11_REMEDIATION`), immutable historical R10/R11 verification, and mandatory `--verify-full-regeneration` (`FULL_DETERMINISTIC_REGENERATION_GATE: PASS`).
   3. Confirm all four frozen blobs and historical R10/R11 evidence artifacts remain untouched.
   4. Confirm governance boundaries remain strictly intact: `P2 SCIENTIFIC ACCEPTANCE` and `P2 MERGE` remain **NOT AUTHORIZED** (owner gate only), Track B stays `2 of 5`, Draft PR #11 stays OPEN/DRAFT/UNMERGED, Issue #7 stays OPEN, `P3–P4`/`V3–V4`/physical construction remain **NOT AUTHORIZED**, and `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`.

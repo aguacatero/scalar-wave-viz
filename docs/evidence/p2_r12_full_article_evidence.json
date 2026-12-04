@@ -1,17 +1,17 @@
 {
-  "artifact_sha256": "9b6074ea9a929c8ec4a5f71354663550bf50d7adafd37e5634f7bf3098517105",
+  "artifact_sha256": "e21ebd761910458651f5bafb9cf4603352eff8143beba52d1772016398d5ce09",
   "payload": {
     "schema_version": "p2_r12_evidence_v1.0",
-    "generated_at_utc": "2026-12-04T05:25:06Z",
+    "generated_at_utc": "2026-12-04T15:13:42Z",
     "provenance": {
-      "scientific_code_sha": "a6ff4b4c13e261c1ac26125ba2b2e072a1d04c9b",
-      "tested_checkout_sha": "a6ff4b4c13e261c1ac26125ba2b2e072a1d04c9b",
+      "scientific_code_sha": "4a90767e20e3182d2313e15674290b0c84ca1185",
+      "tested_checkout_sha": "4a90767e20e3182d2313e15674290b0c84ca1185",
       "governing_review": "P2_R11_REMEDIATION",
       "input_parameters_sha256": "19507052b12997639639b8f6379914ac7634cad46db235c185ebe89aba3019e1",
       "scientific_code_files": {
         "exodus_conforming_3d.py": {
-          "git_blob_sha1": "2ca2d64d33ff60ecb79cb679fc6c624260826916",
-          "content_sha256": "12d9cfe4a73480dd097dde77de4d3f0e210c1e86871cf62e0533bba0bb732228"
+          "git_blob_sha1": "36748418c6c2492b82906b3854cf144e4417d4c6",
+          "content_sha256": "07ffa199decdbf08d62d92af34210a43a9493191a079e966dfb751fbe44e3917"
         },
         "exodus_hypothesis_evaluator.py": {
           "git_blob_sha1": "41d7b9a960e38f126f45bc8e269ae64daa2f5e3f",
@@ -251,8 +251,8 @@
       }
     ],
     "computational_resources": {
-      "total_runtime_s": 74.52380010392517,
-      "peak_traced_memory_mb": 655.7475080490112
+      "total_runtime_s": 70.45235062600113,
+      "peak_traced_memory_mb": 655.7421045303345
     },
     "manufactured_benchmarks": {
       "dielectric_interface_unequal_half_cells": {
@@ -293,7 +293,7 @@
         "zero_sheet_surrounding_box_rel_err": 5.830989354622164e-16,
         "passes": true
       },
-      "benchmark_runtime_s": 0.016284335171803832
+      "benchmark_runtime_s": 0.015486072981730103
     },
     "electrode_3d_smooth_plate_benchmark": {
       "benchmark_id": "CONFORMING_3D_SMOOTH_PLATE_ELECTRODE_CONTOUR_VW_DIRECT",
@@ -358,7 +358,7 @@
       "finest_direct_vs_vw_rel_diff": 0.015281538556076004,
       "passes_contour_vs_vw_benchmark": true,
       "physical_interpretation": "Closed homogeneous Maxwell-stress contour converges monotonically at O(h) to independent conformal fixed-V electrode virtual work (<0.1% at k=4), whereas direct conductor-face half-cell sampling under-integrates singular perimeter-edge fields even on a smooth finite plate.",
-      "benchmark_runtime_s": 3.1711476459167898
+      "benchmark_runtime_s": 3.002105328021571
     },
     "dielectric_3d_analytical_benchmark": {
       "benchmark_id": "CONFORMING_3D_DIELECTRIC_SLAB_VIRTUAL_WORK",
@@ -455,7 +455,7 @@
       "three_way_contracts_with_refinement": true,
       "finest_max_three_way_rel_discrepancy": 0.04099919879934366,
       "passes_predeclared_closure_tolerance": true,
-      "benchmark_runtime_s": 8.152213779976591
+      "benchmark_runtime_s": 7.880537563934922
     },
     "fig21_101p6mm_full_article_convergence": {
       "study_id": "FIG21_DECLARED_101P6MM_CONFORMING_MULTILEVEL_CONVERGENCE",
@@ -577,8 +577,8 @@
           "relative_closure_residual": 0.005530059200384527,
           "h1_3d_literal_eq11_force_n": 0.25380427715031384,
           "h1_3d_half_factor_force_n": 0.12690213857515692,
-          "runtime_s": 0.38094798219390213,
-          "peak_memory_mb": 171.47210884094238,
+          "runtime_s": 0.36184070887975395,
+          "peak_memory_mb": 171.47039031982422,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -703,8 +703,8 @@
           "relative_closure_residual": 0.0038394078502415204,
           "h1_3d_literal_eq11_force_n": 0.3334911411654004,
           "h1_3d_half_factor_force_n": 0.1667455705827002,
-          "runtime_s": 2.8152396951336414,
-          "peak_memory_mb": 171.47210884094238,
+          "runtime_s": 2.8070924379862845,
+          "peak_memory_mb": 171.47039031982422,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -829,8 +829,8 @@
           "relative_closure_residual": 0.003156371203073045,
           "h1_3d_literal_eq11_force_n": 0.37695176890504395,
           "h1_3d_half_factor_force_n": 0.18847588445252197,
-          "runtime_s": 18.149180764099583,
-          "peak_memory_mb": 211.45789051055908,
+          "runtime_s": 16.53447911189869,
+          "peak_memory_mb": 211.4527359008789,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -1189,7 +1189,7 @@
           "rel_criterion_threshold": 0.005,
           "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
           "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-          "notes": "Observed order p_obs=0.33528727438470346 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+          "notes": "Observed order p_obs=0.3353 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
           "observed_bias_vs_reference_n": null,
           "reference_uncertainty_n": null,
           "total_reference_comparison_error_n": null
@@ -1318,7 +1318,7 @@
           "rel_criterion_threshold": 0.005,
           "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
           "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-          "notes": "Observed order p_obs=0.1271222088433042 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+          "notes": "Observed order p_obs=0.1271 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
           "observed_bias_vs_reference_n": null,
           "reference_uncertainty_n": null,
           "total_reference_comparison_error_n": null
@@ -1361,7 +1361,7 @@
           "rel_criterion_threshold": 0.005,
           "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
           "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-          "notes": "Observed order p_obs=0.1271222088433042 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+          "notes": "Observed order p_obs=0.1271 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
           "observed_bias_vs_reference_n": null,
           "reference_uncertainty_n": null,
           "total_reference_comparison_error_n": null
@@ -2117,7 +2117,7 @@
       "finest_net_system_force_x_n": -0.003599914958431538,
       "discriminating_threshold_n": 2.37e-05,
       "finest_exceeds_23p7_uN_target": true,
-      "study_runtime_s": 54.35537329292856
+      "study_runtime_s": 51.624454592121765
     },
     "fig21_ground_sheet_representation_comparison": {
       "refinement_level": 2,
@@ -2229,8 +2229,8 @@
         "relative_closure_residual": 0.0038394078502415204,
         "h1_3d_literal_eq11_force_n": 0.3334911411654004,
         "h1_3d_half_factor_force_n": 0.1667455705827002,
-        "runtime_s": 0.4713974678888917,
-        "peak_memory_mb": 655.7475080490112,
+        "runtime_s": 0.40871024085208774,
+        "peak_memory_mb": 655.7421045303345,
         "feature_coords_m": {
           "x_min": -0.0137,
           "x_max": 0.02792,
@@ -2355,8 +2355,8 @@
         "relative_closure_residual": 0.002942401378375775,
         "h1_3d_literal_eq11_force_n": 0.3208104147910631,
         "h1_3d_half_factor_force_n": 0.16040520739553155,
-        "runtime_s": 0.5621724871452898,
-        "peak_memory_mb": 655.7475080490112,
+        "runtime_s": 0.5488395169377327,
+        "peak_memory_mb": 655.7421045303345,
         "feature_coords_m": {
           "x_min": -0.0137,
           "x_max": 0.02792,
@@ -2381,7 +2381,7 @@
       "delta_net_n": 0.0011200295946147826,
       "max_body_representation_sensitivity_n": 0.040768146573060715,
       "relative_blade_representation_sensitivity": 0.03656660938264194,
-      "comparison_runtime_s": 1.0522035560570657
+      "comparison_runtime_s": 0.9692951429169625
     },
     "fig21_101p6mm_directional_axial_study": {
       "study_id": "FIG21_101P6MM_MATCHED_AXIAL_AND_DIRECTIONAL_INTERACTION",
@@ -2930,7 +2930,7 @@
               "rel_criterion_threshold": 0.005,
               "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
               "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-              "notes": "Observed order p_obs=0.13636221974832563 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+              "notes": "Observed order p_obs=0.1364 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
               "observed_bias_vs_reference_n": null,
               "reference_uncertainty_n": null,
               "total_reference_comparison_error_n": null
@@ -3307,7 +3307,7 @@
               "rel_criterion_threshold": 0.005,
               "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
               "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-              "notes": "Observed order p_obs=0.4406459005687766 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+              "notes": "Observed order p_obs=0.4406 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
               "observed_bias_vs_reference_n": null,
               "reference_uncertainty_n": null,
               "total_reference_comparison_error_n": null
@@ -3436,7 +3436,7 @@
               "rel_criterion_threshold": 0.005,
               "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
               "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-              "notes": "Observed order p_obs=0.05950781585583088 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+              "notes": "Observed order p_obs=0.0595 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
               "observed_bias_vs_reference_n": null,
               "reference_uncertainty_n": null,
               "total_reference_comparison_error_n": null
@@ -3813,7 +3813,7 @@
               "rel_criterion_threshold": 0.005,
               "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
               "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-              "notes": "Observed order p_obs=0.32943876623473695 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+              "notes": "Observed order p_obs=0.3294 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
               "observed_bias_vs_reference_n": null,
               "reference_uncertainty_n": null,
               "total_reference_comparison_error_n": null
@@ -4320,7 +4320,7 @@
             "rel_criterion_threshold": 0.005,
             "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
             "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-            "notes": "Observed order p_obs=0.32943876623473695 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+            "notes": "Observed order p_obs=0.3294 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
             "observed_bias_vs_reference_n": null,
             "reference_uncertainty_n": null,
             "total_reference_comparison_error_n": null
@@ -4674,7 +4674,7 @@
           "max_abs_all_including_h1_and_direct_cross_interaction_n": 0.0001734216218955975
         }
       },
-      "directional_runtime_s": 7.433501709951088
+      "directional_runtime_s": 6.614339106017724
     },
     "central_discrimination_gate_evaluation": {
       "is_resolved": false,
@@ -4974,7 +4974,7 @@
               "rel_criterion_threshold": 0.005,
               "qualification_status": "UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
               "error_estimate_classification": "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-              "notes": "Observed order p_obs=0.32943876623473695 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
+              "notes": "Observed order p_obs=0.3294 lies outside predeclared asymptotic window [0.5, 3.5]; rejected for gate qualification.",
               "observed_bias_vs_reference_n": null,
               "reference_uncertainty_n": null,
               "total_reference_comparison_error_n": null
