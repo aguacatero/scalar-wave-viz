@@ -794,3 +794,81 @@ def build_inverted_180_grid(params: Optional[ExodusPatentParameters] = None) -> 
         discretized_blade_height_m=base_grid.discretized_blade_height_m,
         blade_height_discretization_ratio=base_grid.blade_height_discretization_ratio,
     )
+
+
+H1_COORDINATE_CONVENTION: str = (
+    "Ground electrode on -x side; blade proximal tips (100a) face -x (outward normal -x_hat); "
+    "blade distal base rear (101a) faces +x (outward normal +x_hat). "
+    "Therefore F_H1_literal_x = eps0 * (int_dist E^2 dA - int_prox E^2 dA) "
+    "= -eps0 * (int_prox E^2 dA - int_dist E^2 dA) and F_H1_half_x = 0.5 * F_H1_literal_x. "
+    "Proximal-dominant fields yield negative F_H1_x (pulling blade toward -x / ground); "
+    "distal-dominant fields yield positive F_H1_x (+x)."
+)
+
+
+def compute_h1_patent_eq11_quadrature(
+    proximal_e2_samples: np.ndarray,
+    proximal_cell_areas_m2: np.ndarray,
+    distal_e2_samples: np.ndarray,
+    distal_cell_areas_m2: np.ndarray,
+) -> Dict[str, Any]:
+    """Shared pure quadrature helper for Patent US11511891B2 Eq. (11) (P2-R12-F2).
+
+    Enforces one unambiguous coordinate and force-sign convention across BOTH
+    exodus_hypothesis_evaluator and exodus_conforming_3d:
+        F_literal_x = -EPSILON_0 * (int_prox E^2 dA - int_dist E^2 dA)
+                    = +EPSILON_0 * (int_dist E^2 dA - int_prox E^2 dA)
+        F_half_x    = 0.5 * F_literal_x
+
+    H1 is a diagnostic patent hypothesis transcription and NEVER represents measured
+    or established whole-device thrust.
+    """
+    e2_p = np.asarray(proximal_e2_samples, dtype=float).ravel()
+    da_p = np.asarray(proximal_cell_areas_m2, dtype=float).ravel()
+    e2_d = np.asarray(distal_e2_samples, dtype=float).ravel()
+    da_d = np.asarray(distal_cell_areas_m2, dtype=float).ravel()
+
+    if e2_p.size == 0 or da_p.size == 0 or e2_p.size != da_p.size:
+        raise ValueError("Proximal e2_samples and cell_areas_m2 must be non-empty arrays of equal length")
+    if e2_d.size == 0 or da_d.size == 0 or e2_d.size != da_d.size:
+        raise ValueError("Distal e2_samples and cell_areas_m2 must be non-empty arrays of equal length")
+    if not (np.all(np.isfinite(e2_p)) and np.all(np.isfinite(da_p)) and np.all(np.isfinite(e2_d)) and np.all(np.isfinite(da_d))):
+        raise ValueError("H1 quadrature inputs must be finite")
+    if np.any(e2_p < 0.0) or np.any(e2_d < 0.0) or np.any(da_p <= 0.0) or np.any(da_d <= 0.0):
+        raise ValueError("H1 quadrature requires E^2 >= 0 and cell areas > 0")
+
+    area_prox = float(np.sum(da_p))
+    area_dist = float(np.sum(da_d))
+    int_e2_prox = float(np.sum(e2_p * da_p))
+    int_e2_dist = float(np.sum(e2_d * da_d))
+
+    # Area-weighted spatial mean |E| (handles both uniform and stretched conforming meshes identically!)
+    mean_e_prox = float(np.sum(np.sqrt(e2_p) * da_p) / area_prox)
+    mean_e_dist = float(np.sum(np.sqrt(e2_d) * da_d) / area_dist)
+
+    f_literal = float(-EPSILON_0 * (int_e2_prox - int_e2_dist))
+    f_half = float(0.5 * f_literal)
+    f_mean_plugin = float(
+        -EPSILON_0 * ((mean_e_prox ** 2) * area_prox - (mean_e_dist ** 2) * area_dist)
+    )
+    cs_prox = bool(int_e2_prox >= (mean_e_prox ** 2) * area_prox * (1.0 - 1e-9))
+    cs_dist = bool(int_e2_dist >= (mean_e_dist ** 2) * area_dist * (1.0 - 1e-9))
+
+    return {
+        "coordinate_convention": H1_COORDINATE_CONVENTION,
+        "proximal_face_area_m2": area_prox,
+        "distal_face_area_m2": area_dist,
+        "proximal_e2_integral_v2_m": int_e2_prox,
+        "distal_e2_integral_v2_m": int_e2_dist,
+        "proximal_spatial_mean_e_v_per_m": mean_e_prox,
+        "distal_spatial_mean_e_v_per_m": mean_e_dist,
+        "literal_patent_eq11_force_n": f_literal,
+        "half_factor_corrected_force_n": f_half,
+        "spatial_mean_plugin_force_n": f_mean_plugin,
+        "cauchy_schwarz_inequality_holds": bool(cs_prox and cs_dist),
+        "quadrature_status": "PROVISIONAL_NEAR_FACE_QUADRATURE_SUBJECT_TO_OFFSET_SENSITIVITY",
+        "non_thrust_disclaimer": (
+            "DIAGNOSTIC PATENT HYPOTHESIS (H1) ONLY — NOT MEASURED OR ESTABLISHED WHOLE-DEVICE THRUST; "
+            "omits lateral flanks, ground counter-reaction, dielectric body force, and outer enclosure reaction."
+        ),
+    }

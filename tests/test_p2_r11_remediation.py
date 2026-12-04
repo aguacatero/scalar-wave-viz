@@ -98,12 +98,16 @@ def _make_valid_gate_kwargs(
         reported_uncertainty_n=u_mesh,
         blade_length_m=blade_length_m,
         matched_lateral_level=refinement_level,
+        z_refinement_level=ctx.z_refinement_level,
+        referenced_clearance_multiplier=clearance_multiplier,
         fixed_lateral_dx_m=ctx.lateral_dx_m,
         fixed_lateral_dy_m=ctx.lateral_dy_m,
         fixed_axial_dz_m=ctx.axial_dz_m,
         solve_id=ctx.solve_id,
         input_parameters_sha256=ctx.input_parameters_sha256,
-        evidence_source="unit_test_validated_mesh_bound",
+        evidence_source="synthetic_unit_test_fixture:mesh_bound",
+        evidence_artifact_sha256="1" * 64,
+        qualification_scope="synthetic_unit_test_fixture",
     )
     axial_prov = NumericalQualificationProvenance(
         provenance_type="axial_convergence",
@@ -113,12 +117,16 @@ def _make_valid_gate_kwargs(
         reported_uncertainty_n=u_axial,
         blade_length_m=blade_length_m,
         matched_lateral_level=refinement_level,
+        z_refinement_level=ctx.z_refinement_level,
+        referenced_clearance_multiplier=clearance_multiplier,
         fixed_lateral_dx_m=ctx.lateral_dx_m,
         fixed_lateral_dy_m=ctx.lateral_dy_m,
         finest_axial_dz_m=ctx.axial_dz_m,
         solve_id=ctx.solve_id,
         input_parameters_sha256=ctx.input_parameters_sha256,
-        evidence_source="unit_test_validated_axial_bound",
+        evidence_source="synthetic_unit_test_fixture:axial_bound",
+        evidence_artifact_sha256="2" * 64,
+        qualification_scope="synthetic_unit_test_fixture",
     )
     domain_prov = NumericalQualificationProvenance(
         provenance_type="domain_truncation",
@@ -128,13 +136,16 @@ def _make_valid_gate_kwargs(
         reported_uncertainty_n=u_domain,
         blade_length_m=blade_length_m,
         matched_lateral_level=refinement_level,
+        z_refinement_level=ctx.z_refinement_level,
         fixed_lateral_dx_m=ctx.lateral_dx_m,
         fixed_lateral_dy_m=ctx.lateral_dy_m,
         fixed_axial_dz_m=ctx.axial_dz_m,
         referenced_clearance_multiplier=clearance_multiplier,
         solve_id=ctx.solve_id,
         input_parameters_sha256=ctx.input_parameters_sha256,
-        evidence_source="unit_test_validated_domain_bound",
+        evidence_source="synthetic_unit_test_fixture:domain_bound",
+        evidence_artifact_sha256="3" * 64,
+        qualification_scope="synthetic_unit_test_fixture",
     )
     return dict(
         linear_algebra_solver_residual_n=u_solver,
@@ -154,6 +165,7 @@ def _make_valid_gate_kwargs(
         axial_study_provenance=axial_prov,
         domain_qualification_provenance=domain_prov,
         evaluated_solve_context=ctx,
+        allow_synthetic_test_fixture=True,
     )
 
 
@@ -162,8 +174,8 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
 
     def test_p2_r11_f1_mandatory_correlated_counterexample_and_fail_closed_provenance(self):
         """P2-R10-F1: Mandatory counterexample (1, 1, 8, 8, 8, 8 uN) MUST NOT resolve; defaults & provenance fail closed."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R11_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R11_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R12_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R12_REMEDIATION")
 
         # 1. Positive control: all 6 validated bounds with conservative linear sum 10 uN < 23.7 uN -> RESOLVED
         pos_kw = _make_valid_gate_kwargs(
@@ -356,16 +368,19 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
         self.assertEqual(rec_const.qualification_status, "UNQUALIFIED_OBSERVED_ZERO_VARIATION_UNVERIFIED_BIAS")
 
         # 2. Constant biased values WITH disagreeing independent exact reference -> MUST FAIL CLOSED with bias envelope!
+        from exodus_patent_geometry import EPSILON_0 as _EPS0
+        _v_1n = math.sqrt(2.0 / (_EPS0 * 1.0 * 1.0)) * 0.01  # Exact analytic parallel-plate force = +1.0 N
         rec_bias = compute_multilevel_convergence_metrics(
             hs, (1.234, 1.234, 1.234), solver_residual_forces_n=clean_res, quantity_name="biased_ref",
             independent_exact_reference_n=1.0,
             independent_exact_reference_provenance=ExactReferenceProvenance(
-                reference_id="analytic_benchmark_ref",
+                reference_id="ideal_1d_parallel_plate_capacitor_force_x",
                 derivation_source="closed_form_analytic_benchmark",
                 reference_value_n=1.0,
                 reference_uncertainty_n=0.0,
                 is_independently_verified=True,
                 is_closed_form_exact=True,
+                geometry_parameters={"voltage_v": _v_1n, "gap_d_m": 0.01, "area_m2": 1.0, "eps_r": 1.0, "sign": 1},
             ),
         )
         self.assertFalse(rec_bias.is_asymptotic_qualified)
@@ -373,17 +388,18 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
         self.assertEqual(rec_bias.qualification_status, "UNQUALIFIED_CONSTANT_BIASED_DISAGREES_WITH_REFERENCE")
         self.assertAlmostEqual(rec_bias.diagnostic_finest_envelope_n, 0.234, places=9)
 
-        # 3. Exact zero error verified AGAINST independent closed-form reference with provenance -> qualified exact zero!
+        # 3. Exact zero error verified AGAINST independent closed-form reference with trusted registry -> qualified exact zero!
         rec_exact = compute_multilevel_convergence_metrics(
             hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(0.0, 0.0, 0.0), quantity_name="exact_sym",
             independent_exact_reference_n=0.0,
             independent_exact_reference_provenance=ExactReferenceProvenance(
-                reference_id="symmetry_identity_analytic_zero",
+                reference_id="symmetry_odd_inversion_exact_zero",
                 derivation_source="exact_symmetry_inversion_zero",
                 reference_value_n=0.0,
                 reference_uncertainty_n=0.0,
                 is_independently_verified=True,
                 is_closed_form_exact=True,
+                geometry_parameters={"symmetric_geometry": True},
             ),
         )
         self.assertTrue(rec_exact.is_asymptotic_qualified)
@@ -422,7 +438,9 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
 
         # 6. Directional lateral-axial interaction study includes matched levels, cross terms, and H1 literal/half-factor
         dir_fast = run_conforming_fig21_directional_interaction_study(
-            lateral_levels=(1, 2), z_levels_by_lateral={1: (1, 2, 4), 2: (1, 2, 3)}
+            lateral_levels=(1, 2), z_levels_by_lateral={1: (1, 2, 4), 2: (1, 2, 3)},
+            compute_dielectric_virtual_work=False,
+            compute_electrode_virtual_work=False,
         )
         self.assertIn("k_lat_1", dir_fast["axial_studies_by_lateral_level"])
         self.assertIn("k_lat_2", dir_fast["axial_studies_by_lateral_level"])

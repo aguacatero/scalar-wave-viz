@@ -69,12 +69,16 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 "reported_uncertainty_n": 2.0e-6,
                 "blade_length_m": 0.1016,
                 "matched_lateral_level": 3,
+                "z_refinement_level": 3,
+                "referenced_clearance_multiplier": 1.0,
                 "fixed_lateral_dx_m": 0.0005291667,
                 "fixed_lateral_dy_m": 0.0005291667,
                 "fixed_axial_dz_m": 0.0042333333,
                 "solve_id": "test_p2_r10_f5_solve",
                 "input_parameters_sha256": "c" * 64,
-                "evidence_source": "unit_test_mesh_bound",
+                "evidence_source": "synthetic_unit_test_fixture:mesh_bound",
+                "evidence_artifact_sha256": "1" * 64,
+                "qualification_scope": "synthetic_unit_test_fixture",
                 "is_stale": False,
             },
             axial_study_provenance={
@@ -85,12 +89,16 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 "reported_uncertainty_n": 2.0e-6,
                 "blade_length_m": 0.1016,
                 "matched_lateral_level": 3,
+                "z_refinement_level": 3,
+                "referenced_clearance_multiplier": 1.0,
                 "fixed_lateral_dx_m": 0.0005291667,
                 "fixed_lateral_dy_m": 0.0005291667,
                 "finest_axial_dz_m": 0.0042333333,
                 "solve_id": "test_p2_r10_f5_solve",
                 "input_parameters_sha256": "c" * 64,
-                "evidence_source": "unit_test_axial_bound",
+                "evidence_source": "synthetic_unit_test_fixture:axial_bound",
+                "evidence_artifact_sha256": "2" * 64,
+                "qualification_scope": "synthetic_unit_test_fixture",
                 "is_stale": False,
             },
             domain_qualification_provenance={
@@ -101,13 +109,16 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 "reported_uncertainty_n": 2.0e-6,
                 "blade_length_m": 0.1016,
                 "matched_lateral_level": 3,
+                "z_refinement_level": 3,
                 "fixed_lateral_dx_m": 0.0005291667,
                 "fixed_lateral_dy_m": 0.0005291667,
                 "fixed_axial_dz_m": 0.0042333333,
                 "referenced_clearance_multiplier": 1.0,
                 "solve_id": "test_p2_r10_f5_solve",
                 "input_parameters_sha256": "c" * 64,
-                "evidence_source": "unit_test_domain_bound",
+                "evidence_source": "synthetic_unit_test_fixture:domain_bound",
+                "evidence_artifact_sha256": "3" * 64,
+                "qualification_scope": "synthetic_unit_test_fixture",
                 "is_stale": False,
             },
             evaluated_solve_context={
@@ -121,6 +132,7 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 "solve_id": "test_p2_r10_f5_solve",
                 "input_parameters_sha256": "c" * 64,
             },
+            allow_synthetic_test_fixture=True,
         )
 
         # Positive control: all 6 components present, bounded, qualified, and < 23.7 uN
@@ -182,8 +194,8 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
 
     def test_p2_r10_review_discovery_hardening(self):
         """P2-R9 & P2-R10 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R11_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R11_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R12_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R12_REMEDIATION")
 
         # Missing directory fails closed even with allow_fallback=False or require_match=True
         missing_dir = str(REPO_ROOT / "docs" / "reviews_does_not_exist_r10")
@@ -239,12 +251,13 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
             quantity_name="sym_null",
             independent_exact_reference_n=0.0,
             independent_exact_reference_provenance=ExactReferenceProvenance(
-                reference_id="sym_null_analytic_zero",
+                reference_id="symmetry_odd_inversion_exact_zero",
                 derivation_source="Odd symmetry inversion guarantees F_x = 0 identically.",
                 reference_value_n=0.0,
                 reference_uncertainty_n=0.0,
                 is_independently_verified=True,
                 is_closed_form_exact=True,
+                geometry_parameters={"symmetric_geometry": True},
             ),
         )
         self.assertTrue(rec_zero.is_asymptotic_qualified)

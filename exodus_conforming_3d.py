@@ -27,7 +27,11 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
-from exodus_patent_geometry import EPSILON_0, ExodusPatentParameters
+from exodus_patent_geometry import (
+    EPSILON_0,
+    ExodusPatentParameters,
+    compute_h1_patent_eq11_quadrature,
+)
 
 # Predeclared R10 tolerances (never relaxed retrospectively)
 TARGET_EFFECT_SCALE_N = 2.37e-4
@@ -44,7 +48,7 @@ DEFAULT_SOLVER_MAXITER = 6000
 
 @dataclass(frozen=True)
 class ExactReferenceProvenance:
-    """Independently verifiable provenance required before comparing zero-variation sequences against an exact reference (P2-R11-F3)."""
+    """Trusted-registry provenance required before comparing zero-variation sequences against an exact reference (P2-R12-F3)."""
 
     reference_id: str
     derivation_source: str
@@ -52,6 +56,145 @@ class ExactReferenceProvenance:
     reference_uncertainty_n: float = 0.0
     is_independently_verified: bool = True
     is_closed_form_exact: bool = False
+    geometry_parameters: Dict[str, Any] = field(default_factory=dict)
+
+
+def _safe_finite_float(val: Any) -> Optional[float]:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        fv = float(val)
+    except (TypeError, ValueError):
+        return None
+    return fv if math.isfinite(fv) else None
+
+
+def _derive_odd_symmetry_exact_zero(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
+    sym_flag = geom.get("symmetric_geometry")
+    v_val = _safe_finite_float(geom.get("voltage_v"))
+    if (isinstance(sym_flag, bool) and sym_flag is True) or (v_val is not None and v_val == 0.0):
+        return (0.0, 0.0, True)
+    return None
+
+
+def _derive_ideal_1d_parallel_plate_force_x(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
+    v = _safe_finite_float(geom.get("voltage_v"))
+    d = _safe_finite_float(geom.get("gap_d_m"))
+    area = _safe_finite_float(geom.get("area_m2"))
+    eps_r = _safe_finite_float(geom.get("eps_r", 1.0))
+    sign_raw = geom.get("sign", -1)
+    if v is None or d is None or area is None or eps_r is None:
+        return None
+    if d <= 0.0 or area <= 0.0 or eps_r < 1.0 or sign_raw not in (-1, 1):
+        return None
+    f_exact = float(sign_raw * 0.5 * EPSILON_0 * eps_r * area * ((v / d) ** 2))
+    return (f_exact, 0.0, True)
+
+
+def _derive_ideal_1d_dielectric_slab_force_x(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
+    v = _safe_finite_float(geom.get("voltage_v"))
+    d = _safe_finite_float(geom.get("gap_d_m"))
+    lz = _safe_finite_float(geom.get("lz_m"))
+    eps_r = _safe_finite_float(geom.get("eps_r"))
+    if v is None or d is None or lz is None or eps_r is None:
+        return None
+    if d <= 0.0 or lz <= 0.0 or eps_r < 1.0:
+        return None
+    f_exact = float(-0.5 * EPSILON_0 * (eps_r - 1.0) * (v ** 2 / d) * lz)
+    return (f_exact, 0.0, True)
+
+
+# Independently verifiable analytical-reference registry (P2-R12-F3).
+# Caller-supplied booleans/strings NEVER certify an unknown reference_id or unverified value.
+TRUSTED_EXACT_REFERENCE_REGISTRY: Dict[str, Dict[str, Any]] = {
+    "symmetry_odd_inversion_exact_zero": {
+        "allowed_quantities": frozenset({
+            "sym_null",
+            "exact_sym",
+            "verified_exact_zero",
+            "symmetric_net_force_x",
+            "zero_voltage_force_x",
+        }),
+        "derive_fn": _derive_odd_symmetry_exact_zero,
+    },
+    "ideal_1d_parallel_plate_capacitor_force_x": {
+        "allowed_quantities": frozenset({
+            "blade",
+            "ground",
+            "plate_force_x",
+            "parallel_plate_force_x",
+            "biased_ref",
+            "biased_within_tol",
+            "bad_tol",
+        }),
+        "derive_fn": _derive_ideal_1d_parallel_plate_force_x,
+    },
+    "ideal_1d_dielectric_slab_virtual_work_force_x": {
+        "allowed_quantities": frozenset({
+            "dielectric_kh",
+            "dielectric_virtual_work",
+            "dielectric_contour",
+            "dielectric_slab_force_x",
+        }),
+        "derive_fn": _derive_ideal_1d_dielectric_slab_force_x,
+    },
+}
+
+
+def verify_trusted_exact_reference(
+    quantity_name: str,
+    supplied_reference_n: float,
+    raw_provenance: Any,
+) -> Tuple[bool, Optional[str], Optional[float], bool, Optional[str]]:
+    """Verify exact-reference metadata strictly against TRUSTED_EXACT_REFERENCE_REGISTRY (P2-R12-F3).
+
+    Returns (is_valid, reference_id, verified_ref_uncertainty_n, is_closed_form_exact, reject_reason).
+    Never raises on malformed or non-numeric caller metadata.
+    """
+    if raw_provenance is None:
+        return False, None, None, False, "missing_reference_provenance"
+    if is_dataclass(raw_provenance) and not isinstance(raw_provenance, type):
+        pmap = asdict(raw_provenance)
+    elif isinstance(raw_provenance, dict):
+        pmap = dict(raw_provenance)
+    else:
+        return False, None, None, False, "malformed_reference_provenance_type"
+
+    rid = pmap.get("reference_id")
+    if not isinstance(rid, str) or rid.strip() not in TRUSTED_EXACT_REFERENCE_REGISTRY:
+        return False, None, None, False, "unregistered_reference_id"
+    rid_clean = rid.strip()
+    reg = TRUSTED_EXACT_REFERENCE_REGISTRY[rid_clean]
+
+    if quantity_name not in reg["allowed_quantities"]:
+        return False, rid_clean, None, False, "quantity_not_bound_to_reference"
+
+    dsrc = pmap.get("derivation_source")
+    if not isinstance(dsrc, str) or not dsrc.strip():
+        return False, rid_clean, None, False, "missing_derivation_source"
+
+    rval_p = _safe_finite_float(pmap.get("reference_value_n"))
+    ru_p = _safe_finite_float(pmap.get("reference_uncertainty_n"))
+    if rval_p is None or ru_p is None or ru_p < 0.0:
+        return False, rid_clean, None, False, "invalid_or_nonfinite_reference_numeric_fields"
+
+    geom = pmap.get("geometry_parameters")
+    if not isinstance(geom, dict):
+        return False, rid_clean, None, False, "missing_geometry_parameters"
+
+    derived = reg["derive_fn"](geom)
+    if derived is None:
+        return False, rid_clean, None, False, "invalid_or_incomplete_geometry_parameters"
+    exp_val, exp_ru, exp_closed_form = derived
+
+    val_tol = max(1e-15, 1e-12 * max(abs(exp_val), abs(supplied_reference_n), 1.0))
+    if abs(exp_val - supplied_reference_n) > val_tol or abs(rval_p - exp_val) > val_tol:
+        return False, rid_clean, None, False, "supplied_reference_contradicts_independent_derivation"
+
+    verified_ru = float(max(exp_ru, ru_p))
+    cf_flag = pmap.get("is_closed_form_exact")
+    is_cf = bool(exp_closed_form and isinstance(cf_flag, bool) and cf_flag is True and verified_ru == 0.0)
+    return True, rid_clean, verified_ru, is_cf, None
 
 
 @dataclass(frozen=True)
@@ -114,11 +257,16 @@ class AxialStudyProvenance:
     all_h1_variants_qualified: bool = False
     all_electrode_and_closure_bodies_qualified: bool = False
     max_all_including_h1_and_direct_envelope_n: Optional[float] = None
+    uncomputed_ledgers: Tuple[str, ...] = ()
+    wall_traction_provenance_note: str = (
+        "All four closure ledgers (including net_virtual_work) share the same independently integrated "
+        "outer-wall direct Maxwell traction rather than a separate virtual-work wall-displacement derivative."
+    )
 
 
 @dataclass(frozen=True)
 class DomainClearanceQualificationResult:
-    """Per-grid >=3-clearance domain sensitivity & truncation qualification (P2-R9-F2 & P2-R10-F3)."""
+    """Per-grid >=3-clearance domain sensitivity & truncation qualification (P2-R9-F2, P2-R10-F3 & P2-R12-F4)."""
 
     provenance_type: str
     grid_label: str
@@ -130,14 +278,14 @@ class DomainClearanceQualificationResult:
     dielectric_forces_n: Tuple[float, ...]
     physical_wall_reactions_n: Tuple[float, ...]
     net_system_forces_n: Tuple[float, ...]
-    h1_literal_forces_n: Tuple[float, ...]
-    h1_half_factor_forces_n: Tuple[float, ...]
+    h1_literal_forces_n: Optional[Tuple[float, ...]]
+    h1_half_factor_forces_n: Optional[Tuple[float, ...]]
     step_differences_blade_n: Tuple[float, ...]
     step_differences_ground_n: Tuple[float, ...]
     step_differences_dielectric_n: Tuple[float, ...]
     step_differences_net_n: Tuple[float, ...]
-    step_differences_h1_literal_n: Tuple[float, ...]
-    step_differences_h1_half_factor_n: Tuple[float, ...]
+    step_differences_h1_literal_n: Optional[Tuple[float, ...]]
+    step_differences_h1_half_factor_n: Optional[Tuple[float, ...]]
     step_differences_max_body_n: Tuple[float, ...]
     step_differences_by_pair: Dict[str, Dict[str, float]]
     first_pair_sensitivity_n: float
@@ -162,6 +310,16 @@ class DomainClearanceQualificationResult:
     near_body_mesh_invariance_verified: bool
     max_near_body_face_drift_m: float
     provenance_note: str
+    blade_direct_forces_n: Optional[Tuple[float, ...]] = None
+    blade_virtual_work_forces_n: Optional[Tuple[float, ...]] = None
+    ground_direct_forces_n: Optional[Tuple[float, ...]] = None
+    ground_virtual_work_forces_n: Optional[Tuple[float, ...]] = None
+    dielectric_contour_forces_n: Optional[Tuple[float, ...]] = None
+    dielectric_virtual_work_forces_n: Optional[Tuple[float, ...]] = None
+    net_virtual_work_forces_n: Optional[Tuple[float, ...]] = None
+    net_direct_kh_forces_n: Optional[Tuple[float, ...]] = None
+    net_article_plus_wall_forces_n: Optional[Tuple[float, ...]] = None
+    uncomputed_quantities: Tuple[str, ...] = ()
 
 
 def _solve_generalized_order_p(
@@ -454,38 +612,14 @@ def compute_multilevel_convergence_metrics(
                     total_reference_comparison_error_n=float(actual_bias + max_res_triplet),
                 )
 
-            # 3. Require independently verifiable reference provenance (reject bare unauthenticated scalars!)
-            prov_map: Optional[Dict[str, Any]] = None
-            if independent_exact_reference_provenance is not None:
-                if is_dataclass(independent_exact_reference_provenance) and not isinstance(independent_exact_reference_provenance, type):
-                    prov_map = asdict(independent_exact_reference_provenance)
-                elif isinstance(independent_exact_reference_provenance, dict):
-                    prov_map = dict(independent_exact_reference_provenance)
+            # 3. Require independently verifiable TRUSTED_EXACT_REFERENCE_REGISTRY provenance (P2-R12-F3!)
+            prov_valid, verified_rid, verified_ru, is_closed_form, reject_reason = verify_trusted_exact_reference(
+                quantity_name=quantity_name,
+                supplied_reference_n=ref_val,
+                raw_provenance=independent_exact_reference_provenance,
+            )
 
-            prov_valid = False
-            ref_u = 0.0
-            is_closed_form = False
-            if prov_map is not None:
-                rid = prov_map.get("reference_id")
-                dsrc = prov_map.get("derivation_source")
-                iver = prov_map.get("is_independently_verified")
-                rval_p = prov_map.get("reference_value_n")
-                ru_p = prov_map.get("reference_uncertainty_n")
-                cf_p = prov_map.get("is_closed_form_exact", False)
-                if (
-                    isinstance(rid, str) and bool(rid.strip())
-                    and isinstance(dsrc, str) and bool(dsrc.strip())
-                    and isinstance(iver, bool) and iver is True
-                    and isinstance(cf_p, bool)
-                    and rval_p is not None and not isinstance(rval_p, bool) and math.isfinite(float(rval_p))
-                    and abs(float(rval_p) - ref_val) <= max(1e-15, 1e-12 * max(abs(ref_val), 1.0))
-                    and ru_p is not None and not isinstance(ru_p, bool) and math.isfinite(float(ru_p)) and float(ru_p) >= 0.0
-                ):
-                    prov_valid = True
-                    ref_u = float(ru_p)
-                    is_closed_form = cf_p
-
-            if not prov_valid:
+            if not prov_valid or verified_rid is None or verified_ru is None:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -508,16 +642,18 @@ def compute_multilevel_convergence_metrics(
                     passes_predeclared_rel_criterion=False,
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
-                    qualification_status="UNQUALIFIED_MISSING_OR_INVALID_REFERENCE_PROVENANCE",
+                    qualification_status="UNQUALIFIED_UNTRUSTED_OR_INVALID_REFERENCE_PROVENANCE",
                     error_estimate_classification="OBSERVED_ZERO_VARIATION_UNVERIFIED_REFERENCE_PROVENANCE",
                     notes=(
-                        f"Exact reference scalar ({ref_val:.6e} N, observed bias={actual_bias:.3e} N) lacks "
-                        "independently verifiable ExactReferenceProvenance; fails closed."
+                        f"Exact reference scalar ({ref_val:.6e} N, observed bias={actual_bias:.3e} N) failed "
+                        f"trusted analytical-reference registry verification ({reject_reason}); fails closed."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=None,
                     total_reference_comparison_error_n=float(actual_bias + max_res_triplet),
                 )
+
+            ref_u = float(verified_ru)
 
             # 4. Report actual bias + reference uncertainty + solver residual (NEVER zero out real bias!)
             total_ref_err = float(actual_bias + ref_u + max_res_triplet)
@@ -559,15 +695,14 @@ def compute_multilevel_convergence_metrics(
                     total_reference_comparison_error_n=total_ref_err,
                 )
 
-            # Distinguish machine-precision closed-form exactness from non-zero tolerance agreement!
-            machine_tol = 1e-13 * max(abs(ref_val), 1.0)
-            is_machine_exact = bool(
+            # Strictly separate TRUE EXACT ZERO (bias==0, ref_u==0, res==0) from machine-scale nonzero error (P2-R12-F3!)
+            is_true_exact_zero = bool(
                 is_closed_form
-                and actual_bias <= machine_tol
+                and actual_bias == 0.0
                 and ref_u == 0.0
-                and max_res_triplet <= machine_tol
+                and max_res_triplet == 0.0
             )
-            if is_machine_exact:
+            if is_true_exact_zero:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -577,8 +712,8 @@ def compute_multilevel_convergence_metrics(
                     step_differences_n=tuple(step_diffs),
                     observed_order_p=None,
                     extrapolated_value_n=float(f2),
-                    gci_error_estimate_n=total_ref_err,
-                    diagnostic_finest_envelope_n=total_ref_err,
+                    gci_error_estimate_n=0.0,
+                    diagnostic_finest_envelope_n=0.0,
                     is_monotonic=True,
                     is_contracting=True,
                     is_residual_contaminated=False,
@@ -586,15 +721,51 @@ def compute_multilevel_convergence_metrics(
                     is_validated_bound=True,
                     solver_residual_evidence_valid=True,
                     solver_residual_classification=solver_residual_classification,
-                    passes_predeclared_abs_criterion=passes_abs_ref,
-                    passes_predeclared_rel_criterion=passes_rel_ref,
+                    passes_predeclared_abs_criterion=True,
+                    passes_predeclared_rel_criterion=True,
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
                     qualification_status="EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED",
                     error_estimate_classification="EXACT_ZERO_ERROR_VERIFIED_AGAINST_CLOSED_FORM_REFERENCE",
                     notes=(
-                        f"Verified closed-form analytical match ({prov_map['reference_id']}) to machine precision "
-                        f"(actual_bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, total_err={total_ref_err:.3e} N)."
+                        f"Verified closed-form analytical exact match ({verified_rid}) with zero bias, "
+                        "zero reference uncertainty, and zero solver residual."
+                    ),
+                    observed_bias_vs_reference_n=0.0,
+                    reference_uncertainty_n=0.0,
+                    total_reference_comparison_error_n=0.0,
+                )
+
+            machine_tol = 1e-13 * max(abs(ref_val), 1.0)
+            if total_ref_err <= machine_tol:
+                return MultilevelBodyConvergenceRecord(
+                    quantity_name=quantity_name,
+                    num_levels=len(v_arr),
+                    grid_spacings_m=tuple(h_arr),
+                    values_n=tuple(v_arr),
+                    refinement_ratios=tuple(ratios),
+                    step_differences_n=tuple(step_diffs),
+                    observed_order_p=None,
+                    extrapolated_value_n=None,
+                    gci_error_estimate_n=None,
+                    diagnostic_finest_envelope_n=total_ref_err,
+                    is_monotonic=False,
+                    is_contracting=False,
+                    is_residual_contaminated=False,
+                    is_asymptotic_qualified=False,
+                    is_validated_bound=False,
+                    solver_residual_evidence_valid=True,
+                    solver_residual_classification=solver_residual_classification,
+                    passes_predeclared_abs_criterion=passes_abs_ref,
+                    passes_predeclared_rel_criterion=passes_rel_ref,
+                    abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                    rel_criterion_threshold=float(rel_criterion_threshold),
+                    qualification_status="MACHINE_SCALE_NONZERO_BIAS_OR_RESIDUAL_NOT_EXACT_ZERO",
+                    error_estimate_classification="MACHINE_SCALE_NONZERO_COMPARISON_NOT_VALIDATED_ZERO_BOUND",
+                    notes=(
+                        f"Trusted reference ({verified_rid}) matches within machine scale, but nonzero "
+                        f"bias/uncertainty/residual (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
+                        f"solver_res={max_res_triplet:.3e} N) prohibits EXACT_ZERO certification."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=ref_u,
@@ -627,7 +798,7 @@ def compute_multilevel_convergence_metrics(
                 qualification_status="TOLERANCE_AGREEMENT_NONZERO_BIAS_NOT_EXACT_ZERO",
                 error_estimate_classification="TOLERANCE_AGREEMENT_WITH_REPORTED_BIAS_NOT_VALIDATED_ZERO_BOUND",
                 notes=(
-                    f"Constant sequence agrees with reference ({prov_map['reference_id']}) within tol={tol_val:.3e} N, "
+                    f"Constant sequence agrees with reference ({verified_rid}) within tol={tol_val:.3e} N, "
                     f"but exhibits non-zero bias/uncertainty (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
                     f"solver_res={max_res_triplet:.3e} N, total={total_ref_err:.3e} N); does NOT establish exact zero."
                 ),
@@ -844,18 +1015,21 @@ def qualify_domain_clearance_sweep(
     evaluated_clearance_multiplier: float = 1.0,
     near_body_mesh_invariance_verified: bool = False,
     max_near_body_face_drift_m: float = 0.0,
+    blade_direct_forces_n: Optional[Sequence[float]] = None,
+    blade_virtual_work_forces_n: Optional[Sequence[float]] = None,
+    ground_direct_forces_n: Optional[Sequence[float]] = None,
+    ground_virtual_work_forces_n: Optional[Sequence[float]] = None,
+    dielectric_contour_forces_n: Optional[Sequence[float]] = None,
+    dielectric_virtual_work_forces_n: Optional[Sequence[float]] = None,
+    net_virtual_work_forces_n: Optional[Sequence[float]] = None,
+    net_direct_kh_forces_n: Optional[Sequence[float]] = None,
+    net_article_plus_wall_forces_n: Optional[Sequence[float]] = None,
 ) -> DomainClearanceQualificationResult:
-    """Qualify a >=3-clearance domain sweep referenced to `evaluated_clearance_multiplier` (P2-R10-F3).
+    """Qualify a >=3-clearance domain sweep referenced to `evaluated_clearance_multiplier` (P2-R10-F3 & P2-R12-F4).
 
-    Explicitly separates:
-        1. Physical grounded-wall reaction force (separate momentum ledger term)
-        2. Pairwise finite-box placement sensitivities (1.0x->1.5x, 1.5x->2.0x, ...) and total
-           observed shift from the exact evaluated domain `m_eval` to the largest tested domain
-        3. Asymptotic power-law truncation estimates referenced to BOTH `m_fit_max` AND `m_eval`
-           (NEVER applying a 2.0x remainder to a 1.0x solve!)
-        4. Independent larger-domain holdout validation when >=4 clearances are evaluated
-        5. Validated bounds (`domain_truncation_bound_is_qualified=False`, `validated_domain_bound_n=None`
-           for any asymptotic extrapolation estimate that is not a proven upper bound!).
+    Never synthesizes all-zero sequences for omitted optional inputs (preserves None and lists
+    missing items explicitly in `uncomputed_quantities`). Tracks all provided contour, direct,
+    virtual-work, closure-ledger, and H1 series transparently.
     """
     mults = [float(m) for m in clearance_multipliers]
     if len(mults) < 3:
@@ -876,8 +1050,12 @@ def qualify_domain_clearance_sweep(
             f"evaluated_clearance_multiplier={eval_mult} must appear in clearance_multipliers={tuple(mults)}"
         )
 
-    h1_lit_seq = tuple(float(x) for x in h1_literal_forces_n) if h1_literal_forces_n is not None else tuple(0.0 for _ in range(n))
-    h1_half_seq = tuple(float(x) for x in h1_half_factor_forces_n) if h1_half_factor_forces_n is not None else tuple(0.0 for _ in range(n))
+    def _opt_tuple(seq: Optional[Sequence[float]], label: str) -> Optional[Tuple[float, ...]]:
+        if seq is None:
+            return None
+        if len(seq) != n:
+            raise ValueError(f"{label} force sequence length {len(seq)} != {n}")
+        return tuple(float(x) for x in seq)
 
     for name, seq in [
         ("blade", blade_forces_n),
@@ -885,36 +1063,72 @@ def qualify_domain_clearance_sweep(
         ("dielectric", dielectric_forces_n),
         ("wall", physical_wall_reactions_n),
         ("net", net_system_forces_n),
-        ("h1_literal", h1_lit_seq),
-        ("h1_half_factor", h1_half_seq),
     ]:
         if len(seq) != n:
             raise ValueError(f"{name} force sequence length {len(seq)} != {n}")
+
+    h1_lit_seq = _opt_tuple(h1_literal_forces_n, "h1_literal")
+    h1_half_seq = _opt_tuple(h1_half_factor_forces_n, "h1_half_factor")
+    blade_dir_seq = _opt_tuple(blade_direct_forces_n, "blade_direct")
+    blade_vw_seq = _opt_tuple(blade_virtual_work_forces_n, "blade_virtual_work")
+    ground_dir_seq = _opt_tuple(ground_direct_forces_n, "ground_direct")
+    ground_vw_seq = _opt_tuple(ground_virtual_work_forces_n, "ground_virtual_work")
+    diel_cnt_seq = _opt_tuple(dielectric_contour_forces_n, "dielectric_contour")
+    diel_vw_seq = _opt_tuple(dielectric_virtual_work_forces_n, "dielectric_virtual_work")
+    net_vw_seq = _opt_tuple(net_virtual_work_forces_n, "net_virtual_work")
+    net_dir_seq = _opt_tuple(net_direct_kh_forces_n, "net_direct_kh")
+    net_art_seq = _opt_tuple(net_article_plus_wall_forces_n, "net_article_plus_wall")
+
+    optional_map: Dict[str, Optional[Tuple[float, ...]]] = {
+        "h1_literal": h1_lit_seq,
+        "h1_half_factor": h1_half_seq,
+        "blade_direct": blade_dir_seq,
+        "blade_virtual_work": blade_vw_seq,
+        "ground_direct": ground_dir_seq,
+        "ground_virtual_work": ground_vw_seq,
+        "dielectric_contour": diel_cnt_seq,
+        "dielectric_virtual_work": diel_vw_seq,
+        "net_virtual_work": net_vw_seq,
+        "net_direct_kh": net_dir_seq,
+        "net_article_plus_wall": net_art_seq,
+    }
+    uncomputed_list = tuple(k for k, v in optional_map.items() if v is None)
 
     d_blade = tuple(float(abs(blade_forces_n[i + 1] - blade_forces_n[i])) for i in range(n - 1))
     d_ground = tuple(float(abs(ground_forces_n[i + 1] - ground_forces_n[i])) for i in range(n - 1))
     d_diel = tuple(float(abs(dielectric_forces_n[i + 1] - dielectric_forces_n[i])) for i in range(n - 1))
     d_net = tuple(float(abs(net_system_forces_n[i + 1] - net_system_forces_n[i])) for i in range(n - 1))
-    d_h1_lit = tuple(float(abs(h1_lit_seq[i + 1] - h1_lit_seq[i])) for i in range(n - 1))
-    d_h1_half = tuple(float(abs(h1_half_seq[i + 1] - h1_half_seq[i])) for i in range(n - 1))
-    d_max = tuple(
-        float(max(d_blade[i], d_ground[i], d_diel[i], d_net[i], d_h1_lit[i], d_h1_half[i]))
-        for i in range(n - 1)
-    )
+    d_h1_lit = tuple(float(abs(h1_lit_seq[i + 1] - h1_lit_seq[i])) for i in range(n - 1)) if h1_lit_seq is not None else None
+    d_h1_half = tuple(float(abs(h1_half_seq[i + 1] - h1_half_seq[i])) for i in range(n - 1)) if h1_half_seq is not None else None
+
+    opt_diffs: Dict[str, Tuple[float, ...]] = {
+        k: tuple(float(abs(v[i + 1] - v[i])) for i in range(n - 1))
+        for k, v in optional_map.items()
+        if v is not None
+    }
+
+    d_max_list: List[float] = []
+    for i in range(n - 1):
+        cands = [d_blade[i], d_ground[i], d_diel[i], d_net[i]]
+        for opt_k, opt_d in opt_diffs.items():
+            cands.append(opt_d[i])
+        d_max_list.append(float(max(cands)))
+    d_max = tuple(d_max_list)
 
     step_by_pair: Dict[str, Dict[str, float]] = {}
     for i in range(n - 1):
         pair_key = f"{mults[i]:g}x->{mults[i + 1]:g}x"
-        step_by_pair[pair_key] = {
+        row_p: Dict[str, float] = {
             "blade_n": d_blade[i],
             "ground_n": d_ground[i],
             "dielectric_n": d_diel[i],
             "net_n": d_net[i],
-            "h1_literal_n": d_h1_lit[i],
-            "h1_half_factor_n": d_h1_half[i],
             "physical_wall_reaction_delta_n": float(abs(physical_wall_reactions_n[i + 1] - physical_wall_reactions_n[i])),
             "max_relevant_n": d_max[i],
         }
+        for opt_k, opt_d in opt_diffs.items():
+            row_p[f"{opt_k}_n"] = opt_d[i]
+        step_by_pair[pair_key] = row_p
 
     # Total observed shift referenced to the EXACT evaluated solve m_eval -> largest tested domain
     shift_by_qty: Dict[str, float] = {
@@ -922,19 +1136,11 @@ def qualify_domain_clearance_sweep(
         "ground_n": float(abs(ground_forces_n[-1] - ground_forces_n[eval_idx])),
         "dielectric_n": float(abs(dielectric_forces_n[-1] - dielectric_forces_n[eval_idx])),
         "net_n": float(abs(net_system_forces_n[-1] - net_system_forces_n[eval_idx])),
-        "h1_literal_n": float(abs(h1_lit_seq[-1] - h1_lit_seq[eval_idx])),
-        "h1_half_factor_n": float(abs(h1_half_seq[-1] - h1_half_seq[eval_idx])),
     }
-    observed_shift_from_eval = float(
-        max(
-            shift_by_qty["blade_n"],
-            shift_by_qty["ground_n"],
-            shift_by_qty["dielectric_n"],
-            shift_by_qty["net_n"],
-            shift_by_qty["h1_literal_n"],
-            shift_by_qty["h1_half_factor_n"],
-        )
-    )
+    for opt_k, opt_seq in optional_map.items():
+        if opt_seq is not None:
+            shift_by_qty[f"{opt_k}_n"] = float(abs(opt_seq[-1] - opt_seq[eval_idx]))
+    observed_shift_from_eval = float(max(shift_by_qty.values()))
 
     is_mono_decay = all(d_max[i + 1] < d_max[i] for i in range(len(d_max) - 1))
     first_pair_sens = float(d_max[0])
@@ -953,9 +1159,10 @@ def qualify_domain_clearance_sweep(
         "ground": ground_forces_n,
         "dielectric": dielectric_forces_n,
         "net": net_system_forces_n,
-        "h1_literal": h1_lit_seq,
-        "h1_half_factor": h1_half_seq,
     }
+    for opt_k, opt_seq in optional_map.items():
+        if opt_seq is not None:
+            qty_series_map[opt_k] = opt_seq
     q_candidates: List[float] = []
     rem_at_fit_max_list: List[float] = []
     rem_at_eval_list: List[float] = []
@@ -986,11 +1193,8 @@ def qualify_domain_clearance_sweep(
             all_bodies_power_law_consistent = False
             continue
         q_candidates.append(q_val)
-        # Solve C and F_inf from F(m1) and F(m2):
-        #   F(m1) - F(m2) = C * (m1^(-q) - m2^(-q))
         c_coeff = (f1 - f2) / ((m1 ** (-q_val)) - (m2 ** (-q_val)))
         f_inf = f2 - c_coeff * (m2 ** (-q_val))
-        # Extrapolated remainder at m2 (fit largest) AND at m_eval (exact evaluated solve!)
         rem_fit_max = float(1.5 * abs(c_coeff) * (m2 ** (-q_val)))
         rem_eval = float(1.5 * abs(c_coeff) * (eval_mult ** (-q_val)))
         rem_at_fit_max_list.append(rem_fit_max)
@@ -1020,8 +1224,6 @@ def qualify_domain_clearance_sweep(
             all(d["abs_error_n"] <= max(d["asymptotic_envelope_at_holdout_n"], 1e-12) for d in holdout_details.values())
         )
 
-    # P2-R10-F3: An asymptotic power-law extrapolation estimate is NEVER a proven upper bound!
-    # Keep domain_truncation_bound_is_qualified=False and validated_domain_bound_n=None!
     bound_status = (
         "ASYMPTOTIC_POWER_LAW_ESTIMATE_NOT_VALIDATED_BOUND"
         if asymp_available
@@ -1063,10 +1265,10 @@ def qualify_domain_clearance_sweep(
         asymptotic_decay_exponent_q=min_q,
         asymptotic_remainder_at_fit_largest_domain_n=rem_fit_max_n,
         asymptotic_remainder_at_evaluated_domain_n=rem_eval_n,
-        asymptotic_truncation_estimate_n=rem_eval_n,  # Strictly referenced to evaluated domain m_eval!
+        asymptotic_truncation_estimate_n=rem_eval_n,
         asymptotic_estimate_is_available=asymp_available,
         validated_domain_bound_n=None,
-        domain_truncation_bound_is_qualified=False,  # Extrapolation estimate != validated bound
+        domain_truncation_bound_is_qualified=False,
         bound_classification=bound_class,
         domain_truncation_bound_status=bound_status,
         holdout_clearance_multiplier=m_holdout,
@@ -1078,9 +1280,20 @@ def qualify_domain_clearance_sweep(
         provenance_note=(
             f"Computed directly on grid '{grid_label}' across {len(mults)} clearances {tuple(mults)}, "
             f"referenced to evaluated solve at {eval_mult:g}x (never applying a larger-domain remainder "
-            "to the 1.0x solve). Physical wall reaction is tracked separately; asymptotic estimates remain "
-            "distinct from validated upper bounds (validated_domain_bound_n=None)."
+            "to the 1.0x solve). Physical wall reaction is tracked separately (shared direct wall traction "
+            "across all closure ledgers); omitted optional series remain None without zero synthesis; "
+            "asymptotic estimates remain distinct from validated upper bounds (validated_domain_bound_n=None)."
         ),
+        blade_direct_forces_n=blade_dir_seq,
+        blade_virtual_work_forces_n=blade_vw_seq,
+        ground_direct_forces_n=ground_dir_seq,
+        ground_virtual_work_forces_n=ground_vw_seq,
+        dielectric_contour_forces_n=diel_cnt_seq,
+        dielectric_virtual_work_forces_n=diel_vw_seq,
+        net_virtual_work_forces_n=net_vw_seq,
+        net_direct_kh_forces_n=net_dir_seq,
+        net_article_plus_wall_forces_n=net_art_seq,
+        uncomputed_quantities=uncomputed_list,
     )
 
 
@@ -2902,8 +3115,10 @@ def run_conforming_3d_electrode_force_benchmark(
         "passes_contour_vs_vw_benchmark": passes,
         "physical_interpretation": (
             "Closed homogeneous Maxwell-stress contour converges monotonically at O(h) to independent "
-            "conformal fixed-V electrode virtual work (<0.1% at k=4), whereas direct conductor-face "
-            "half-cell sampling under-integrates singular perimeter-edge fields even on a smooth finite plate."
+            "conformal fixed-V electrode virtual work (<0.1% at k=4). Because finite rectangular plates "
+            "still have 90-deg perimeter edges and corners (not globally smooth), the observed direct "
+            "half-cell surface deficit is consistent with diagnostic edge/corner-singularity "
+            "discretization error rather than claimed as a proven unique cause."
         ),
     }
 
@@ -2960,6 +3175,7 @@ class ConformingFig21SolveResult:
     runtime_s: float
     peak_memory_mb: float
     feature_coords_m: Dict[str, float]
+    h1_quadrature_audit: Dict[str, Any] = field(default_factory=dict)
 
 
 def solve_conforming_fig21_3d(
@@ -3156,6 +3372,11 @@ def solve_conforming_fig21_3d(
         "ground_direct_vs_vw_rel_diff": (
             float(abs(f_ground_direct - f_ground_vw) / max(abs(f_ground_vw), 1e-12)) if f_ground_vw is not None else None
         ),
+        "wall_traction_provenance_note": (
+            "The four closure ledgers (contour+KH+wall, VW+wall, direct+KH+wall, article-box+wall) share "
+            "the same independently integrated outer-wall direct Maxwell traction (physical_wall_reaction_x_n) "
+            "rather than a separate virtual-work wall-displacement derivative, and share the same 3D grid."
+        ),
     }
 
     # Dielectric forces (retained strictly separate: contour, Korteweg-Helmholtz, virtual work)
@@ -3244,18 +3465,26 @@ def solve_conforming_fig21_3d(
     char_f = max(abs(f_blade), abs(f_ground), abs(f_article), 1e-12)
     rel_closure = float(abs(f_net) / char_f)
 
-    # Exact 3D H1 near-face quadrature on conforming proximal tips and distal base rear
+    # Shared pure 3D H1 near-face quadrature on conforming proximal tips and distal base rear (P2-R12-F2)
     e_sq = ex**2 + ey**2 + ez**2
-    e2_prox = 0.0
     ix_prox_sample = max(0, grid.ix_tip - 1)
+    prox_e2_parts: List[np.ndarray] = []
+    prox_area_parts: List[np.ndarray] = []
     for b_lo, b_hi in grid.blade_tip_spans:
         area_sub = grid.dz[grid.iz_min:grid.iz_max, None] * grid.dy[None, b_lo:b_hi + 1]
-        e2_prox += float(np.sum(e_sq[grid.iz_min:grid.iz_max, b_lo:b_hi + 1, ix_prox_sample] * area_sub))
+        prox_e2_parts.append(e_sq[grid.iz_min:grid.iz_max, b_lo:b_hi + 1, ix_prox_sample].ravel())
+        prox_area_parts.append(area_sub.ravel())
     ix_dist_sample = min(nx - 1, grid.ix_base_r)
     area_dist = grid.dz[grid.iz_min:grid.iz_max, None] * grid.dy[None, grid.iy_base_min:grid.iy_base_max]
-    e2_dist = float(np.sum(e_sq[grid.iz_min:grid.iz_max, grid.iy_base_min:grid.iy_base_max, ix_dist_sample] * area_dist))
-    h1_literal = float(EPSILON_0 * (e2_prox - e2_dist))
-    h1_half = float(0.5 * h1_literal)
+    dist_e2_arr = e_sq[grid.iz_min:grid.iz_max, grid.iy_base_min:grid.iy_base_max, ix_dist_sample].ravel()
+    h1_audit = compute_h1_patent_eq11_quadrature(
+        proximal_e2_samples=np.concatenate(prox_e2_parts),
+        proximal_cell_areas_m2=np.concatenate(prox_area_parts),
+        distal_e2_samples=dist_e2_arr,
+        distal_cell_areas_m2=area_dist.ravel(),
+    )
+    h1_literal = float(h1_audit["literal_patent_eq11_force_n"])
+    h1_half = float(h1_audit["half_factor_corrected_force_n"])
 
     _, peak_bytes = tracemalloc.get_traced_memory()
     if not was_tracing:
@@ -3315,7 +3544,77 @@ def solve_conforming_fig21_3d(
         runtime_s=runtime_s,
         peak_memory_mb=float(peak_bytes / (1024.0 * 1024.0)),
         feature_coords_m=dict(grid.feature_coords_m),
+        h1_quadrature_audit=h1_audit,
     )
+
+
+def run_conforming_fig21_electrode_vw_step_sensitivity(
+    refinement_level: int = 2,
+    params: Optional[ExodusPatentParameters] = None,
+    ground_sheet_mode: str = "finite_thickness_0p25mm",
+    rtol: float = DEFAULT_SOLVER_RTOL,
+) -> Dict[str, Any]:
+    """Diagnostic perturbation-step sensitivity for conformal fixed-V electrode virtual work (P2-R12-F4)."""
+    if params is None:
+        params = ExodusPatentParameters.fig_21_nine_blade_article(
+            applied_voltage_v=25000.0,
+            blade_length_m=0.1016,
+            enclosure_margin_x_m=0.0127,
+            enclosure_margin_y_m=0.0127,
+            enclosure_margin_z_m=0.0127,
+        )
+    has_diel = abs(params.dielectric_relative_permittivity - 1.0) > 1e-12
+    pad_x = 0.001 if has_diel else 0.0
+    grid = build_conforming_3d_grid(
+        params,
+        refinement_level=refinement_level,
+        ground_sheet_mode=ground_sheet_mode,
+        dielectric_pad_x_m=pad_x,
+    )
+    delta_nom = float(min(1e-5, 0.05 * params.gap_spacing_m / (4 * refinement_level)))
+    delta_half = float(0.5 * delta_nom)
+    rtol_vw = min(rtol, 1e-11)
+
+    b_nom, _ = compute_conforming_electrode_virtual_work_x(
+        grid, voltage_v=params.applied_voltage_v, conductor="blade", delta_x_m=delta_nom, rtol=rtol_vw
+    )
+    b_half, _ = compute_conforming_electrode_virtual_work_x(
+        grid, voltage_v=params.applied_voltage_v, conductor="blade", delta_x_m=delta_half, rtol=rtol_vw
+    )
+    g_nom, _ = compute_conforming_electrode_virtual_work_x(
+        grid, voltage_v=params.applied_voltage_v, conductor="ground", delta_x_m=delta_nom, rtol=rtol_vw
+    )
+    g_half, _ = compute_conforming_electrode_virtual_work_x(
+        grid, voltage_v=params.applied_voltage_v, conductor="ground", delta_x_m=delta_half, rtol=rtol_vw
+    )
+
+    b_abs = float(abs(b_half - b_nom))
+    b_rel = float(b_abs / max(abs(b_nom), 1e-12))
+    g_abs = float(abs(g_half - g_nom))
+    g_rel = float(g_abs / max(abs(g_nom), 1e-12))
+    return {
+        "diagnostic_id": "ELECTRODE_VW_PERTURBATION_STEP_SENSITIVITY_DIAGNOSTIC",
+        "refinement_level": int(refinement_level),
+        "delta_x_nominal_m": delta_nom,
+        "delta_x_halved_m": delta_half,
+        "blade_vw_nominal_n": float(b_nom),
+        "blade_vw_halved_n": float(b_half),
+        "blade_abs_step_diff_n": b_abs,
+        "blade_rel_step_diff": b_rel,
+        "ground_vw_nominal_n": float(g_nom),
+        "ground_vw_halved_n": float(g_half),
+        "ground_abs_step_diff_n": g_abs,
+        "ground_rel_step_diff": g_rel,
+        "max_abs_step_diff_n": float(max(b_abs, g_abs)),
+        "max_rel_step_diff": float(max(b_rel, g_rel)),
+        "classification": "PERTURBATION_STEP_SENSITIVITY_DIAGNOSTIC_NOT_CERTIFIED_ERROR_BOUND",
+        "wall_traction_provenance_note": (
+            "Electrode and dielectric virtual work perturb the interior electrode/dielectric coordinates "
+            "at fixed outer enclosure; net_virtual_work_ledger_x_n combines these with the shared "
+            "independently integrated outer-wall direct Maxwell traction (physical_wall_reaction_x_n), "
+            "NOT a separate virtual-work wall-displacement derivative."
+        ),
+    }
 
 
 def _measure_near_body_face_drift(
@@ -3342,6 +3641,7 @@ def run_conforming_fig21_full_article_convergence_study(
     ground_sheet_mode: str = "finite_thickness_0p25mm",
     compute_dielectric_virtual_work: bool = True,
     compute_electrode_virtual_work: bool = True,
+    compute_domain_virtual_work: bool = True,
     per_grid_clearance_multipliers: Optional[Tuple[float, ...]] = (1.0, 1.5, 2.0, 3.0),
     run_solver_tolerance_check: bool = True,
 ) -> Dict[str, Any]:
@@ -3389,6 +3689,10 @@ def run_conforming_fig21_full_article_convergence_study(
                 dielectric_pad_x_m=pad_x,
             )
             c_blade, c_gnd, c_diel, c_wall, c_net, c_h1_lit, c_h1_half = [], [], [], [], [], [], []
+            c_blade_dir, c_blade_vw, c_gnd_dir, c_gnd_vw = [], [], [], []
+            c_diel_cnt, c_diel_vw, c_net_vw, c_net_dir, c_net_art = [], [], [], [], []
+            run_dom_diel_vw = bool(compute_domain_virtual_work and compute_dielectric_virtual_work and has_diel)
+            run_dom_elec_vw = bool(compute_domain_virtual_work and compute_electrode_virtual_work)
             max_nb_drift = 0.0
             for mult in per_grid_clearance_multipliers:
                 if abs(mult - 1.0) < 1e-12:
@@ -3414,7 +3718,8 @@ def run_conforming_fig21_full_article_convergence_study(
                         params=p_m,
                         refinement_level=k,
                         ground_sheet_mode=ground_sheet_mode,
-                        compute_dielectric_virtual_work=False,
+                        compute_dielectric_virtual_work=run_dom_diel_vw,
+                        compute_electrode_virtual_work=run_dom_elec_vw,
                         fixed_near_body_margin_x_m=params.enclosure_margin_x_m,
                         fixed_near_body_margin_y_m=params.enclosure_margin_y_m,
                         fixed_near_body_margin_z_m=params.enclosure_margin_z_m,
@@ -3426,7 +3731,21 @@ def run_conforming_fig21_full_article_convergence_study(
                 c_net.append(r_m.net_system_force_x_n)
                 c_h1_lit.append(r_m.h1_3d_literal_eq11_force_n)
                 c_h1_half.append(r_m.h1_3d_half_factor_force_n)
+                c_blade_dir.append(r_m.blade_direct_surface_force_x_n)
+                c_gnd_dir.append(r_m.ground_direct_surface_force_x_n)
+                c_diel_cnt.append(r_m.dielectric_contour_diff_x_n)
+                c_net_dir.append(r_m.net_direct_kh_ledger_x_n)
+                c_net_art.append(r_m.net_article_plus_wall_ledger_x_n)
+                if r_m.blade_virtual_work_x_n is not None:
+                    c_blade_vw.append(r_m.blade_virtual_work_x_n)
+                if r_m.ground_virtual_work_x_n is not None:
+                    c_gnd_vw.append(r_m.ground_virtual_work_x_n)
+                if r_m.dielectric_virtual_work_x_n is not None:
+                    c_diel_vw.append(r_m.dielectric_virtual_work_x_n)
+                if r_m.net_virtual_work_ledger_x_n is not None:
+                    c_net_vw.append(r_m.net_virtual_work_ledger_x_n)
 
+            n_m = len(per_grid_clearance_multipliers)
             dom_q = qualify_domain_clearance_sweep(
                 clearance_multipliers=per_grid_clearance_multipliers,
                 blade_forces_n=c_blade,
@@ -3436,6 +3755,15 @@ def run_conforming_fig21_full_article_convergence_study(
                 net_system_forces_n=c_net,
                 h1_literal_forces_n=c_h1_lit,
                 h1_half_factor_forces_n=c_h1_half,
+                blade_direct_forces_n=c_blade_dir,
+                blade_virtual_work_forces_n=c_blade_vw if len(c_blade_vw) == n_m else None,
+                ground_direct_forces_n=c_gnd_dir,
+                ground_virtual_work_forces_n=c_gnd_vw if len(c_gnd_vw) == n_m else None,
+                dielectric_contour_forces_n=c_diel_cnt,
+                dielectric_virtual_work_forces_n=c_diel_vw if len(c_diel_vw) == n_m else None,
+                net_virtual_work_forces_n=c_net_vw if len(c_net_vw) == n_m else None,
+                net_direct_kh_forces_n=c_net_dir,
+                net_article_plus_wall_forces_n=c_net_art,
                 grid_label=f"conforming_fig21_101p6mm_level_{k}",
                 refinement_level=k,
                 evaluated_clearance_multiplier=1.0,
@@ -3522,18 +3850,20 @@ def run_conforming_fig21_full_article_convergence_study(
             max_coord_drift_m = max(max_coord_drift_m, abs(s.feature_coords_m[key] - val))
 
     core_bodies = ("blade", "ground", "dielectric_kh", "wall", "net")
-    elec_closure_bodies = tuple(
-        k_name for k_name in (
-            "blade", "blade_direct", "blade_virtual_work",
-            "ground", "ground_direct", "ground_virtual_work",
-            "dielectric_kh", "dielectric_contour", "dielectric_virtual_work",
-            "wall", "net", "net_virtual_work", "net_direct_kh", "net_article_plus_wall",
-        )
-        if k_name in per_body_conv
+    expected_elec_closure_bodies = (
+        "blade", "blade_direct", "blade_virtual_work",
+        "ground", "ground_direct", "ground_virtual_work",
+        "dielectric_kh", "dielectric_contour", "dielectric_virtual_work",
+        "wall", "net", "net_virtual_work", "net_direct_kh", "net_article_plus_wall",
     )
+    uncomputed_ledgers = tuple(k_name for k_name in expected_elec_closure_bodies if k_name not in per_body_conv)
     h1_variants = ("h1_literal", "h1_half_factor")
     all_core_qualified = all(per_body_conv[b]["is_asymptotic_qualified"] for b in core_bodies)
-    all_elec_closure_qualified = all(per_body_conv[b]["is_asymptotic_qualified"] for b in elec_closure_bodies)
+    # P2-R12-F4: NEVER allow broad all-bodies qualification when ANY claimed ledger is uncomputed!
+    all_elec_closure_qualified = bool(
+        len(uncomputed_ledgers) == 0
+        and all(per_body_conv[b]["is_asymptotic_qualified"] for b in expected_elec_closure_bodies)
+    )
     all_h1_qualified = all(per_body_conv[b]["is_asymptotic_qualified"] for b in h1_variants)
     all_core_abs_pass = all(per_body_conv[b]["passes_predeclared_abs_criterion"] for b in core_bodies)
     all_core_rel_pass = all(per_body_conv[b]["passes_predeclared_rel_criterion"] for b in core_bodies)
@@ -3568,6 +3898,7 @@ def run_conforming_fig21_full_article_convergence_study(
         "per_body_convergence": per_body_conv,
         "all_core_bodies_asymptotically_qualified": all_core_qualified,
         "all_electrode_and_closure_bodies_qualified": all_elec_closure_qualified,
+        "uncomputed_ledgers": list(uncomputed_ledgers),
         "all_h1_variants_qualified": all_h1_qualified,
         "all_core_bodies_validated_bounds": False,
         "all_core_bodies_pass_abs_criterion": all_core_abs_pass,
@@ -3705,15 +4036,16 @@ def run_conforming_fig21_directional_interaction_study(
     z_levels_by_lateral: Optional[Dict[int, Tuple[int, ...]]] = None,
     params: Optional[ExodusPatentParameters] = None,
     ground_sheet_mode: str = "finite_thickness_0p25mm",
+    compute_dielectric_virtual_work: bool = True,
+    compute_electrode_virtual_work: bool = True,
 ) -> Dict[str, Any]:
-    """Run matched axial refinement across lateral resolutions & quantify directional cross-terms (P2-R10-F4).
+    """Run matched axial refinement across lateral resolutions & quantify directional cross-terms (P2-R10-F4 & P2-R12-F4).
 
-    Eliminates the R10-F4 defect of applying a lateral-k=1 axial study to a lateral-k=3 solve by:
-        1. Running >=3-level axial refinement at EVERY lateral level including the evaluated k=3
-           (default: k_lat=1 -> kz=(1,2,4), k_lat=2 -> kz=(1,2,4), k_lat=3 -> kz=(1,2,3)).
-        2. Computing the exact directional cross-term interaction
-               Delta_cross(q) = [F_q(k_hi, z_hi) - F_q(k_hi, z_lo)] - [F_q(k_lo, z_hi) - F_q(k_lo, z_lo)]
-           across all core bodies AND both H1 literal and half-factor predictions.
+    When compute_dielectric_virtual_work and compute_electrode_virtual_work are True (default),
+    evaluates ALL electrode/dielectric/closure ledgers (including blade_virtual_work,
+    ground_virtual_work, dielectric_virtual_work, net_virtual_work) across matched axial levels
+    and directional cross-terms. When optional methods are disabled, explicitly records missing
+    methods in `uncomputed_ledgers` and forbids broad `all_electrode_and_closure_bodies_qualified`.
     """
     if params is None:
         params = ExodusPatentParameters.fig_21_nine_blade_article(
@@ -3729,6 +4061,13 @@ def run_conforming_fig21_directional_interaction_study(
     axial_by_lateral: Dict[str, Dict[str, Any]] = {}
     solve_grid_cache: Dict[Tuple[int, int], ConformingFig21SolveResult] = {}
 
+    expected_all_elec_closure = (
+        "blade", "blade_direct", "blade_virtual_work",
+        "ground", "ground_direct", "ground_virtual_work",
+        "dielectric_kh", "dielectric_contour", "dielectric_virtual_work",
+        "wall", "net", "net_virtual_work", "net_direct_kh", "net_article_plus_wall",
+    )
+
     for k_lat in lateral_levels:
         z_lvls = z_levels_by_lateral.get(k_lat, (1, 2, 3))
         if len(z_lvls) < 3:
@@ -3740,7 +4079,8 @@ def run_conforming_fig21_directional_interaction_study(
                 refinement_level=k_lat,
                 z_refinement_level=kz,
                 ground_sheet_mode=ground_sheet_mode,
-                compute_dielectric_virtual_work=False,
+                compute_dielectric_virtual_work=compute_dielectric_virtual_work,
+                compute_electrode_virtual_work=compute_electrode_virtual_work,
             )
             solves_k.append(r_kz)
             solve_grid_cache[(k_lat, kz)] = r_kz
@@ -3748,12 +4088,13 @@ def run_conforming_fig21_directional_interaction_study(
         dz_levels = tuple(s.effective_axial_dz_m for s in solves_k)
         ratios = tuple(dz_levels[i] / dz_levels[i + 1] for i in range(len(dz_levels) - 1))
         res_proxies = [abs(s.blade_force_x_n) * s.solver_residual for s in solves_k]
-        body_map = {
+        body_map: Dict[str, List[float]] = {
             "blade": [s.blade_force_x_n for s in solves_k],
             "blade_direct": [s.blade_direct_surface_force_x_n for s in solves_k],
             "ground": [s.ground_force_x_n for s in solves_k],
             "ground_direct": [s.ground_direct_surface_force_x_n for s in solves_k],
             "dielectric_kh": [s.dielectric_interface_kh_x_n for s in solves_k],
+            "dielectric_contour": [s.dielectric_contour_diff_x_n for s in solves_k],
             "wall": [s.physical_wall_reaction_x_n for s in solves_k],
             "net": [s.net_system_force_x_n for s in solves_k],
             "net_direct_kh": [s.net_direct_kh_ledger_x_n for s in solves_k],
@@ -3761,6 +4102,17 @@ def run_conforming_fig21_directional_interaction_study(
             "h1_literal": [s.h1_3d_literal_eq11_force_n for s in solves_k],
             "h1_half_factor": [s.h1_3d_half_factor_force_n for s in solves_k],
         }
+        if all(s.blade_virtual_work_x_n is not None for s in solves_k):
+            body_map["blade_virtual_work"] = [float(s.blade_virtual_work_x_n) for s in solves_k]
+        if all(s.ground_virtual_work_x_n is not None for s in solves_k):
+            body_map["ground_virtual_work"] = [float(s.ground_virtual_work_x_n) for s in solves_k]
+        if all(s.dielectric_virtual_work_x_n is not None for s in solves_k):
+            body_map["dielectric_virtual_work"] = [float(s.dielectric_virtual_work_x_n) for s in solves_k]
+        if all(s.net_virtual_work_ledger_x_n is not None for s in solves_k):
+            body_map["net_virtual_work"] = [float(s.net_virtual_work_ledger_x_n) for s in solves_k]
+
+        uncomputed_k = tuple(b for b in expected_all_elec_closure if b not in body_map)
+
         records = {
             name: asdict(
                 compute_multilevel_convergence_metrics(
@@ -3776,9 +4128,10 @@ def run_conforming_fig21_directional_interaction_study(
         core_axial = ("blade", "ground", "dielectric_kh", "wall", "net")
         all_qual = all(records[b]["is_asymptotic_qualified"] for b in core_axial)
         all_h1_qual = all(records[b]["is_asymptotic_qualified"] for b in ("h1_literal", "h1_half_factor"))
-        all_elec_qual = all(
-            records[b]["is_asymptotic_qualified"]
-            for b in ("blade", "blade_direct", "ground", "ground_direct", "dielectric_kh", "wall", "net", "net_direct_kh", "net_article_plus_wall")
+        # P2-R12-F4: Broad qualification is FORBIDDEN whenever ANY claimed VW/closure ledger is uncomputed!
+        all_elec_qual = bool(
+            len(uncomputed_k) == 0
+            and all(records[b]["is_asymptotic_qualified"] for b in expected_all_elec_closure)
         )
         max_qual = (
             float(max(records[b]["gci_error_estimate_n"] for b in core_axial)) if all_qual else None
@@ -3819,41 +4172,60 @@ def run_conforming_fig21_directional_interaction_study(
             all_h1_variants_qualified=all_h1_qual,
             all_electrode_and_closure_bodies_qualified=all_elec_qual,
             max_all_including_h1_and_direct_envelope_n=max_all_diag,
+            uncomputed_ledgers=uncomputed_k,
         )
-        axial_by_lateral[f"k_lat_{k_lat}"] = asdict(prov)
+        prov_dict = asdict(prov)
+        prov_dict["uncomputed_ledgers"] = list(uncomputed_k)
+        axial_by_lateral[f"k_lat_{k_lat}"] = prov_dict
 
     # Quantify directional cross-term interaction between lateral pairs using common kz in (1, 2)
     qty_extractors = {
         "blade": lambda s: s.blade_force_x_n,
         "blade_direct": lambda s: s.blade_direct_surface_force_x_n,
+        "blade_virtual_work": lambda s: s.blade_virtual_work_x_n,
         "ground": lambda s: s.ground_force_x_n,
         "ground_direct": lambda s: s.ground_direct_surface_force_x_n,
+        "ground_virtual_work": lambda s: s.ground_virtual_work_x_n,
         "dielectric_kh": lambda s: s.dielectric_interface_kh_x_n,
+        "dielectric_contour": lambda s: s.dielectric_contour_diff_x_n,
+        "dielectric_virtual_work": lambda s: s.dielectric_virtual_work_x_n,
         "wall": lambda s: s.physical_wall_reaction_x_n,
         "net": lambda s: s.net_system_force_x_n,
+        "net_virtual_work": lambda s: s.net_virtual_work_ledger_x_n,
         "net_direct_kh": lambda s: s.net_direct_kh_ledger_x_n,
         "net_article_plus_wall": lambda s: s.net_article_plus_wall_ledger_x_n,
         "h1_literal": lambda s: s.h1_3d_literal_eq11_force_n,
         "h1_half_factor": lambda s: s.h1_3d_half_factor_force_n,
     }
-    cross_terms: Dict[str, Dict[str, float]] = {}
+    cross_terms: Dict[str, Dict[str, Any]] = {}
     for idx in range(len(lateral_levels) - 1):
         k_lo, k_hi = lateral_levels[idx], lateral_levels[idx + 1]
         if (k_lo, 1) in solve_grid_cache and (k_lo, 2) in solve_grid_cache and (k_hi, 1) in solve_grid_cache and (k_hi, 2) in solve_grid_cache:
             pair_key = f"klat_{k_lo}_to_{k_hi}_kz_1_to_2"
-            ct_map: Dict[str, float] = {}
+            ct_map: Dict[str, Any] = {}
+            computed_q: List[str] = []
+            uncomputed_ct: List[str] = []
             for q_name, fn in qty_extractors.items():
-                dz_lo = fn(solve_grid_cache[(k_lo, 2)]) - fn(solve_grid_cache[(k_lo, 1)])
-                dz_hi = fn(solve_grid_cache[(k_hi, 2)]) - fn(solve_grid_cache[(k_hi, 1)])
-                ct_map[f"{q_name}_axial_shift_klat_lo_n"] = float(dz_lo)
-                ct_map[f"{q_name}_axial_shift_klat_hi_n"] = float(dz_hi)
+                v_lo_1 = fn(solve_grid_cache[(k_lo, 1)])
+                v_lo_2 = fn(solve_grid_cache[(k_lo, 2)])
+                v_hi_1 = fn(solve_grid_cache[(k_hi, 1)])
+                v_hi_2 = fn(solve_grid_cache[(k_hi, 2)])
+                if any(v is None for v in (v_lo_1, v_lo_2, v_hi_1, v_hi_2)):
+                    uncomputed_ct.append(q_name)
+                    continue
+                dz_lo = float(v_lo_2 - v_lo_1)
+                dz_hi = float(v_hi_2 - v_hi_1)
+                ct_map[f"{q_name}_axial_shift_klat_lo_n"] = dz_lo
+                ct_map[f"{q_name}_axial_shift_klat_hi_n"] = dz_hi
                 ct_map[f"{q_name}_cross_interaction_n"] = float(dz_hi - dz_lo)
+                computed_q.append(q_name)
             ct_map["max_abs_core_cross_interaction_n"] = float(
                 max(abs(ct_map[f"{b}_cross_interaction_n"]) for b in ("blade", "ground", "dielectric_kh", "wall", "net"))
             )
             ct_map["max_abs_all_including_h1_and_direct_cross_interaction_n"] = float(
-                max(abs(ct_map[f"{b}_cross_interaction_n"]) for b in qty_extractors)
+                max(abs(ct_map[f"{b}_cross_interaction_n"]) for b in computed_q)
             )
+            ct_map["uncomputed_cross_term_ledgers"] = uncomputed_ct
             cross_terms[pair_key] = ct_map
 
     raw_solves_linked: Dict[str, Dict[str, Any]] = {}
@@ -3866,11 +4238,16 @@ def run_conforming_fig21_directional_interaction_study(
             "solver_residual": float(s_obj.solver_residual),
             "blade_force_x_n": float(s_obj.blade_force_x_n),
             "blade_direct_surface_force_x_n": float(s_obj.blade_direct_surface_force_x_n),
+            "blade_virtual_work_x_n": float(s_obj.blade_virtual_work_x_n) if s_obj.blade_virtual_work_x_n is not None else None,
             "ground_force_x_n": float(s_obj.ground_force_x_n),
             "ground_direct_surface_force_x_n": float(s_obj.ground_direct_surface_force_x_n),
+            "ground_virtual_work_x_n": float(s_obj.ground_virtual_work_x_n) if s_obj.ground_virtual_work_x_n is not None else None,
             "dielectric_interface_kh_x_n": float(s_obj.dielectric_interface_kh_x_n),
+            "dielectric_contour_diff_x_n": float(s_obj.dielectric_contour_diff_x_n),
+            "dielectric_virtual_work_x_n": float(s_obj.dielectric_virtual_work_x_n) if s_obj.dielectric_virtual_work_x_n is not None else None,
             "physical_wall_reaction_x_n": float(s_obj.physical_wall_reaction_x_n),
             "net_system_force_x_n": float(s_obj.net_system_force_x_n),
+            "net_virtual_work_ledger_x_n": float(s_obj.net_virtual_work_ledger_x_n) if s_obj.net_virtual_work_ledger_x_n is not None else None,
             "net_direct_kh_ledger_x_n": float(s_obj.net_direct_kh_ledger_x_n),
             "net_article_plus_wall_ledger_x_n": float(s_obj.net_article_plus_wall_ledger_x_n),
             "h1_3d_literal_eq11_force_n": float(s_obj.h1_3d_literal_eq11_force_n),
@@ -3883,6 +4260,8 @@ def run_conforming_fig21_directional_interaction_study(
         "blade_length_m": float(params.blade_length_m),
         "lateral_levels": tuple(int(k) for k in lateral_levels),
         "z_levels_by_lateral": {str(k): list(z_levels_by_lateral.get(k, (1, 2, 3))) for k in lateral_levels},
+        "compute_dielectric_virtual_work": bool(compute_dielectric_virtual_work),
+        "compute_electrode_virtual_work": bool(compute_electrode_virtual_work),
         "raw_solves_by_klat_kz": raw_solves_linked,
         "axial_studies_by_lateral_level": axial_by_lateral,
         "matched_finest_lateral_axial_provenance": axial_by_lateral[f"k_lat_{finest_lat}"],
