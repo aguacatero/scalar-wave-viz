@@ -785,7 +785,8 @@ def compute_multilevel_convergence_metrics(
             qualification_status="UNQUALIFIED_OUT_OF_RANGE_OBSERVED_ORDER",
             error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
             notes=(
-                f"Observed order p_obs={p_obs} lies outside predeclared asymptotic window "
+                f"Observed order p_obs={f'{p_obs:.4f}' if p_obs is not None else 'None'} "
+                f"lies outside predeclared asymptotic window "
                 f"[{min_valid_order_p}, {max_valid_order_p}]; rejected for gate qualification."
             ),
         )
