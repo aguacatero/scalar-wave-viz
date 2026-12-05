@@ -126,6 +126,14 @@ NONDETERMINISTIC_KEYS = frozenset({
 
 REGEN_RTOL = 1e-7
 REGEN_ATOL = 1e-10
+# Cross-platform full-regeneration conditioning bound for derived observed_order_p ONLY:
+# Force/energy/residual values MUST still satisfy strict REGEN_RTOL=1e-7, REGEN_ATOL=1e-10,
+# and semantic recalculation from committed raw solves remains exact to 1e-12.
+# For small-step cancellation residuals (e.g. net_virtual_work axial d23 ~ 2.34 uN formed
+# from cancelling ~1.15 N electrode virtual works), an irreducible ~1e-11 N IEEE-754/CG
+# cross-architecture rounding floor amplifies via d(ln|d12/d23|)/df into ~1e-6 on p_obs.
+OBSERVED_ORDER_P_SOLVER_DF_FLOOR_N = 1e-11
+OBSERVED_ORDER_P_PROPAGATED_MAX_ATOL = 1e-4
 
 TRUSTED_PREDECLARED_CRITERIA: Dict[str, float] = {
     "target_effect_scale_n": float(TARGET_EFFECT_SCALE_N),
@@ -258,12 +266,59 @@ def strip_nondeterministic_metadata(obj: Any) -> Any:
     return obj
 
 
+def _propagated_observed_order_p_atol(
+    expected_record: Dict[str, Any],
+    actual_record: Dict[str, Any],
+    rtol: float,
+    base_atol: float,
+) -> float:
+    """Compute first-order propagated conditioning tolerance for observed_order_p.
+
+    Active ONLY during cross-platform full-regeneration comparison when:
+      1) Both records have valid 3-level values_n and refinement_ratios, AND
+      2) Every force value in values_n ALREADY passes strict (rtol, base_atol).
+    Strictly hard-capped at OBSERVED_ORDER_P_PROPAGATED_MAX_ATOL (1e-4).
+    """
+    v_exp = expected_record.get("values_n")
+    v_act = actual_record.get("values_n")
+    r_exp = expected_record.get("refinement_ratios")
+    if (
+        not isinstance(v_exp, (list, tuple))
+        or not isinstance(v_act, (list, tuple))
+        or not isinstance(r_exp, (list, tuple))
+        or len(v_exp) < 3
+        or len(v_act) != len(v_exp)
+        or len(r_exp) < 2
+    ):
+        return base_atol
+    try:
+        fe3 = [float(x) for x in v_exp[-3:]]
+        fa3 = [float(x) for x in v_act[-3:]]
+        re2 = [float(x) for x in r_exp[-2:]]
+    except (TypeError, ValueError):
+        return base_atol
+    if not all(math.isfinite(x) for x in fe3 + fa3 + re2):
+        return base_atol
+    if not all(math.isclose(e, a, rel_tol=rtol, abs_tol=base_atol) for e, a in zip(fe3, fa3)):
+        return base_atol
+    d12 = abs(fe3[1] - fe3[0])
+    d23 = abs(fe3[2] - fe3[1])
+    r_eff = min(re2)
+    if d12 <= 0.0 or d23 <= 0.0 or r_eff <= 1.0:
+        return base_atol
+    max_df = max(abs(e - a) for e, a in zip(fe3, fa3))
+    eff_df = max(max_df, OBSERVED_ORDER_P_SOLVER_DF_FLOOR_N)
+    dp_prop = (2.0 * eff_df) * (1.0 / d12 + 1.0 / d23) / abs(math.log(r_eff))
+    return min(OBSERVED_ORDER_P_PROPAGATED_MAX_ATOL, max(base_atol, 5.0 * dp_prop))
+
+
 def compare_stripped_payloads(
     expected: Any,
     actual: Any,
     path: str = "root",
     rtol: float = REGEN_RTOL,
     atol: float = REGEN_ATOL,
+    allow_propagated_order_p_tol: bool = False,
 ) -> List[str]:
     diffs: List[str] = []
     if isinstance(expected, dict) and isinstance(actual, dict):
@@ -274,14 +329,42 @@ def compare_stripped_payloads(
         for k in sorted(act_keys - exp_keys):
             diffs.append(f"{path}.{k}: unexpected in actual")
         for k in sorted(exp_keys & act_keys):
-            diffs.extend(compare_stripped_payloads(expected[k], actual[k], f"{path}.{k}", rtol=rtol, atol=atol))
+            child_atol = atol
+            if (
+                allow_propagated_order_p_tol
+                and k == "observed_order_p"
+                and isinstance(expected[k], (int, float))
+                and isinstance(actual[k], (int, float))
+                and not isinstance(expected[k], bool)
+                and not isinstance(actual[k], bool)
+            ):
+                child_atol = _propagated_observed_order_p_atol(expected, actual, rtol, atol)
+            diffs.extend(
+                compare_stripped_payloads(
+                    expected[k],
+                    actual[k],
+                    f"{path}.{k}",
+                    rtol=rtol,
+                    atol=child_atol,
+                    allow_propagated_order_p_tol=allow_propagated_order_p_tol,
+                )
+            )
         return diffs
     if isinstance(expected, (list, tuple)) and isinstance(actual, (list, tuple)):
         if len(expected) != len(actual):
             diffs.append(f"{path}: length mismatch {len(expected)} != {len(actual)}")
             return diffs
         for idx, (e_item, a_item) in enumerate(zip(expected, actual)):
-            diffs.extend(compare_stripped_payloads(e_item, a_item, f"{path}[{idx}]", rtol=rtol, atol=atol))
+            diffs.extend(
+                compare_stripped_payloads(
+                    e_item,
+                    a_item,
+                    f"{path}[{idx}]",
+                    rtol=rtol,
+                    atol=atol,
+                    allow_propagated_order_p_tol=allow_propagated_order_p_tol,
+                )
+            )
         return diffs
     if isinstance(expected, bool) or isinstance(actual, bool):
         if expected is not actual:
@@ -1197,7 +1280,12 @@ def verify_r13_evidence_artifact(
         act_stripped = strip_nondeterministic_metadata(regen_art["payload"])
         exp_stripped["provenance"].pop("scientific_code_sha", None)
         act_stripped["provenance"].pop("scientific_code_sha", None)
-        full_diffs = compare_stripped_payloads(exp_stripped, act_stripped, path="full_regeneration")
+        full_diffs = compare_stripped_payloads(
+            exp_stripped,
+            act_stripped,
+            path="full_regeneration",
+            allow_propagated_order_p_tol=True,
+        )
         if full_diffs:
             raise AssertionError(f"Full deterministic regeneration mismatch: {full_diffs[:5]}")
         gate_banner = "FULL_DETERMINISTIC_REGENERATION_GATE: PASS"

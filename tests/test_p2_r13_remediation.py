@@ -62,6 +62,7 @@ from exodus_patent_geometry import (
 from scripts.run_p2_r13_full_article_study import (
     R13_EVIDENCE_PATH,
     _canonical_sha256,
+    compare_stripped_payloads,
     verify_historical_artifacts_immutability,
     verify_r13_evidence_artifact,
 )
@@ -589,3 +590,59 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
             p6["provenance"]["input_parameters_sha256"] = _canonical_sha256({"tampered": True})
             with self.assertRaises(AssertionError):
                 verify_r13_evidence_artifact(_write_rehashed(td / "t6_criteria.json", p6), mode="semantic_only", check_git_provenance=True)
+
+            # Tamper 7: Alter observed_order_p by 1e-8 and rehash -> MUST FAIL 1e-12 semantic recalculation!
+            p7 = copy.deepcopy(base_art["payload"])
+            p7["fig21_101p6mm_directional_axial_study"]["axial_studies_by_lateral_level"]["k_lat_3"]["per_body_records"]["net_virtual_work"]["observed_order_p"] += 1e-8
+            with self.assertRaises(AssertionError):
+                verify_r13_evidence_artifact(_write_rehashed(td / "t7_order_p.json", p7), mode="semantic_only", check_git_provenance=True)
+
+        # Cross-platform full-regeneration propagated observed_order_p conditioning check:
+        # Small-step (~2.34 uN) cancellation residual allows propagated ~2.5e-6 shift on p_obs ONLY when
+        # values_n match within strict REGEN_RTOL/REGEN_ATOL, while rejecting >1e-4 drift, rejecting 1e-5
+        # drift on well-conditioned 10 mN steps, and never relaxing force tolerances.
+        rec_small = {
+            "values_n": [8.320931195796e-05, 8.785642146163e-05, 9.019908067774e-05],
+            "refinement_ratios": [2.0, 1.5],
+            "observed_order_p": 0.269063423856,
+        }
+        rec_small_xplat = {
+            "values_n": [8.320931195796e-05, 8.785642146163e-05, 9.019908068374e-05],
+            "refinement_ratios": [2.0, 1.5],
+            "observed_order_p": 0.269065969139,
+        }
+        self.assertEqual(
+            compare_stripped_payloads(rec_small, rec_small_xplat, allow_propagated_order_p_tol=True),
+            [],
+        )
+        # Default (semantic_only) MUST remain strict and catch it!
+        self.assertNotEqual(
+            compare_stripped_payloads(rec_small, rec_small_xplat, allow_propagated_order_p_tol=False),
+            [],
+        )
+        # Hard cap (1e-4) MUST still reject excessive observed_order_p drift!
+        rec_small_bad_p = copy.deepcopy(rec_small_xplat)
+        rec_small_bad_p["observed_order_p"] += 2e-4
+        self.assertNotEqual(
+            compare_stripped_payloads(rec_small, rec_small_bad_p, allow_propagated_order_p_tol=True),
+            [],
+        )
+        # Well-conditioned 10 mN steps MUST still reject 1e-5 observed_order_p drift!
+        rec_large = {
+            "values_n": [1.00, 1.02, 1.03],
+            "refinement_ratios": [2.0, 1.5],
+            "observed_order_p": 1.709511291351,
+        }
+        rec_large_bad_p = copy.deepcopy(rec_large)
+        rec_large_bad_p["observed_order_p"] += 1e-5
+        self.assertNotEqual(
+            compare_stripped_payloads(rec_large, rec_large_bad_p, allow_propagated_order_p_tol=True),
+            [],
+        )
+        # Force mismatch > REGEN_ATOL (1e-10) MUST NEVER be relaxed!
+        rec_small_bad_f = copy.deepcopy(rec_small_xplat)
+        rec_small_bad_f["values_n"][2] += 1e-9
+        self.assertNotEqual(
+            compare_stripped_payloads(rec_small, rec_small_bad_f, allow_propagated_order_p_tol=True),
+            [],
+        )
