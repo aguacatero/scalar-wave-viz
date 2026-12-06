@@ -1,6 +1,6 @@
 # Exodus patent comparison — source-bound research specification
 
-**Status (2026-12-04): a 3D patent-specific implementation is in active independent scientific review (R13 remediation following canonical [R12 changes-requested review #6193729099](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6193729099)) in [Draft PR #11](https://github.com/aguacatero/scalar-wave-viz/pull/11), not accepted or merged. The accepted P0/P1 and Track A V0–V2 baselines on `main` (`a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`) do not demonstrate Exodus thrust or validate a manufactured thruster (`WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`).**
+**Status (2026-12-06): a 3D patent-specific implementation is in active independent scientific review (R14 remediation following canonical [R13 changes-requested review #6208013806](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6208013806)) in [Draft PR #11](https://github.com/aguacatero/scalar-wave-viz/pull/11), not accepted or merged. The accepted P0/P1 and Track A V0–V2 baselines on `main` (`a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`) do not demonstrate Exodus thrust or validate a manufactured thruster (`WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`).**
 
 ## Primary sources
 
