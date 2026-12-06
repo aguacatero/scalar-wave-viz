@@ -9,12 +9,12 @@
 - **Review Round:** **P2 R13** (remediating canonical independent R12 review [#pullrequestreview-6193729099](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6193729099), archived verbatim in `docs/reviews/2026-12-04-P2-CHATGPT-R12-REVIEW.md`; `3 HIGH, 1 MEDIUM, 0 LOW`, all blocking)
 - **Predeclared Remediation Plan:** `docs/plans/2026-12-04-P2-R13-REMEDIATION-PLAN.md`
 - **Integrated `main` Base SHA:** `a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`
-- **Exact R13 Scientific Implementation SHA (Commit 1):** `6637b1e01fb91528f9bee9518203e0970c68242f`
+- **Exact R13 Scientific Implementation SHA:** `54ec6fbc1a69b58c4ec2df038da0512bbcb8e228` (core scientific remediation at `6637b1e01fb91528f9bee9518203e0970c68242f` + first-order propagated conditioning bound for cross-platform `observed_order_p` full-regeneration comparison at `54ec6fbc1a69b58c4ec2df038da0512bbcb8e228`, preserving strict `REGEN_RTOL=1e-7`, `REGEN_ATOL=1e-10` on all forces/energies and exact `1e-12` semantic reconstruction)
 - **Active R13 Evidence Artifact:** `docs/evidence/p2_r13_full_article_evidence.json`
-  - Canonical payload SHA-256: `061b763952c0d744c8ac4055df2397aabaaaf2c1d297cb68de70bc29ec32a954`
-  - Raw file SHA-256: `54c5d5802b98442f6db51300eb94ac18dbd0807e31aff1516f633ac09762269b`
+  - Canonical payload SHA-256: `3331a975084ad659e29b698597a9cd950e6b07939b44dd5d54250f72636bf2f1`
+  - Raw file SHA-256: `936336d2e38211d6951b056086772030690022f0afa15a1e84dec6d5627337fb`
   - Input parameters SHA-256: `b694bcd6c8cbc36b6ded44f4129860f43d7480dd247710ebfbf156616baeea0f`
-  - Generated directly from `6637b1e01fb91528f9bee9518203e0970c68242f` via `python3 scripts/run_p2_r13_full_article_study.py`
+  - Generated directly from `54ec6fbc1a69b58c4ec2df038da0512bbcb8e228` via `python3 scripts/run_p2_r13_full_article_study.py`
   - Mandatory full deterministic regeneration gate: `python3 scripts/run_p2_r13_full_article_study.py --verify-full-regeneration` (`FULL_DETERMINISTIC_REGENERATION_GATE: PASS`)
 - **Preserved Immutable Historical Evidence Artifacts (All 3 Verified Untouched):**
   - R10 (`docs/evidence/p2_r10_full_article_evidence.json`): file SHA-256 `a266a603fa5da0adbd88c6fa419048674bfb029653e78e1281f8e5e24bcfa46a`, payload SHA-256 `62c31ffcb12fb4e7b1dac70dd4cf3cd930cf982c130a0e53073848af791ac23b`
@@ -63,7 +63,7 @@
   - Lateral mesh, matched axial, full 16-series domain truncation (`89.067 mN` over `1.0x->3.0x`), and unquantified patent-omitted physical parameters (tip radius $r_{\text{tip}}$, dielectric loss $\tan\delta$, enclosure geometry $U$, lead routing) all remain unqualified/unbounded relative to `23.7 µN`.
   - Direct conductor-face half-cell integration exhibits an honestly documented $O(h^{1/3})$ corner-singularity deficit (`193.41 mN` vs conformal VW on the 9 sharp-cornered blades at `k=3`), while closed homogeneous Maxwell contours reconcile with independent conformal fixed-$V$ virtual work to `< 0.8%` on FIG. 21 and `0.084%` on the smooth-plate benchmark; the `k=2` electrode VW perturbation-step sensitivity (`1.803 µN`, `1.60e-6` rel) is documented as a diagnostic rather than a certified error bound, and L2 explicitly notes shared direct outer-wall traction rather than a separate VW wall derivative.
 - **Reviewer Acceptance Criteria for P2 R13:**
-  1. Confirm `P2-R12-F1`–`F4` are fully remediated at exact scientific implementation SHA `6637b1e01fb91528f9bee9518203e0970c68242f` and candidate PR HEAD.
+  1. Confirm `P2-R12-F1`–`F4` are fully remediated at exact scientific implementation SHA `54ec6fbc1a69b58c4ec2df038da0512bbcb8e228` and candidate PR HEAD.
   2. Confirm both Push CI and PR CI pass on the exact candidate PR HEAD, including all `337` tests, `--check-committed`, manifest provenance (`CURRENT_GOVERNING_REVIEW = "P2_R12_REMEDIATION"`), immutable historical R10/R11/R12 verification, and mandatory `--verify-full-regeneration` (`FULL_DETERMINISTIC_REGENERATION_GATE: PASS`).
   3. Confirm all four frozen blobs and all three immutable historical evidence artifacts (R10, R11, R12) remain untouched.
   4. Confirm governance boundaries remain strictly intact: `P2 SCIENTIFIC ACCEPTANCE` and `P2 MERGE` remain **NOT AUTHORIZED** (owner gate only), Track B stays `2 of 5`, Draft PR #11 stays OPEN/DRAFT/UNMERGED, Issue #7 stays OPEN, `P3–P4`/`V3–V4`/physical construction remain **NOT AUTHORIZED**, and `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`.

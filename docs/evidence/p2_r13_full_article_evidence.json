@@ -1,11 +1,11 @@
 {
-  "artifact_sha256": "061b763952c0d744c8ac4055df2397aabaaaf2c1d297cb68de70bc29ec32a954",
+  "artifact_sha256": "3331a975084ad659e29b698597a9cd950e6b07939b44dd5d54250f72636bf2f1",
   "payload": {
     "schema_version": "p2_r13_evidence_v1.0",
-    "generated_at_utc": "2026-12-04T18:16:17Z",
+    "generated_at_utc": "2026-12-06T00:01:03Z",
     "provenance": {
-      "scientific_code_sha": "6637b1e01fb91528f9bee9518203e0970c68242f",
-      "tested_checkout_sha": "6637b1e01fb91528f9bee9518203e0970c68242f",
+      "scientific_code_sha": "54ec6fbc1a69b58c4ec2df038da0512bbcb8e228",
+      "tested_checkout_sha": "54ec6fbc1a69b58c4ec2df038da0512bbcb8e228",
       "governing_review": "P2_R12_REMEDIATION",
       "input_parameters_sha256": "b694bcd6c8cbc36b6ded44f4129860f43d7480dd247710ebfbf156616baeea0f",
       "scientific_code_files": {
@@ -22,8 +22,8 @@
           "content_sha256": "058a2f09bd014399242e1a1aa5b6226dd0f26e99e43e458067bb2e5431b151e9"
         },
         "scripts/run_p2_r13_full_article_study.py": {
-          "git_blob_sha1": "878b11ae8c9a02cc554b7cc12cf53bd8b55e636a",
-          "content_sha256": "05a3db6126ed476120d9bc8e36031462bcd9fc0e6c3fc05f521df5b8f647182b"
+          "git_blob_sha1": "8df6315777b7d3f65b65f96601561e42a31d0f92",
+          "content_sha256": "2966db728b4fc90447d9f6316dc1dd1117952f2b98923d5ead1551e76b1751b6"
         }
       },
       "protected_frozen_blobs": {
@@ -258,8 +258,8 @@
       }
     ],
     "computational_resources": {
-      "total_runtime_s": 583.4045790240634,
-      "peak_traced_memory_mb": 727.3177766799927
+      "total_runtime_s": 326.99150282214396,
+      "peak_traced_memory_mb": 727.3170585632324
     },
     "manufactured_benchmarks": {
       "dielectric_interface_unequal_half_cells": {
@@ -300,7 +300,7 @@
         "zero_sheet_surrounding_box_rel_err": 5.830989354622164e-16,
         "passes": true
       },
-      "benchmark_runtime_s": 0.019431245047599077
+      "benchmark_runtime_s": 0.015227171126753092
     },
     "electrode_3d_finite_plate_benchmark": {
       "benchmark_id": "CONFORMING_3D_SMOOTH_PLATE_ELECTRODE_CONTOUR_VW_DIRECT",
@@ -365,7 +365,7 @@
       "finest_direct_vs_vw_rel_diff": 0.015281538556076004,
       "passes_contour_vs_vw_benchmark": true,
       "physical_interpretation": "Closed homogeneous Maxwell-stress contour converges monotonically at O(h) to independent conformal fixed-V electrode virtual work (<0.1% at k=4). Because finite rectangular plates still have 90-deg perimeter edges and corners (not globally smooth), the observed direct half-cell surface deficit is consistent with diagnostic edge/corner-singularity discretization error rather than claimed as a proven unique cause.",
-      "benchmark_runtime_s": 5.767210240941495
+      "benchmark_runtime_s": 2.8564625778235495
     },
     "dielectric_3d_analytical_benchmark": {
       "benchmark_id": "CONFORMING_3D_DIELECTRIC_SLAB_VIRTUAL_WORK",
@@ -462,7 +462,7 @@
       "three_way_contracts_with_refinement": true,
       "finest_max_three_way_rel_discrepancy": 0.04099919879934366,
       "passes_predeclared_closure_tolerance": true,
-      "benchmark_runtime_s": 16.979353982955217
+      "benchmark_runtime_s": 7.114672548137605
     },
     "fig21_101p6mm_full_article_convergence": {
       "study_id": "FIG21_DECLARED_101P6MM_CONFORMING_MULTILEVEL_CONVERGENCE",
@@ -585,8 +585,8 @@
           "relative_closure_residual": 0.005530059200384527,
           "h1_3d_literal_eq11_force_n": -0.25380427715031384,
           "h1_3d_half_factor_force_n": -0.12690213857515692,
-          "runtime_s": 0.6561737570445985,
-          "peak_memory_mb": 171.47897338867188,
+          "runtime_s": 0.3476305289659649,
+          "peak_memory_mb": 171.4781141281128,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -727,8 +727,8 @@
           "relative_closure_residual": 0.0038394078502415204,
           "h1_3d_literal_eq11_force_n": -0.3334911411654004,
           "h1_3d_half_factor_force_n": -0.1667455705827002,
-          "runtime_s": 6.697214849060401,
-          "peak_memory_mb": 171.47897338867188,
+          "runtime_s": 2.678670753026381,
+          "peak_memory_mb": 171.4781141281128,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -869,8 +869,8 @@
           "relative_closure_residual": 0.003156371203073045,
           "h1_3d_literal_eq11_force_n": -0.37695176890504395,
           "h1_3d_half_factor_force_n": -0.18847588445252197,
-          "runtime_s": 30.949116218835115,
-          "peak_memory_mb": 215.04844760894775,
+          "runtime_s": 19.899542196188122,
+          "peak_memory_mb": 215.0446653366089,
           "feature_coords_m": {
             "x_min": -0.0137,
             "x_max": 0.02792,
@@ -2530,7 +2530,7 @@
       "finest_net_system_force_x_n": -0.003599914958431538,
       "discriminating_threshold_n": 2.37e-05,
       "finest_exceeds_23p7_uN_target": true,
-      "study_runtime_s": 451.1867673979141
+      "study_runtime_s": 259.65230870503
     },
     "fig21_electrode_vw_step_sensitivity_k2": {
       "diagnostic_id": "ELECTRODE_VW_PERTURBATION_STEP_SENSITIVITY_DIAGNOSTIC",
@@ -2549,7 +2549,7 @@
       "max_rel_step_diff": 1.6039348270202227e-06,
       "classification": "PERTURBATION_STEP_SENSITIVITY_DIAGNOSTIC_NOT_CERTIFIED_ERROR_BOUND",
       "wall_traction_provenance_note": "Electrode and dielectric virtual work perturb the interior electrode/dielectric coordinates at fixed outer enclosure; net_virtual_work_ledger_x_n combines these with the shared independently integrated outer-wall direct Maxwell traction (physical_wall_reaction_x_n), NOT a separate virtual-work wall-displacement derivative.",
-      "step_sensitivity_runtime_s": 8.386502267094329
+      "step_sensitivity_runtime_s": 3.077462089015171
     },
     "fig21_ground_sheet_representation_comparison": {
       "refinement_level": 2,
@@ -2662,8 +2662,8 @@
         "relative_closure_residual": 0.0038394078502415204,
         "h1_3d_literal_eq11_force_n": -0.3334911411654004,
         "h1_3d_half_factor_force_n": -0.1667455705827002,
-        "runtime_s": 0.9270254131406546,
-        "peak_memory_mb": 727.3177766799927,
+        "runtime_s": 0.40597566799260676,
+        "peak_memory_mb": 727.3170585632324,
         "feature_coords_m": {
           "x_min": -0.0137,
           "x_max": 0.02792,
@@ -2804,8 +2804,8 @@
         "relative_closure_residual": 0.002942401378375775,
         "h1_3d_literal_eq11_force_n": -0.3208104147910631,
         "h1_3d_half_factor_force_n": -0.16040520739553155,
-        "runtime_s": 1.575824580853805,
-        "peak_memory_mb": 727.3177766799927,
+        "runtime_s": 0.5707881518173963,
+        "peak_memory_mb": 727.3170585632324,
         "feature_coords_m": {
           "x_min": -0.0137,
           "x_max": 0.02792,
@@ -2845,7 +2845,7 @@
       "delta_net_n": 0.0011200295946147826,
       "max_body_representation_sensitivity_n": 0.040768146573060715,
       "relative_blade_representation_sensitivity": 0.03656660938264194,
-      "comparison_runtime_s": 2.5184343149885535
+      "comparison_runtime_s": 0.9927632610779256
     },
     "fig21_101p6mm_directional_axial_study": {
       "study_id": "FIG21_101P6MM_MATCHED_AXIAL_AND_DIRECTIONAL_INTERACTION",
@@ -6085,7 +6085,7 @@
           "uncomputed_cross_term_ledgers": []
         }
       },
-      "directional_runtime_s": 98.03414674196392
+      "directional_runtime_s": 52.92435824894346
     },
     "central_discrimination_gate_evaluation": {
       "is_resolved": false,
