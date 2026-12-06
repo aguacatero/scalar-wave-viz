@@ -28,6 +28,7 @@ Covers:
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import tempfile
@@ -37,7 +38,10 @@ from pathlib import Path
 
 from exodus_conforming_3d import (
     DISCRIMINATING_THRESHOLD_N,
+    EvaluatedReferenceApplicabilityContext,
     ExactReferenceProvenance,
+    PerLevelSolveEvidence,
+    compute_canonical_reference_applicability_sha256,
     compute_multilevel_convergence_metrics,
     qualify_domain_clearance_sweep,
     run_conforming_3d_electrode_force_benchmark,
@@ -166,8 +170,8 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
 
     def test_p2_r12_f1_gate_context_grid_scale_tolerance_and_covariance_disabled(self):
         """P2-R11-F1: Close all provenance bypasses, scale-aware value matching, and disable covariance override."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R12_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R12_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
 
         pos_kw = _make_r12_valid_gate_kwargs()
@@ -373,6 +377,35 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
                 self.assertEqual(rec_bt.qualification_status, "UNQUALIFIED_INVALID_OR_EXCESSIVE_REFERENCE_TOLERANCE")
 
         # 4. Biased-but-within-tolerance: [1+5e-11]*3 vs ref=1.0 with tol=1e-10 -> NOT exact zero, reports actual bias!
+        _cfg_tol = hashlib.sha256(b"r12_biased_within_tol_1d_plate").hexdigest()
+        _base_tol = EvaluatedReferenceApplicabilityContext(
+            configuration_id="r12_synthetic_1d_plate",
+            configuration_sha256=_cfg_tol,
+            dimensionality_and_idealization="IDEALIZED_1D_UNIFORM_PARALLEL_PLATE",
+            physical_geometry={
+                "voltage_v": _v_1n,
+                "gap_d_m": 0.01,
+                "area_m2": 1.0,
+                "eps_r": 1.0,
+                "sign": 1,
+                "has_fringing_edges": False,
+                "lateral_bc_type": "homogeneous_neumann_or_periodic",
+                "is_finite_3d_asymmetric_article": False,
+            },
+            excitation_voltage_v=_v_1n,
+            boundary_condition_summary="ideal_1d_dirichlet_neumann_no_fringing",
+            quantity_name="biased_within_tol",
+            force_component="x",
+            sign_convention="plate_force_x_positive_toward_plus_x",
+            per_level_solves=tuple(
+                PerLevelSolveEvidence(f"r12_t_{i+1}", float(h), 1.0 + 5e-11, 1e-12, _cfg_tol)
+                for i, h in enumerate(hs)
+            ),
+            solver_force_error_is_certified_bound=True,
+        )
+        _ctx_tol = EvaluatedReferenceApplicabilityContext(
+            **{**_base_tol.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_tol)}
+        )
         rec_tol = compute_multilevel_convergence_metrics(
             grid_spacings_m=hs,
             values_n=(1.0 + 5e-11, 1.0 + 5e-11, 1.0 + 5e-11),
@@ -381,6 +414,9 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
             independent_exact_reference_n=1.0,
             exact_reference_tol_n=1e-10,
             independent_exact_reference_provenance=valid_prov,
+            evaluated_applicability_context=_ctx_tol,
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertFalse(rec_tol.is_validated_bound)
         self.assertEqual(rec_tol.qualification_status, "TOLERANCE_AGREEMENT_NONZERO_BIAS_NOT_EXACT_ZERO")
@@ -388,7 +424,34 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
         self.assertGreater(rec_tol.total_reference_comparison_error_n, 5e-11)
         self.assertNotEqual(rec_tol.diagnostic_finest_envelope_n, 0.0)
 
-        # 5. Independently verified closed-form exact zero (zero bias, zero ref uncertainty, zero residual)
+        # 5. Independently verified synthetic closed-form exact zero (zero bias, zero ref uncertainty, zero residual, verified applicability)
+        _cfg_ex = hashlib.sha256(b"r12_verified_exact_zero_cfg").hexdigest()
+        _base_ex = EvaluatedReferenceApplicabilityContext(
+            configuration_id="r12_synthetic_odd_symmetry",
+            configuration_sha256=_cfg_ex,
+            dimensionality_and_idealization="EXACT_ODD_INVERSION_SYMMETRIC_3D_BVP",
+            physical_geometry={
+                "electrode_x_positions_m": (-0.01, 0.01),
+                "electrode_voltages_v": (-25000.0, 25000.0),
+                "blade_symmetry_max_asymmetry_m": 0.0,
+                "boundary_symmetry_max_asymmetry_m": 0.0,
+                "dielectric_symmetry_max_asymmetry_m": 0.0,
+                "is_finite_3d_asymmetric_article": False,
+            },
+            excitation_voltage_v=25000.0,
+            boundary_condition_summary="dirichlet_symmetric_odd_inversion",
+            quantity_name="verified_exact_zero",
+            force_component="x",
+            sign_convention="odd_inversion_net_force_x_antisymmetric_under_x_to_minus_x",
+            per_level_solves=tuple(
+                PerLevelSolveEvidence(f"r12_e_{i+1}", float(h), 0.0, 0.0, _cfg_ex)
+                for i, h in enumerate(hs)
+            ),
+            solver_force_error_is_certified_bound=True,
+        )
+        _ctx_ex = EvaluatedReferenceApplicabilityContext(
+            **{**_base_ex.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_ex)}
+        )
         rec_exact = compute_multilevel_convergence_metrics(
             grid_spacings_m=hs,
             values_n=(0.0, 0.0, 0.0),
@@ -404,11 +467,14 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
                 is_closed_form_exact=True,
                 geometry_parameters={"symmetric_geometry": True},
             ),
+            evaluated_applicability_context=_ctx_ex,
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertTrue(rec_exact.is_validated_bound)
         self.assertTrue(rec_exact.is_asymptotic_qualified)
         self.assertEqual(rec_exact.gci_error_estimate_n, 0.0)
-        self.assertEqual(rec_exact.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
+        self.assertEqual(rec_exact.qualification_status, "SYNTHETIC_FIXTURE_EXACT_ZERO_VERIFIED")
 
         # 6. Domain sweep aggregate MUST include BOTH h1_literal and h1_half_factor!
         mults = (1.0, 1.5, 2.0, 3.0)

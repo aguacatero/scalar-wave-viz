@@ -17,6 +17,8 @@ Addresses ChatGPT Independent P2 R9 Findings:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import time
 import tracemalloc
@@ -59,22 +61,171 @@ class ExactReferenceProvenance:
     geometry_parameters: Dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class PerLevelSolveEvidence:
+    """Per-grid-level evaluated solve evidence binding convergence inputs to actual solves (P2-R13-F1)."""
+
+    solve_id: str
+    grid_spacing_m: float
+    evaluated_value_n: float
+    solver_residual_force_n: float
+    configuration_sha256: str
+
+
+@dataclass(frozen=True)
+class EvaluatedReferenceApplicabilityContext:
+    """Verified physical configuration & per-level solve context required for exact-reference applicability (P2-R13-F1)."""
+
+    configuration_id: str
+    configuration_sha256: str
+    dimensionality_and_idealization: str
+    physical_geometry: Dict[str, Any]
+    excitation_voltage_v: float
+    boundary_condition_summary: str
+    quantity_name: str
+    force_component: str
+    sign_convention: str
+    per_level_solves: Tuple[PerLevelSolveEvidence, ...]
+    solver_force_error_is_certified_bound: bool = False
+    applicability_evidence_sha256: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class TrustedExactReferenceVerificationResult:
+    """Structured result from independent analytical-reference & applicability verification (P2-R13-F1)."""
+
+    is_valid: bool
+    is_applicability_verified: bool
+    is_production_certified: bool
+    is_exact_reference_match: bool
+    reference_id: Optional[str]
+    derived_reference_n: Optional[float]
+    supplied_vs_derived_discrepancy_n: Optional[float]
+    verified_reference_uncertainty_n: Optional[float]
+    is_closed_form_exact: bool
+    verification_mode: str
+    reject_reason: Optional[str]
+
+
+# Production registry of independently audited exact-reference applicability evidence (P2-R13-F1).
+# Intentionally EMPTY: no finite 3D Exodus FIG. 21 article has a closed-form exact analytical force reference.
+# Production exact-zero certification fails closed until genuinely validated applicability exists.
+TRUSTED_PRODUCTION_EXACT_REFERENCE_APPLICABILITY_REGISTRY: Dict[str, Dict[str, Any]] = {}
+
+
 def _safe_finite_float(val: Any) -> Optional[float]:
     if val is None or isinstance(val, bool):
         return None
     try:
         fv = float(val)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return fv if math.isfinite(fv) else None
 
 
-def _derive_odd_symmetry_exact_zero(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
-    sym_flag = geom.get("symmetric_geometry")
+def _is_valid_sha256_hex(val: Any) -> bool:
+    if not isinstance(val, str) or len(val) != 64:
+        return False
+    return all(ch in "0123456789abcdef" for ch in val)
+
+
+def _scale_close(a: float, b: float) -> bool:
+    tol = max(1e-15, 1e-12 * max(abs(a), abs(b)))
+    return abs(a - b) <= tol
+
+
+def compute_canonical_reference_applicability_sha256(
+    ctx: EvaluatedReferenceApplicabilityContext,
+) -> str:
+    """Compute canonical SHA-256 digest binding an evaluated configuration and its per-level solves (P2-R13-F1)."""
+    payload = {
+        "configuration_id": str(ctx.configuration_id),
+        "configuration_sha256": str(ctx.configuration_sha256),
+        "dimensionality_and_idealization": str(ctx.dimensionality_and_idealization),
+        "physical_geometry": ctx.physical_geometry,
+        "excitation_voltage_v": float(ctx.excitation_voltage_v),
+        "boundary_condition_summary": str(ctx.boundary_condition_summary),
+        "quantity_name": str(ctx.quantity_name),
+        "force_component": str(ctx.force_component),
+        "sign_convention": str(ctx.sign_convention),
+        "solver_force_error_is_certified_bound": bool(ctx.solver_force_error_is_certified_bound),
+        "per_level_solves": [
+            {
+                "solve_id": str(lvl.solve_id),
+                "grid_spacing_m": float(lvl.grid_spacing_m),
+                "evaluated_value_n": float(lvl.evaluated_value_n),
+                "solver_residual_force_n": float(lvl.solver_residual_force_n),
+                "configuration_sha256": str(lvl.configuration_sha256),
+            }
+            for lvl in ctx.per_level_solves
+        ],
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _derive_odd_symmetry_formula(_geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
+    return (0.0, 0.0, True)
+
+
+def _verify_odd_symmetry_applicability_and_derive(
+    ctx: EvaluatedReferenceApplicabilityContext,
+    _prov_geom: Dict[str, Any],
+) -> Tuple[Optional[Tuple[float, float, bool]], Optional[str]]:
+    pg = ctx.physical_geometry
+    if pg.get("is_finite_3d_asymmetric_article") is not False:
+        return None, "finite_3d_asymmetric_article_cannot_claim_odd_symmetry_zero"
+    if ctx.boundary_condition_summary != "dirichlet_symmetric_odd_inversion":
+        return None, "boundary_conditions_do_not_establish_odd_inversion_symmetry"
+    for key in (
+        "blade_symmetry_max_asymmetry_m",
+        "boundary_symmetry_max_asymmetry_m",
+        "dielectric_symmetry_max_asymmetry_m",
+    ):
+        asym = _safe_finite_float(pg.get(key))
+        if asym is None or asym != 0.0:
+            return None, f"physical_geometry_asymmetry_nonzero_or_missing:{key}"
+    pos = pg.get("electrode_x_positions_m")
+    volts = pg.get("electrode_voltages_v")
+    if not isinstance(pos, (list, tuple)) or len(pos) != 2:
+        return None, "missing_evaluated_electrode_x_positions_for_symmetry"
+    x_l, x_r = _safe_finite_float(pos[0]), _safe_finite_float(pos[1])
+    if x_l is None or x_r is None or not (x_l < 0.0 < x_r) or abs(x_l + x_r) != 0.0:
+        return None, "electrode_positions_break_odd_inversion_symmetry"
+    if not isinstance(volts, (list, tuple)) or len(volts) != 2:
+        return None, "missing_evaluated_electrode_voltages_for_symmetry"
+    v_l, v_r = _safe_finite_float(volts[0]), _safe_finite_float(volts[1])
+    if v_l is None or v_r is None or abs(v_l + v_r) != 0.0:
+        return None, "electrode_voltages_break_odd_inversion_symmetry"
+    if not _scale_close(abs(v_r), abs(ctx.excitation_voltage_v)):
+        return None, "excitation_voltage_inconsistent_with_electrode_voltages"
+    return (0.0, 0.0, True), None
+
+
+def _derive_zero_voltage_formula(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
     v_val = _safe_finite_float(geom.get("voltage_v"))
-    if (isinstance(sym_flag, bool) and sym_flag is True) or (v_val is not None and v_val == 0.0):
+    if v_val is not None and v_val == 0.0:
         return (0.0, 0.0, True)
     return None
+
+
+def _verify_zero_voltage_applicability_and_derive(
+    ctx: EvaluatedReferenceApplicabilityContext,
+    prov_geom: Dict[str, Any],
+) -> Tuple[Optional[Tuple[float, float, bool]], Optional[str]]:
+    if ctx.excitation_voltage_v != 0.0:
+        return None, "evaluated_configuration_is_energized_nonzero_voltage"
+    if ctx.boundary_condition_summary != "dirichlet_all_zero_voltage":
+        return None, "boundary_conditions_do_not_establish_all_zero_voltage"
+    pg = ctx.physical_geometry
+    for key in ("applied_voltage_v", "max_abs_dirichlet_bc_v", "outer_wall_voltage_v"):
+        val = _safe_finite_float(pg.get(key))
+        if val is None or val != 0.0:
+            return None, f"evaluated_voltage_bc_nonzero_or_missing:{key}"
+    pv = _safe_finite_float(prov_geom.get("voltage_v"))
+    if pv is None or pv != 0.0:
+        return None, "provenance_voltage_nonzero_or_missing"
+    return (0.0, 0.0, True), None
 
 
 def _derive_ideal_1d_parallel_plate_force_x(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
@@ -85,10 +236,54 @@ def _derive_ideal_1d_parallel_plate_force_x(geom: Dict[str, Any]) -> Optional[Tu
     sign_raw = geom.get("sign", -1)
     if v is None or d is None or area is None or eps_r is None:
         return None
-    if d <= 0.0 or area <= 0.0 or eps_r < 1.0 or sign_raw not in (-1, 1):
+    if isinstance(sign_raw, bool) or sign_raw not in (-1, 1):
         return None
-    f_exact = float(sign_raw * 0.5 * EPSILON_0 * eps_r * area * ((v / d) ** 2))
+    if d <= 0.0 or area <= 0.0 or eps_r < 1.0:
+        return None
+    try:
+        ratio = v / d
+        f_exact = float(sign_raw * 0.5 * EPSILON_0 * eps_r * area * (ratio * ratio))
+    except OverflowError:
+        return None
+    if not math.isfinite(f_exact):
+        return None
     return (f_exact, 0.0, True)
+
+
+def _verify_ideal_1d_parallel_plate_applicability_and_derive(
+    ctx: EvaluatedReferenceApplicabilityContext,
+    prov_geom: Dict[str, Any],
+) -> Tuple[Optional[Tuple[float, float, bool]], Optional[str]]:
+    pg = ctx.physical_geometry
+    if pg.get("is_finite_3d_asymmetric_article") is not False:
+        return None, "finite_3d_article_cannot_use_idealized_1d_parallel_plate_exactness"
+    if pg.get("has_fringing_edges") is not False:
+        return None, "fringing_edges_violate_idealized_1d_parallel_plate_exactness"
+    if pg.get("lateral_bc_type") != "homogeneous_neumann_or_periodic":
+        return None, "lateral_bc_violates_idealized_1d_parallel_plate_exactness"
+    if ctx.boundary_condition_summary != "ideal_1d_dirichlet_neumann_no_fringing":
+        return None, "boundary_condition_summary_mismatch_for_ideal_1d_plate"
+    derived_ctx = _derive_ideal_1d_parallel_plate_force_x(pg)
+    derived_prov = _derive_ideal_1d_parallel_plate_force_x(prov_geom)
+    if derived_ctx is None or derived_prov is None:
+        return None, "invalid_or_overflowing_1d_plate_geometry_parameters"
+    for key in ("voltage_v", "gap_d_m", "area_m2"):
+        vc = _safe_finite_float(pg.get(key))
+        vp = _safe_finite_float(prov_geom.get(key))
+        if vc is None or vp is None or not _scale_close(vc, vp):
+            return None, f"evaluated_geometry_contradicts_provenance:{key}"
+    if not _scale_close(_safe_finite_float(pg.get("eps_r", 1.0)) or -1.0, _safe_finite_float(prov_geom.get("eps_r", 1.0)) or -2.0):
+        return None, "evaluated_geometry_contradicts_provenance:eps_r"
+    if not _scale_close(_safe_finite_float(pg.get("voltage_v")) or float("nan"), ctx.excitation_voltage_v):
+        return None, "excitation_voltage_contradicts_evaluated_plate_voltage"
+    sign_c = pg.get("sign", -1)
+    sign_p = prov_geom.get("sign", -1)
+    if sign_c != sign_p:
+        return None, "evaluated_sign_contradicts_provenance_sign"
+    expected_sc = "plate_force_x_positive_toward_plus_x" if sign_c == 1 else "plate_force_x_negative_toward_minus_x"
+    if ctx.sign_convention != expected_sc:
+        return None, "sign_convention_contradicts_plate_sign"
+    return derived_ctx, None
 
 
 def _derive_ideal_1d_dielectric_slab_force_x(geom: Dict[str, Any]) -> Optional[Tuple[float, float, bool]]:
@@ -100,12 +295,42 @@ def _derive_ideal_1d_dielectric_slab_force_x(geom: Dict[str, Any]) -> Optional[T
         return None
     if d <= 0.0 or lz <= 0.0 or eps_r < 1.0:
         return None
-    f_exact = float(-0.5 * EPSILON_0 * (eps_r - 1.0) * (v ** 2 / d) * lz)
+    try:
+        f_exact = float(-0.5 * EPSILON_0 * (eps_r - 1.0) * ((v * v) / d) * lz)
+    except OverflowError:
+        return None
+    if not math.isfinite(f_exact):
+        return None
     return (f_exact, 0.0, True)
 
 
-# Independently verifiable analytical-reference registry (P2-R12-F3).
-# Caller-supplied booleans/strings NEVER certify an unknown reference_id or unverified value.
+def _verify_ideal_1d_dielectric_slab_applicability_and_derive(
+    ctx: EvaluatedReferenceApplicabilityContext,
+    prov_geom: Dict[str, Any],
+) -> Tuple[Optional[Tuple[float, float, bool]], Optional[str]]:
+    pg = ctx.physical_geometry
+    if pg.get("is_finite_3d_asymmetric_article") is not False:
+        return None, "finite_3d_article_cannot_use_idealized_1d_dielectric_slab_exactness"
+    if pg.get("has_fringing_edges") is not False:
+        return None, "fringing_edges_violate_idealized_1d_dielectric_slab_exactness"
+    if pg.get("lateral_bc_type") != "homogeneous_neumann_or_periodic":
+        return None, "lateral_bc_violates_idealized_1d_dielectric_slab_exactness"
+    derived_ctx = _derive_ideal_1d_dielectric_slab_force_x(pg)
+    derived_prov = _derive_ideal_1d_dielectric_slab_force_x(prov_geom)
+    if derived_ctx is None or derived_prov is None:
+        return None, "invalid_or_overflowing_1d_dielectric_slab_parameters"
+    for key in ("voltage_v", "gap_d_m", "lz_m", "eps_r"):
+        vc = _safe_finite_float(pg.get(key))
+        vp = _safe_finite_float(prov_geom.get(key))
+        if vc is None or vp is None or not _scale_close(vc, vp):
+            return None, f"evaluated_geometry_contradicts_provenance:{key}"
+    if not _scale_close(_safe_finite_float(pg.get("voltage_v")) or float("nan"), ctx.excitation_voltage_v):
+        return None, "excitation_voltage_contradicts_evaluated_slab_voltage"
+    return derived_ctx, None
+
+
+# Independently verifiable analytical-reference registry (P2-R12-F3 & P2-R13-F1).
+# Caller-supplied booleans/strings NEVER establish applicability or certify an unknown reference_id.
 TRUSTED_EXACT_REFERENCE_REGISTRY: Dict[str, Dict[str, Any]] = {
     "symmetry_odd_inversion_exact_zero": {
         "allowed_quantities": frozenset({
@@ -113,9 +338,28 @@ TRUSTED_EXACT_REFERENCE_REGISTRY: Dict[str, Dict[str, Any]] = {
             "exact_sym",
             "verified_exact_zero",
             "symmetric_net_force_x",
-            "zero_voltage_force_x",
         }),
-        "derive_fn": _derive_odd_symmetry_exact_zero,
+        "allowed_idealizations": frozenset({"EXACT_ODD_INVERSION_SYMMETRIC_3D_BVP"}),
+        "expected_force_component": "x",
+        "expected_sign_conventions": frozenset({
+            "odd_inversion_net_force_x_antisymmetric_under_x_to_minus_x",
+        }),
+        "derive_formula_fn": _derive_odd_symmetry_formula,
+        "verify_applicability_fn": _verify_odd_symmetry_applicability_and_derive,
+    },
+    "zero_voltage_trivial_bvp_exact_zero": {
+        "allowed_quantities": frozenset({
+            "zero_voltage_force_x",
+            "sym_null",
+            "verified_exact_zero",
+        }),
+        "allowed_idealizations": frozenset({"EXACT_ZERO_VOLTAGE_TRIVIAL_BVP"}),
+        "expected_force_component": "x",
+        "expected_sign_conventions": frozenset({
+            "zero_voltage_electrostatic_force_x_identically_zero",
+        }),
+        "derive_formula_fn": _derive_zero_voltage_formula,
+        "verify_applicability_fn": _verify_zero_voltage_applicability_and_derive,
     },
     "ideal_1d_parallel_plate_capacitor_force_x": {
         "allowed_quantities": frozenset({
@@ -127,7 +371,14 @@ TRUSTED_EXACT_REFERENCE_REGISTRY: Dict[str, Dict[str, Any]] = {
             "biased_within_tol",
             "bad_tol",
         }),
-        "derive_fn": _derive_ideal_1d_parallel_plate_force_x,
+        "allowed_idealizations": frozenset({"IDEALIZED_1D_UNIFORM_PARALLEL_PLATE"}),
+        "expected_force_component": "x",
+        "expected_sign_conventions": frozenset({
+            "plate_force_x_positive_toward_plus_x",
+            "plate_force_x_negative_toward_minus_x",
+        }),
+        "derive_formula_fn": _derive_ideal_1d_parallel_plate_force_x,
+        "verify_applicability_fn": _verify_ideal_1d_parallel_plate_applicability_and_derive,
     },
     "ideal_1d_dielectric_slab_virtual_work_force_x": {
         "allowed_quantities": frozenset({
@@ -136,7 +387,13 @@ TRUSTED_EXACT_REFERENCE_REGISTRY: Dict[str, Dict[str, Any]] = {
             "dielectric_contour",
             "dielectric_slab_force_x",
         }),
-        "derive_fn": _derive_ideal_1d_dielectric_slab_force_x,
+        "allowed_idealizations": frozenset({"IDEALIZED_1D_UNIFORM_DIELECTRIC_SLAB"}),
+        "expected_force_component": "x",
+        "expected_sign_conventions": frozenset({
+            "dielectric_slab_pulled_toward_minus_x",
+        }),
+        "derive_formula_fn": _derive_ideal_1d_dielectric_slab_force_x,
+        "verify_applicability_fn": _verify_ideal_1d_dielectric_slab_applicability_and_derive,
     },
 }
 
@@ -145,56 +402,201 @@ def verify_trusted_exact_reference(
     quantity_name: str,
     supplied_reference_n: float,
     raw_provenance: Any,
-) -> Tuple[bool, Optional[str], Optional[float], bool, Optional[str]]:
-    """Verify exact-reference metadata strictly against TRUSTED_EXACT_REFERENCE_REGISTRY (P2-R12-F3).
+    evaluated_applicability_context: Optional[Any] = None,
+    grid_spacings_m: Optional[Sequence[float]] = None,
+    values_n: Optional[Sequence[float]] = None,
+    solver_residual_forces_n: Optional[Sequence[float]] = None,
+    allow_synthetic_exact_reference_fixture: bool = False,
+) -> TrustedExactReferenceVerificationResult:
+    """Verify exact-reference metadata AND evaluated-solve applicability strictly against TRUSTED_EXACT_REFERENCE_REGISTRY (P2-R13-F1).
 
-    Returns (is_valid, reference_id, verified_ref_uncertainty_n, is_closed_form_exact, reject_reason).
-    Never raises on malformed or non-numeric caller metadata.
+    Always derives and returns the canonical independent reference value (`derived_reference_n`)
+    and retains any nonzero discrepancy between caller-supplied and independently derived values.
+    Never trusts caller-supplied symmetry/zero-voltage booleans without verified evaluated-solve context,
+    and separates production certification (`TRUSTED_PRODUCTION_EXACT_REFERENCE_APPLICABILITY_REGISTRY`)
+    from explicit opt-in synthetic unit-test fixtures (`allow_synthetic_exact_reference_fixture=True`).
+    Never raises on malformed, non-finite, bool, or overflowing caller metadata.
     """
+    mode = (
+        "SYNTHETIC_UNIT_TEST_FIXTURE_ONLY"
+        if allow_synthetic_exact_reference_fixture is True
+        else "PRODUCTION_STRICT_APPLICABILITY_REGISTRY"
+    )
+
+    def _fail(
+        reason: str,
+        rid_val: Optional[str] = None,
+        derived_val: Optional[float] = None,
+        discrep: Optional[float] = None,
+        ref_u: Optional[float] = None,
+        app_ok: bool = False,
+    ) -> TrustedExactReferenceVerificationResult:
+        return TrustedExactReferenceVerificationResult(
+            is_valid=False,
+            is_applicability_verified=app_ok,
+            is_production_certified=False,
+            is_exact_reference_match=False,
+            reference_id=rid_val,
+            derived_reference_n=derived_val,
+            supplied_vs_derived_discrepancy_n=discrep,
+            verified_reference_uncertainty_n=ref_u,
+            is_closed_form_exact=False,
+            verification_mode=mode,
+            reject_reason=reason,
+        )
+
     if raw_provenance is None:
-        return False, None, None, False, "missing_reference_provenance"
+        return _fail("missing_reference_provenance")
     if is_dataclass(raw_provenance) and not isinstance(raw_provenance, type):
         pmap = asdict(raw_provenance)
     elif isinstance(raw_provenance, dict):
         pmap = dict(raw_provenance)
     else:
-        return False, None, None, False, "malformed_reference_provenance_type"
+        return _fail("malformed_reference_provenance_type")
 
     rid = pmap.get("reference_id")
     if not isinstance(rid, str) or rid.strip() not in TRUSTED_EXACT_REFERENCE_REGISTRY:
-        return False, None, None, False, "unregistered_reference_id"
+        return _fail("unregistered_reference_id")
     rid_clean = rid.strip()
     reg = TRUSTED_EXACT_REFERENCE_REGISTRY[rid_clean]
 
     if quantity_name not in reg["allowed_quantities"]:
-        return False, rid_clean, None, False, "quantity_not_bound_to_reference"
+        return _fail("quantity_not_bound_to_reference", rid_val=rid_clean)
 
     dsrc = pmap.get("derivation_source")
     if not isinstance(dsrc, str) or not dsrc.strip():
-        return False, rid_clean, None, False, "missing_derivation_source"
+        return _fail("missing_derivation_source", rid_val=rid_clean)
 
+    sup_ref = _safe_finite_float(supplied_reference_n)
     rval_p = _safe_finite_float(pmap.get("reference_value_n"))
     ru_p = _safe_finite_float(pmap.get("reference_uncertainty_n"))
-    if rval_p is None or ru_p is None or ru_p < 0.0:
-        return False, rid_clean, None, False, "invalid_or_nonfinite_reference_numeric_fields"
+    if sup_ref is None or rval_p is None or ru_p is None or ru_p < 0.0:
+        return _fail("invalid_or_nonfinite_reference_numeric_fields", rid_val=rid_clean)
 
     geom = pmap.get("geometry_parameters")
     if not isinstance(geom, dict):
-        return False, rid_clean, None, False, "missing_geometry_parameters"
+        return _fail("missing_geometry_parameters", rid_val=rid_clean)
 
-    derived = reg["derive_fn"](geom)
-    if derived is None:
-        return False, rid_clean, None, False, "invalid_or_incomplete_geometry_parameters"
+    # Pure formula derivation (for diagnostic reporting even if applicability fails)
+    formula_derived = reg["derive_formula_fn"](geom)
+    formula_val = formula_derived[0] if formula_derived is not None else None
+    formula_discrep = (
+        float(max(abs(sup_ref - formula_val), abs(rval_p - formula_val)))
+        if formula_val is not None
+        else None
+    )
+
+    # 1. Require typed, verified EvaluatedReferenceApplicabilityContext (NEVER trust caller booleans alone!)
+    if not isinstance(evaluated_applicability_context, EvaluatedReferenceApplicabilityContext):
+        return _fail(
+            "missing_evaluated_applicability_context",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            ref_u=ru_p,
+        )
+    ctx = evaluated_applicability_context
+
+    if not isinstance(ctx.configuration_id, str) or not ctx.configuration_id.strip():
+        return _fail("missing_configuration_id", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if not _is_valid_sha256_hex(ctx.configuration_sha256):
+        return _fail("invalid_configuration_sha256", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if ctx.dimensionality_and_idealization not in reg["allowed_idealizations"]:
+        return _fail("idealization_not_applicable_to_reference", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if not isinstance(ctx.physical_geometry, dict) or not ctx.physical_geometry:
+        return _fail("missing_evaluated_physical_geometry", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if _safe_finite_float(ctx.excitation_voltage_v) is None:
+        return _fail("invalid_excitation_voltage_v", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if not isinstance(ctx.boundary_condition_summary, str) or not ctx.boundary_condition_summary.strip():
+        return _fail("missing_boundary_condition_summary", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if ctx.quantity_name != quantity_name:
+        return _fail("applicability_quantity_name_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if ctx.force_component != reg["expected_force_component"]:
+        return _fail("applicability_force_component_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if ctx.sign_convention not in reg["expected_sign_conventions"]:
+        return _fail("applicability_sign_convention_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+
+    # 2. Verify canonical applicability digest integrity
+    if not _is_valid_sha256_hex(ctx.applicability_evidence_sha256):
+        return _fail("missing_or_invalid_applicability_evidence_sha256", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    try:
+        recomp_app_sha = compute_canonical_reference_applicability_sha256(ctx)
+    except (TypeError, ValueError, OverflowError):
+        return _fail("nonfinite_or_unserializable_applicability_context", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if ctx.applicability_evidence_sha256 != recomp_app_sha:
+        return _fail("applicability_evidence_sha256_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+
+    # 3. Verify per-level evaluated solve evidence matches (grid_spacings_m, values_n, solver_residual_forces_n)
+    if not isinstance(ctx.per_level_solves, tuple) or len(ctx.per_level_solves) < 3:
+        return _fail("insufficient_per_level_solve_evidence", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    if grid_spacings_m is not None and values_n is not None and solver_residual_forces_n is not None:
+        if len(ctx.per_level_solves) != len(grid_spacings_m) or len(ctx.per_level_solves) != len(values_n) or len(ctx.per_level_solves) != len(solver_residual_forces_n):
+            return _fail("per_level_solve_count_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+        for idx, (lvl, h_ev, v_ev, r_ev) in enumerate(zip(ctx.per_level_solves, grid_spacings_m, values_n, solver_residual_forces_n)):
+            if not isinstance(lvl, PerLevelSolveEvidence):
+                return _fail(f"malformed_per_level_solve:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+            if not isinstance(lvl.solve_id, str) or not lvl.solve_id.strip():
+                return _fail(f"missing_per_level_solve_id:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+            if lvl.configuration_sha256 != ctx.configuration_sha256:
+                return _fail(f"per_level_configuration_sha256_mismatch:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+            lh = _safe_finite_float(lvl.grid_spacing_m)
+            lv = _safe_finite_float(lvl.evaluated_value_n)
+            lr = _safe_finite_float(lvl.solver_residual_force_n)
+            if lh is None or lv is None or lr is None or lh <= 0.0 or lr < 0.0:
+                return _fail(f"invalid_per_level_numeric_fields:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+            if not (_scale_close(lh, float(h_ev)) and _scale_close(lv, float(v_ev)) and _scale_close(lr, float(r_ev))):
+                return _fail(f"per_level_solve_evidence_contradicts_evaluated_series:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+
+    # 4. Run reference-specific physical applicability & independent analytical derivation
+    derived, app_reject = reg["verify_applicability_fn"](ctx, geom)
+    if derived is None or app_reject is not None:
+        return _fail(
+            app_reject or "applicability_verification_failed",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            ref_u=ru_p,
+        )
     exp_val, exp_ru, exp_closed_form = derived
-
-    val_tol = max(1e-15, 1e-12 * max(abs(exp_val), abs(supplied_reference_n), 1.0))
-    if abs(exp_val - supplied_reference_n) > val_tol or abs(rval_p - exp_val) > val_tol:
-        return False, rid_clean, None, False, "supplied_reference_contradicts_independent_derivation"
-
+    discrepancy = float(max(abs(sup_ref - exp_val), abs(rval_p - exp_val)))
     verified_ru = float(max(exp_ru, ru_p))
     cf_flag = pmap.get("is_closed_form_exact")
     is_cf = bool(exp_closed_form and isinstance(cf_flag, bool) and cf_flag is True and verified_ru == 0.0)
-    return True, rid_clean, verified_ru, is_cf, None
+
+    # 5. Reject gross contradiction against independent derivation; ALWAYS retain nonzero discrepancy!
+    val_tol = max(1e-15, 1e-12 * max(abs(exp_val), abs(sup_ref), 1.0))
+    if discrepancy > val_tol:
+        return _fail(
+            "supplied_reference_contradicts_independent_derivation",
+            rid_val=rid_clean,
+            derived_val=float(exp_val),
+            discrep=discrepancy,
+            ref_u=verified_ru,
+            app_ok=True,
+        )
+
+    # 6. Strict production registry check vs explicit synthetic unit-test fixture mode
+    reg_entry = TRUSTED_PRODUCTION_EXACT_REFERENCE_APPLICABILITY_REGISTRY.get(ctx.applicability_evidence_sha256)
+    is_prod_certified = bool(
+        isinstance(reg_entry, dict)
+        and reg_entry.get("reference_id") == rid_clean
+        and reg_entry.get("configuration_sha256") == ctx.configuration_sha256
+        and reg_entry.get("quantity_name") == quantity_name
+    )
+
+    return TrustedExactReferenceVerificationResult(
+        is_valid=True,
+        is_applicability_verified=True,
+        is_production_certified=is_prod_certified,
+        is_exact_reference_match=bool(discrepancy == 0.0),
+        reference_id=rid_clean,
+        derived_reference_n=float(exp_val),
+        supplied_vs_derived_discrepancy_n=discrepancy,
+        verified_reference_uncertainty_n=verified_ru,
+        is_closed_form_exact=is_cf,
+        verification_mode=mode,
+        reject_reason=None,
+    )
 
 
 @dataclass(frozen=True)
@@ -228,6 +630,9 @@ class MultilevelBodyConvergenceRecord:
     observed_bias_vs_reference_n: Optional[float] = None
     reference_uncertainty_n: Optional[float] = None
     total_reference_comparison_error_n: Optional[float] = None
+    derived_reference_n: Optional[float] = None
+    supplied_vs_derived_discrepancy_n: Optional[float] = None
+    reference_verification_mode: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -385,6 +790,8 @@ def compute_multilevel_convergence_metrics(
     rel_criterion_threshold: float = 0.005,
     solver_residual_classification: str = "ALGEBRAIC_RESIDUAL_SCALING_PROXY_NOT_CERTIFIED_FORCE_BOUND",
     independent_exact_reference_provenance: Optional[Any] = None,
+    evaluated_applicability_context: Optional[Any] = None,
+    allow_synthetic_exact_reference_fixture: bool = False,
 ) -> MultilevelBodyConvergenceRecord:
     """Compute independently qualified multi-level convergence metrics on >=3 matched grids.
 
@@ -479,7 +886,7 @@ def compute_multilevel_convergence_metrics(
             break
         try:
             fr = float(r_item)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             res_valid = False
             break
         if not math.isfinite(fr) or fr < 0.0:
@@ -522,18 +929,9 @@ def compute_multilevel_convergence_metrics(
     # Observed zero variation vs independently established exact zero error (P2-R10-F4 & P2-R11-F3)
     if abs_e32 <= zero_tol and abs_e21 <= zero_tol:
         if independent_exact_reference_n is not None:
-            # 1. Validate reference scalar
-            if isinstance(independent_exact_reference_n, bool):
-                ref_val_ok = False
-                ref_val = float("nan")
-            else:
-                try:
-                    ref_val = float(independent_exact_reference_n)
-                    ref_val_ok = math.isfinite(ref_val)
-                except (TypeError, ValueError):
-                    ref_val_ok = False
-                    ref_val = float("nan")
-            if not ref_val_ok:
+            # 1. Validate caller-supplied reference scalar (overflow-safe)
+            ref_val = _safe_finite_float(independent_exact_reference_n)
+            if ref_val is None:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -558,27 +956,23 @@ def compute_multilevel_convergence_metrics(
                     rel_criterion_threshold=float(rel_criterion_threshold),
                     qualification_status="UNQUALIFIED_INVALID_REFERENCE_VALUE",
                     error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
-                    notes="Provided independent_exact_reference_n is non-finite or bool; fails closed.",
+                    notes="Provided independent_exact_reference_n is non-finite, bool, or overflowing; fails closed.",
                 )
 
-            actual_bias = float(abs(f2 - ref_val))
+            caller_bias_preview = float(abs(f2 - ref_val))
 
-            # 2. Validate exact_reference_tol_n strictly (reject None, bool, non-finite, negative, or excessive!)
+            # 2. Validate exact_reference_tol_n strictly (overflow-safe; reject None, bool, non-finite, negative, or excessive!)
             tol_valid = False
-            tol_val = float("nan")
-            if exact_reference_tol_n is not None and not isinstance(exact_reference_tol_n, bool):
-                try:
-                    tol_val = float(exact_reference_tol_n)
-                    max_allowed_exact_tol = min(
-                        1e-9 * max(abs(ref_val), 1.0),
-                        0.1 * float(abs_criterion_threshold_n),
-                    )
-                    if math.isfinite(tol_val) and 0.0 <= tol_val <= max_allowed_exact_tol:
-                        tol_valid = True
-                except (TypeError, ValueError):
-                    tol_valid = False
+            tol_val = _safe_finite_float(exact_reference_tol_n)
+            if tol_val is not None:
+                max_allowed_exact_tol = min(
+                    1e-9 * max(abs(ref_val), 1.0),
+                    0.1 * float(abs_criterion_threshold_n),
+                )
+                if 0.0 <= tol_val <= max_allowed_exact_tol:
+                    tol_valid = True
 
-            if not tol_valid:
+            if not tol_valid or tol_val is None:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -589,7 +983,7 @@ def compute_multilevel_convergence_metrics(
                     observed_order_p=None,
                     extrapolated_value_n=None,
                     gci_error_estimate_n=None,
-                    diagnostic_finest_envelope_n=float(max(actual_bias, max_res_triplet)),
+                    diagnostic_finest_envelope_n=float(max(caller_bias_preview, max_res_triplet)),
                     is_monotonic=False,
                     is_contracting=False,
                     is_residual_contaminated=False,
@@ -604,22 +998,54 @@ def compute_multilevel_convergence_metrics(
                     qualification_status="UNQUALIFIED_INVALID_OR_EXCESSIVE_REFERENCE_TOLERANCE",
                     error_estimate_classification="OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE",
                     notes=(
-                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid or excessive for exact-reference "
-                        f"qualification (observed bias={actual_bias:.3e} N); zero error is NOT established."
+                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive for "
+                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N); zero error is NOT established."
                     ),
-                    observed_bias_vs_reference_n=actual_bias,
+                    observed_bias_vs_reference_n=caller_bias_preview,
                     reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(actual_bias + max_res_triplet),
+                    total_reference_comparison_error_n=float(caller_bias_preview + max_res_triplet),
                 )
 
-            # 3. Require independently verifiable TRUSTED_EXACT_REFERENCE_REGISTRY provenance (P2-R12-F3!)
-            prov_valid, verified_rid, verified_ru, is_closed_form, reject_reason = verify_trusted_exact_reference(
+            # 3. Require independently verifiable TRUSTED_EXACT_REFERENCE_REGISTRY + evaluated-solve applicability (P2-R13-F1!)
+            v_res = verify_trusted_exact_reference(
                 quantity_name=quantity_name,
                 supplied_reference_n=ref_val,
                 raw_provenance=independent_exact_reference_provenance,
+                evaluated_applicability_context=evaluated_applicability_context,
+                grid_spacings_m=h_arr,
+                values_n=v_arr,
+                solver_residual_forces_n=res_arr,
+                allow_synthetic_exact_reference_fixture=allow_synthetic_exact_reference_fixture,
             )
 
-            if not prov_valid or verified_rid is None or verified_ru is None:
+            # ALWAYS compute comparison bias against the CANONICAL INDEPENDENTLY DERIVED reference when available!
+            canonical_ref = v_res.derived_reference_n if v_res.derived_reference_n is not None else ref_val
+            actual_bias = float(abs(f2 - canonical_ref))
+            ref_discrep = v_res.supplied_vs_derived_discrepancy_n
+
+            if not v_res.is_valid or not v_res.is_applicability_verified or v_res.reference_id is None or v_res.derived_reference_n is None or v_res.verified_reference_uncertainty_n is None:
+                is_app_fail = v_res.reject_reason in (
+                    "missing_evaluated_applicability_context",
+                    "idealization_not_applicable_to_reference",
+                    "applicability_quantity_name_mismatch",
+                    "applicability_force_component_mismatch",
+                    "applicability_sign_convention_mismatch",
+                ) or (v_res.reject_reason or "").startswith((
+                    "per_level_",
+                    "finite_3d_",
+                    "fringing_",
+                    "physical_geometry_",
+                    "electrode_",
+                    "evaluated_",
+                    "boundary_condition",
+                    "applicability_",
+                    "sign_convention_",
+                ))
+                q_status = (
+                    "UNQUALIFIED_UNVERIFIED_REFERENCE_APPLICABILITY"
+                    if is_app_fail
+                    else "UNQUALIFIED_UNTRUSTED_OR_INVALID_REFERENCE_PROVENANCE"
+                )
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -642,22 +1068,29 @@ def compute_multilevel_convergence_metrics(
                     passes_predeclared_rel_criterion=False,
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
-                    qualification_status="UNQUALIFIED_UNTRUSTED_OR_INVALID_REFERENCE_PROVENANCE",
-                    error_estimate_classification="OBSERVED_ZERO_VARIATION_UNVERIFIED_REFERENCE_PROVENANCE",
+                    qualification_status=q_status,
+                    error_estimate_classification="OBSERVED_ZERO_VARIATION_UNVERIFIED_REFERENCE_OR_APPLICABILITY",
                     notes=(
-                        f"Exact reference scalar ({ref_val:.6e} N, observed bias={actual_bias:.3e} N) failed "
-                        f"trusted analytical-reference registry verification ({reject_reason}); fails closed."
+                        f"Exact-reference verification failed ({v_res.reject_reason}); canonical_ref="
+                        f"{canonical_ref:.6e} N, observed bias={actual_bias:.3e} N, "
+                        f"supplied_vs_derived_discrepancy={ref_discrep}; fails closed."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
-                    reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(actual_bias + max_res_triplet),
+                    reference_uncertainty_n=v_res.verified_reference_uncertainty_n,
+                    total_reference_comparison_error_n=float(actual_bias + (v_res.verified_reference_uncertainty_n or 0.0) + max_res_triplet),
+                    derived_reference_n=v_res.derived_reference_n,
+                    supplied_vs_derived_discrepancy_n=ref_discrep,
+                    reference_verification_mode=v_res.verification_mode,
                 )
 
-            ref_u = float(verified_ru)
+            verified_rid = v_res.reference_id
+            ref_u = float(v_res.verified_reference_uncertainty_n)
+            is_closed_form = bool(v_res.is_closed_form_exact)
+            discrep_val = float(ref_discrep or 0.0)
 
-            # 4. Report actual bias + reference uncertainty + solver residual (NEVER zero out real bias!)
+            # 4. Report actual bias against DERIVED reference + ref uncertainty + solver residual (NEVER zero out real bias!)
             total_ref_err = float(actual_bias + ref_u + max_res_triplet)
-            rel_ref_err = float(total_ref_err / max(abs(ref_val), abs(f2), 1e-12))
+            rel_ref_err = float(total_ref_err / max(abs(canonical_ref), abs(f2), 1e-12))
             passes_abs_ref = bool(total_ref_err < float(abs_criterion_threshold_n))
             passes_rel_ref = bool(rel_ref_err < float(rel_criterion_threshold))
 
@@ -687,22 +1120,19 @@ def compute_multilevel_convergence_metrics(
                     qualification_status="UNQUALIFIED_CONSTANT_BIASED_DISAGREES_WITH_REFERENCE",
                     error_estimate_classification="OBSERVED_ZERO_VARIATION_CONTRADICTS_EXACT_REFERENCE",
                     notes=(
-                        f"Constant grid values ({f2:.6e} N) disagree with verified reference ({ref_val:.6e} N) "
-                        f"by actual bias {actual_bias:.3e} N > tol {tol_val:.3e} N; rejected as systematically biased."
+                        f"Constant grid values ({f2:.6e} N) disagree with independently derived reference "
+                        f"({canonical_ref:.6e} N) by actual bias {actual_bias:.3e} N > tol {tol_val:.3e} N; rejected."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=ref_u,
                     total_reference_comparison_error_n=total_ref_err,
+                    derived_reference_n=v_res.derived_reference_n,
+                    supplied_vs_derived_discrepancy_n=discrep_val,
+                    reference_verification_mode=v_res.verification_mode,
                 )
 
-            # Strictly separate TRUE EXACT ZERO (bias==0, ref_u==0, res==0) from machine-scale nonzero error (P2-R12-F3!)
-            is_true_exact_zero = bool(
-                is_closed_form
-                and actual_bias == 0.0
-                and ref_u == 0.0
-                and max_res_triplet == 0.0
-            )
-            if is_true_exact_zero:
+            # 5. Reject ANY nonzero discrepancy between caller-supplied reference and independently derived reference!
+            if not v_res.is_exact_reference_match or discrep_val > 0.0:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -711,7 +1141,138 @@ def compute_multilevel_convergence_metrics(
                     refinement_ratios=tuple(ratios),
                     step_differences_n=tuple(step_diffs),
                     observed_order_p=None,
-                    extrapolated_value_n=float(f2),
+                    extrapolated_value_n=None,
+                    gci_error_estimate_n=None,
+                    diagnostic_finest_envelope_n=float(max(total_ref_err, discrep_val)),
+                    is_monotonic=False,
+                    is_contracting=False,
+                    is_residual_contaminated=False,
+                    is_asymptotic_qualified=False,
+                    is_validated_bound=False,
+                    solver_residual_evidence_valid=True,
+                    solver_residual_classification=solver_residual_classification,
+                    passes_predeclared_abs_criterion=passes_abs_ref,
+                    passes_predeclared_rel_criterion=passes_rel_ref,
+                    abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                    rel_criterion_threshold=float(rel_criterion_threshold),
+                    qualification_status="UNQUALIFIED_CALLER_REFERENCE_MISMATCH_VS_DERIVED_EXACT",
+                    error_estimate_classification="NONZERO_REFERENCE_DISCREPANCY_NOT_VALIDATED_ZERO_BOUND",
+                    notes=(
+                        f"Caller-supplied reference ({ref_val:.6e} N) differs from canonical independently derived "
+                        f"reference ({canonical_ref:.6e} N) by {discrep_val:.3e} N; actual bias vs derived="
+                        f"{actual_bias:.3e} N. Reference matching tolerance NEVER certifies exact zero."
+                    ),
+                    observed_bias_vs_reference_n=actual_bias,
+                    reference_uncertainty_n=ref_u,
+                    total_reference_comparison_error_n=total_ref_err,
+                    derived_reference_n=v_res.derived_reference_n,
+                    supplied_vs_derived_discrepancy_n=discrep_val,
+                    reference_verification_mode=v_res.verification_mode,
+                )
+
+            # 6. Strictly separate TRUE EXACT ZERO (bias==0 vs derived, ref_u==0, res==0, certified non-proxy residual bound)
+            res_cls_upper = str(solver_residual_classification).upper()
+            residual_is_certified_bound = bool(
+                isinstance(evaluated_applicability_context, EvaluatedReferenceApplicabilityContext)
+                and evaluated_applicability_context.solver_force_error_is_certified_bound is True
+                and "PROXY" not in res_cls_upper
+                and "NOT_CERTIFIED" not in res_cls_upper
+            )
+
+            is_true_exact_zero = bool(
+                is_closed_form
+                and actual_bias == 0.0
+                and discrep_val == 0.0
+                and ref_u == 0.0
+                and max_res_triplet == 0.0
+            )
+            if is_true_exact_zero:
+                if not residual_is_certified_bound:
+                    return MultilevelBodyConvergenceRecord(
+                        quantity_name=quantity_name,
+                        num_levels=len(v_arr),
+                        grid_spacings_m=tuple(h_arr),
+                        values_n=tuple(v_arr),
+                        refinement_ratios=tuple(ratios),
+                        step_differences_n=tuple(step_diffs),
+                        observed_order_p=None,
+                        extrapolated_value_n=None,
+                        gci_error_estimate_n=None,
+                        diagnostic_finest_envelope_n=0.0,
+                        is_monotonic=False,
+                        is_contracting=False,
+                        is_residual_contaminated=False,
+                        is_asymptotic_qualified=False,
+                        is_validated_bound=False,
+                        solver_residual_evidence_valid=True,
+                        solver_residual_classification=solver_residual_classification,
+                        passes_predeclared_abs_criterion=False,
+                        passes_predeclared_rel_criterion=False,
+                        abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                        rel_criterion_threshold=float(rel_criterion_threshold),
+                        qualification_status="UNQUALIFIED_ALGEBRAIC_RESIDUAL_PROXY_NOT_CERTIFIED_BOUND",
+                        error_estimate_classification="DIAGNOSTIC_ZERO_RESIDUAL_PROXY_NOT_CERTIFIED_FORCE_BOUND",
+                        notes=(
+                            f"Matched derived reference ({verified_rid}) with 0.0 bias, but solver residual "
+                            f"classification ({solver_residual_classification}) is a proxy rather than a certified "
+                            "force-error bound; fails closed."
+                        ),
+                        observed_bias_vs_reference_n=0.0,
+                        reference_uncertainty_n=0.0,
+                        total_reference_comparison_error_n=0.0,
+                        derived_reference_n=v_res.derived_reference_n,
+                        supplied_vs_derived_discrepancy_n=0.0,
+                        reference_verification_mode=v_res.verification_mode,
+                    )
+
+                if not allow_synthetic_exact_reference_fixture and not v_res.is_production_certified:
+                    return MultilevelBodyConvergenceRecord(
+                        quantity_name=quantity_name,
+                        num_levels=len(v_arr),
+                        grid_spacings_m=tuple(h_arr),
+                        values_n=tuple(v_arr),
+                        refinement_ratios=tuple(ratios),
+                        step_differences_n=tuple(step_diffs),
+                        observed_order_p=None,
+                        extrapolated_value_n=None,
+                        gci_error_estimate_n=None,
+                        diagnostic_finest_envelope_n=0.0,
+                        is_monotonic=False,
+                        is_contracting=False,
+                        is_residual_contaminated=False,
+                        is_asymptotic_qualified=False,
+                        is_validated_bound=False,
+                        solver_residual_evidence_valid=True,
+                        solver_residual_classification=solver_residual_classification,
+                        passes_predeclared_abs_criterion=False,
+                        passes_predeclared_rel_criterion=False,
+                        abs_criterion_threshold_n=float(abs_criterion_threshold_n),
+                        rel_criterion_threshold=float(rel_criterion_threshold),
+                        qualification_status="UNQUALIFIED_PRODUCTION_EXACT_REFERENCE_UNAVAILABLE_DIAGNOSTIC_ONLY",
+                        error_estimate_classification="PRODUCTION_EXACT_ZERO_DISABLED_DIAGNOSTIC_COMPARISON_ONLY",
+                        notes=(
+                            f"Verified diagnostic exact match against {verified_rid} (derived={canonical_ref:.6e} N), "
+                            "but applicability digest is not registered in TRUSTED_PRODUCTION_EXACT_REFERENCE_APPLICABILITY_REGISTRY; "
+                            "production certification fails closed."
+                        ),
+                        observed_bias_vs_reference_n=0.0,
+                        reference_uncertainty_n=0.0,
+                        total_reference_comparison_error_n=0.0,
+                        derived_reference_n=v_res.derived_reference_n,
+                        supplied_vs_derived_discrepancy_n=0.0,
+                        reference_verification_mode=v_res.verification_mode,
+                    )
+
+                is_prod_exact = bool(v_res.is_production_certified and not allow_synthetic_exact_reference_fixture)
+                return MultilevelBodyConvergenceRecord(
+                    quantity_name=quantity_name,
+                    num_levels=len(v_arr),
+                    grid_spacings_m=tuple(h_arr),
+                    values_n=tuple(v_arr),
+                    refinement_ratios=tuple(ratios),
+                    step_differences_n=tuple(step_diffs),
+                    observed_order_p=None,
+                    extrapolated_value_n=float(canonical_ref),
                     gci_error_estimate_n=0.0,
                     diagnostic_finest_envelope_n=0.0,
                     is_monotonic=True,
@@ -725,18 +1286,30 @@ def compute_multilevel_convergence_metrics(
                     passes_predeclared_rel_criterion=True,
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
-                    qualification_status="EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED",
-                    error_estimate_classification="EXACT_ZERO_ERROR_VERIFIED_AGAINST_CLOSED_FORM_REFERENCE",
+                    qualification_status=(
+                        "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED"
+                        if is_prod_exact
+                        else "SYNTHETIC_FIXTURE_EXACT_ZERO_VERIFIED"
+                    ),
+                    error_estimate_classification=(
+                        "EXACT_ZERO_ERROR_VERIFIED_AGAINST_CLOSED_FORM_REFERENCE"
+                        if is_prod_exact
+                        else "SYNTHETIC_UNIT_TEST_FIXTURE_ONLY_EXACT_ZERO_NOT_PRODUCTION_CERTIFICATION"
+                    ),
                     notes=(
-                        f"Verified closed-form analytical exact match ({verified_rid}) with zero bias, "
-                        "zero reference uncertainty, and zero solver residual."
+                        f"Verified closed-form analytical exact match ({verified_rid}, mode={v_res.verification_mode}) "
+                        "against canonical independently derived reference with verified applicability, zero bias, "
+                        "zero reference uncertainty, and certified zero force-error bound."
                     ),
                     observed_bias_vs_reference_n=0.0,
                     reference_uncertainty_n=0.0,
                     total_reference_comparison_error_n=0.0,
+                    derived_reference_n=v_res.derived_reference_n,
+                    supplied_vs_derived_discrepancy_n=0.0,
+                    reference_verification_mode=v_res.verification_mode,
                 )
 
-            machine_tol = 1e-13 * max(abs(ref_val), 1.0)
+            machine_tol = 1e-13 * max(abs(canonical_ref), 1.0)
             if total_ref_err <= machine_tol:
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
@@ -763,13 +1336,16 @@ def compute_multilevel_convergence_metrics(
                     qualification_status="MACHINE_SCALE_NONZERO_BIAS_OR_RESIDUAL_NOT_EXACT_ZERO",
                     error_estimate_classification="MACHINE_SCALE_NONZERO_COMPARISON_NOT_VALIDATED_ZERO_BOUND",
                     notes=(
-                        f"Trusted reference ({verified_rid}) matches within machine scale, but nonzero "
-                        f"bias/uncertainty/residual (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
+                        f"Trusted reference ({verified_rid}, derived={canonical_ref:.6e} N) matches within machine scale, "
+                        f"but nonzero bias/uncertainty/residual (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
                         f"solver_res={max_res_triplet:.3e} N) prohibits EXACT_ZERO certification."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=ref_u,
                     total_reference_comparison_error_n=total_ref_err,
+                    derived_reference_n=v_res.derived_reference_n,
+                    supplied_vs_derived_discrepancy_n=discrep_val,
+                    reference_verification_mode=v_res.verification_mode,
                 )
 
             # Within tolerance, but non-zero bias or non-zero reference uncertainty -> NOT exact zero!
@@ -798,13 +1374,17 @@ def compute_multilevel_convergence_metrics(
                 qualification_status="TOLERANCE_AGREEMENT_NONZERO_BIAS_NOT_EXACT_ZERO",
                 error_estimate_classification="TOLERANCE_AGREEMENT_WITH_REPORTED_BIAS_NOT_VALIDATED_ZERO_BOUND",
                 notes=(
-                    f"Constant sequence agrees with reference ({verified_rid}) within tol={tol_val:.3e} N, "
-                    f"but exhibits non-zero bias/uncertainty (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
-                    f"solver_res={max_res_triplet:.3e} N, total={total_ref_err:.3e} N); does NOT establish exact zero."
+                    f"Constant sequence agrees with independently derived reference ({verified_rid}, "
+                    f"derived={canonical_ref:.6e} N) within tol={tol_val:.3e} N, but exhibits non-zero bias/uncertainty "
+                    f"(bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, solver_res={max_res_triplet:.3e} N, "
+                    f"total={total_ref_err:.3e} N); does NOT establish exact zero."
                 ),
                 observed_bias_vs_reference_n=actual_bias,
                 reference_uncertainty_n=ref_u,
                 total_reference_comparison_error_n=total_ref_err,
+                derived_reference_n=v_res.derived_reference_n,
+                supplied_vs_derived_discrepancy_n=discrep_val,
+                reference_verification_mode=v_res.verification_mode,
             )
 
         # Observed zero variation WITHOUT independent exact reference cannot prove zero continuum error!

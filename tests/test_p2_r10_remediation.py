@@ -23,8 +23,11 @@ from pathlib import Path
 from exodus_conforming_3d import (
     DIELECTRIC_CLOSURE_REL_TOL,
     DISCRIMINATING_THRESHOLD_N,
+    EvaluatedReferenceApplicabilityContext,
     ExactReferenceProvenance,
+    PerLevelSolveEvidence,
     build_conforming_3d_grid,
+    compute_canonical_reference_applicability_sha256,
     compute_multilevel_convergence_metrics,
     qualify_domain_clearance_sweep,
     run_conforming_3d_dielectric_virtual_work_benchmark,
@@ -194,8 +197,8 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
 
     def test_p2_r10_review_discovery_hardening(self):
         """P2-R9 & P2-R10 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R12_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R12_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
 
         # Missing directory fails closed even with allow_fallback=False or require_match=True
         missing_dir = str(REPO_ROOT / "docs" / "reviews_does_not_exist_r10")
@@ -245,7 +248,34 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
         self.assertAlmostEqual(rec_nu.observed_order_p, 2.0, places=3)
         self.assertAlmostEqual(rec_nu.extrapolated_value_n, -0.5, places=7)
 
-        # 3. Exact analytical zero error verified against independent reference with provenance -> justified 0.0
+        # 3. Synthetic exact analytical zero error verified against independent reference with evaluated applicability -> justified 0.0
+        cfg_sha_r10 = hashlib.sha256(b"r10_sym_null_cfg").hexdigest()
+        base_ctx_r10 = EvaluatedReferenceApplicabilityContext(
+            configuration_id="r10_synthetic_odd_symmetry",
+            configuration_sha256=cfg_sha_r10,
+            dimensionality_and_idealization="EXACT_ODD_INVERSION_SYMMETRIC_3D_BVP",
+            physical_geometry={
+                "electrode_x_positions_m": (-0.01, 0.01),
+                "electrode_voltages_v": (-25000.0, 25000.0),
+                "blade_symmetry_max_asymmetry_m": 0.0,
+                "boundary_symmetry_max_asymmetry_m": 0.0,
+                "dielectric_symmetry_max_asymmetry_m": 0.0,
+                "is_finite_3d_asymmetric_article": False,
+            },
+            excitation_voltage_v=25000.0,
+            boundary_condition_summary="dirichlet_symmetric_odd_inversion",
+            quantity_name="sym_null",
+            force_component="x",
+            sign_convention="odd_inversion_net_force_x_antisymmetric_under_x_to_minus_x",
+            per_level_solves=tuple(
+                PerLevelSolveEvidence(f"r10_sym_{i+1}", float(h), 0.0, 0.0, cfg_sha_r10)
+                for i, h in enumerate(hs)
+            ),
+            solver_force_error_is_certified_bound=True,
+        )
+        ctx_r10 = EvaluatedReferenceApplicabilityContext(
+            **{**base_ctx_r10.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(base_ctx_r10)}
+        )
         rec_zero = compute_multilevel_convergence_metrics(
             hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(0.0, 0.0, 0.0),
             quantity_name="sym_null",
@@ -259,9 +289,12 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 is_closed_form_exact=True,
                 geometry_parameters={"symmetric_geometry": True},
             ),
+            evaluated_applicability_context=ctx_r10,
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertTrue(rec_zero.is_asymptotic_qualified)
-        self.assertEqual(rec_zero.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
+        self.assertEqual(rec_zero.qualification_status, "SYNTHETIC_FIXTURE_EXACT_ZERO_VERIFIED")
         self.assertEqual(rec_zero.gci_error_estimate_n, 0.0)
 
         # 4. Oscillatory sequence -> rejected with non-zero finest diagnostic envelope

@@ -36,7 +36,10 @@ import numpy as np
 
 from exodus_conforming_3d import (
     DISCRIMINATING_THRESHOLD_N,
+    EvaluatedReferenceApplicabilityContext,
     ExactReferenceProvenance,
+    PerLevelSolveEvidence,
+    compute_canonical_reference_applicability_sha256,
     compute_multilevel_convergence_metrics,
     qualify_domain_clearance_sweep,
     run_conforming_fig21_directional_interaction_study,
@@ -59,12 +62,9 @@ from exodus_patent_geometry import (
     H1_COORDINATE_CONVENTION,
     compute_h1_patent_eq11_quadrature,
 )
-from scripts.run_p2_r13_full_article_study import (
-    R13_EVIDENCE_PATH,
-    _canonical_sha256,
+from scripts.run_p2_r14_full_article_study import (
     compare_stripped_payloads,
     verify_historical_artifacts_immutability,
-    verify_r13_evidence_artifact,
 )
 
 
@@ -180,8 +180,8 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
 
     def test_p2_r13_f1_complete_provenance_binding_and_production_separation(self):
         """P2-R12-F1: z_level & clearance on all 3 types, 64-hex SHA-256, production registry fail-closed."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R12_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R12_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
 
         # 1. Explicit synthetic fixture mode resolves ONLY when ALL fields match, and tags mode explicitly
@@ -422,6 +422,35 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
 
         # 4. Machine-scale NONZERO bias (1e-15 N) or NONZERO algebraic residual proxy (1e-15 N)
         #    MUST NOT return EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED or is_validated_bound=True!
+        def _make_r13_sym_ctx(vals_seq, res_seq):
+            cfg_sha_s = _sha256_hex("r13_f3_sym_null_cfg")
+            base_s = EvaluatedReferenceApplicabilityContext(
+                configuration_id="r13_synthetic_odd_symmetry",
+                configuration_sha256=cfg_sha_s,
+                dimensionality_and_idealization="EXACT_ODD_INVERSION_SYMMETRIC_3D_BVP",
+                physical_geometry={
+                    "electrode_x_positions_m": (-0.01, 0.01),
+                    "electrode_voltages_v": (-25000.0, 25000.0),
+                    "blade_symmetry_max_asymmetry_m": 0.0,
+                    "boundary_symmetry_max_asymmetry_m": 0.0,
+                    "dielectric_symmetry_max_asymmetry_m": 0.0,
+                    "is_finite_3d_asymmetric_article": False,
+                },
+                excitation_voltage_v=25000.0,
+                boundary_condition_summary="dirichlet_symmetric_odd_inversion",
+                quantity_name="sym_null",
+                force_component="x",
+                sign_convention="odd_inversion_net_force_x_antisymmetric_under_x_to_minus_x",
+                per_level_solves=tuple(
+                    PerLevelSolveEvidence(f"r13_s_{i+1}", float(h), float(v), float(r), cfg_sha_s)
+                    for i, (h, v, r) in enumerate(zip(hs, vals_seq, res_seq))
+                ),
+                solver_force_error_is_certified_bound=True,
+            )
+            return EvaluatedReferenceApplicabilityContext(
+                **{**base_s.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(base_s)}
+            )
+
         good_sym_prov = ExactReferenceProvenance(
             reference_id="symmetry_odd_inversion_exact_zero",
             derivation_source="odd_symmetry_inversion",
@@ -436,6 +465,9 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
             quantity_name="sym_null",
             independent_exact_reference_n=0.0,
             independent_exact_reference_provenance=good_sym_prov,
+            evaluated_applicability_context=_make_r13_sym_ctx((1e-15, 1e-15, 1e-15), (0.0, 0.0, 0.0)),
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertFalse(rec_nonzero_bias.is_validated_bound)
         self.assertNotEqual(rec_nonzero_bias.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
@@ -446,20 +478,26 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
             quantity_name="sym_null",
             independent_exact_reference_n=0.0,
             independent_exact_reference_provenance=good_sym_prov,
+            evaluated_applicability_context=_make_r13_sym_ctx((0.0, 0.0, 0.0), (1e-15, 1e-15, 1e-15)),
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertFalse(rec_nonzero_res.is_validated_bound)
         self.assertNotEqual(rec_nonzero_res.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
 
-        # 5. True closed-form exact zero (zero bias, zero ref uncertainty, zero residual, trusted registry) -> PASSES!
+        # 5. True synthetic closed-form exact zero (zero bias, zero ref uncertainty, zero residual, verified applicability) -> PASSES!
         rec_true_zero = compute_multilevel_convergence_metrics(
             hs, (0.0, 0.0, 0.0), solver_residual_forces_n=(0.0, 0.0, 0.0),
             quantity_name="sym_null",
             independent_exact_reference_n=0.0,
             independent_exact_reference_provenance=good_sym_prov,
+            evaluated_applicability_context=_make_r13_sym_ctx((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
+            solver_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
+            allow_synthetic_exact_reference_fixture=True,
         )
         self.assertTrue(rec_true_zero.is_validated_bound)
         self.assertEqual(rec_true_zero.gci_error_estimate_n, 0.0)
-        self.assertEqual(rec_true_zero.qualification_status, "EXACT_ZERO_ERROR_INDEPENDENTLY_VERIFIED")
+        self.assertEqual(rec_true_zero.qualification_status, "SYNTHETIC_FIXTURE_EXACT_ZERO_VERIFIED")
 
         # 6. Original [1,1,1], ref=2.0, tol=1.0 rejection preserved!
         rec_orig = compute_multilevel_convergence_metrics(
@@ -533,69 +571,12 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
         self.assertIn("shared", step_diag["wall_traction_provenance_note"].lower())
 
     def test_p2_r13_f5_artifact_provenance_tested_checkout_tree_and_r10_r11_r12_immutability(self):
-        """P2-R12-F4 / Phase 3: R10/R11/R12 immutability, R13 verification, and tamper resistance."""
+        """P2-R12-F4 / P2-R13: Historical R10-R13 immutability and propagated observed_order_p conditioning bounds."""
         hist = verify_historical_artifacts_immutability()
         self.assertEqual(hist["r10"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
         self.assertEqual(hist["r11"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
         self.assertEqual(hist["r12"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
-
-        self.assertTrue(R13_EVIDENCE_PATH.exists(), f"Missing committed R13 evidence artifact: {R13_EVIDENCE_PATH}")
-        ver = verify_r13_evidence_artifact(R13_EVIDENCE_PATH, mode="fast_dev", check_git_provenance=True)
-        self.assertTrue(ver["verified"])
-        self.assertEqual(ver["gate_banner"], "FAST_DEV_VERIFICATION_NOT_FULL_REGEN: PASS")
-
-        base_art = json.loads(R13_EVIDENCE_PATH.read_text(encoding="utf-8"))
-
-        def _write_rehashed(tmp_path: Path, mutated_payload: dict) -> Path:
-            art = {"artifact_sha256": _canonical_sha256(mutated_payload), "payload": mutated_payload}
-            tmp_path.write_text(json.dumps(art, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            return tmp_path
-
-        with tempfile.TemporaryDirectory() as tmpd:
-            td = Path(tmpd)
-
-            # Tamper 1: Substitute R12 scientific_code_sha (older ancestor) -> MUST FAIL!
-            p1 = copy.deepcopy(base_art["payload"])
-            p1["provenance"]["scientific_code_sha"] = "4a90767e20e3182d2313e15674290b0c84ca1185"
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t1_r12_sha.json", p1), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 2: Substitute older ancestor for tested_checkout_sha -> MUST FAIL tested_checkout_sha tree check!
-            p2 = copy.deepcopy(base_art["payload"])
-            p2["provenance"]["tested_checkout_sha"] = "d40a406f7a83aad6a05b411e8198fbf2e544216a"
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t2_old_checkout.json", p2), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 3: Flip H1 sign back to positive AND rehash -> MUST FAIL H1 sign audit!
-            p3 = copy.deepcopy(base_art["payload"])
-            p3["fig21_101p6mm_full_article_convergence"]["solves"][-1]["h1_3d_literal_eq11_force_n"] *= -1.0
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t3_h1_sign.json", p3), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 4: Alter a VW directional cross-term AND rehash -> MUST FAIL cross-term reconstruction!
-            p4 = copy.deepcopy(base_art["payload"])
-            p4["fig21_101p6mm_directional_axial_study"]["directional_cross_term_interactions"]["klat_2_to_3_kz_1_to_2"]["net_virtual_work_cross_interaction_n"] += 1e-4
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t4_vw_cross.json", p4), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 5: Alter VW domain sweep shift AND rehash -> MUST FAIL domain reconstruction!
-            p5 = copy.deepcopy(base_art["payload"])
-            p5["fig21_101p6mm_full_article_convergence"]["per_grid_domain_studies"][-1]["observed_shift_by_quantity_n"]["blade_virtual_work_n"] += 0.01
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t5_vw_domain.json", p5), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 6: Coordinated criteria + input_parameters_sha256 tamper -> MUST FAIL trusted criteria!
-            p6 = copy.deepcopy(base_art["payload"])
-            p6["predeclared_criteria"]["discriminating_threshold_n"] = 1.0
-            p6["provenance"]["input_parameters_sha256"] = _canonical_sha256({"tampered": True})
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t6_criteria.json", p6), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 7: Alter observed_order_p by 1e-8 and rehash -> MUST FAIL 1e-12 semantic recalculation!
-            p7 = copy.deepcopy(base_art["payload"])
-            p7["fig21_101p6mm_directional_axial_study"]["axial_studies_by_lateral_level"]["k_lat_3"]["per_body_records"]["net_virtual_work"]["observed_order_p"] += 1e-8
-            with self.assertRaises(AssertionError):
-                verify_r13_evidence_artifact(_write_rehashed(td / "t7_order_p.json", p7), mode="semantic_only", check_git_provenance=True)
+        self.assertEqual(hist["r13"]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
 
         # Cross-platform full-regeneration propagated observed_order_p conditioning check:
         # Small-step (~2.34 uN) cancellation residual allows propagated ~2.5e-6 shift on p_obs ONLY when
