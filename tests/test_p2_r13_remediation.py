@@ -62,7 +62,7 @@ from exodus_patent_geometry import (
     H1_COORDINATE_CONVENTION,
     compute_h1_patent_eq11_quadrature,
 )
-from scripts.run_p2_r14_full_article_study import (
+from scripts.run_p2_r15_full_article_study import (
     compare_stripped_payloads,
     verify_historical_artifacts_immutability,
 )
@@ -180,8 +180,8 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
 
     def test_p2_r13_f1_complete_provenance_binding_and_production_separation(self):
         """P2-R12-F1: z_level & clearance on all 3 types, 64-hex SHA-256, production registry fail-closed."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
 
         # 1. Explicit synthetic fixture mode resolves ONLY when ALL fields match, and tags mode explicitly
@@ -446,6 +446,7 @@ class ExodusP2R13RemediationTests(unittest.TestCase):
                     for i, (h, v, r) in enumerate(zip(hs, vals_seq, res_seq))
                 ),
                 solver_force_error_is_certified_bound=True,
+                certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
             )
             return EvaluatedReferenceApplicabilityContext(
                 **{**base_s.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(base_s)}

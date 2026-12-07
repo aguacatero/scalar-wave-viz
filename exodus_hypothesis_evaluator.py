@@ -1627,7 +1627,7 @@ VERIFIED_WHOLE_BODY_STATES: FrozenSet[str] = frozenset({
     "VERIFIED_INDEPENDENT_WHOLE_BODY_CONVERGED",
 })
 
-CURRENT_GOVERNING_REVIEW: str = "P2_R13_REMEDIATION"
+CURRENT_GOVERNING_REVIEW: str = "P2_R14_REMEDIATION"
 
 
 def discover_governing_review_round(
@@ -2168,7 +2168,20 @@ def evaluate_physical_scale_discrimination_gate(
             if q_scope != "synthetic_unit_test_fixture" or not ev_src.strip().startswith("synthetic_unit_test_fixture:"):
                 return False, f"{short_name}_provenance_invalid_synthetic_fixture_source", pmap
         else:
-            # Strict production path: MUST exist in TRUSTED_PRODUCTION_BOUND_EVIDENCE_REGISTRY
+            # Strict production path (P2-R12-F1 & P2-R14-F1):
+            # 1) Reject any synthetic scope or embedded synthetic exact-reference fixture records!
+            if q_scope != "production":
+                return False, f"{short_name}_provenance_non_production_scope", pmap
+            pb_recs = pmap.get("per_body_records")
+            if isinstance(pb_recs, dict):
+                for rec_v in pb_recs.values():
+                    if isinstance(rec_v, dict) and (
+                        rec_v.get("is_synthetic_fixture_record") is True
+                        or rec_v.get("reference_verification_mode") == "SYNTHETIC_UNIT_TEST_FIXTURE_ONLY"
+                        or rec_v.get("qualification_status") == "SYNTHETIC_FIXTURE_EXACT_ZERO_VERIFIED"
+                    ):
+                        return False, f"{short_name}_provenance_contains_synthetic_fixture_record", pmap
+            # 2) MUST exist in TRUSTED_PRODUCTION_BOUND_EVIDENCE_REGISTRY
             # with exact canonical solve context digest, type, source, artifact hash, and reported value!
             reg_key = f"{expected_type}:{ev_sha}:{canonical_ctx_sha256}"
             reg_entry = TRUSTED_PRODUCTION_BOUND_EVIDENCE_REGISTRY.get(reg_key)

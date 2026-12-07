@@ -101,6 +101,7 @@ def _make_symmetric_applicability_context(
         sign_convention=sign_convention,
         per_level_solves=levels,
         solver_force_error_is_certified_bound=solver_force_error_is_certified_bound,
+        certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
     )
     return EvaluatedReferenceApplicabilityContext(
         **{
@@ -160,6 +161,7 @@ def _make_ideal_1d_plate_applicability_context(
         sign_convention=sign_convention,
         per_level_solves=levels,
         solver_force_error_is_certified_bound=solver_force_error_is_certified_bound,
+        certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
     )
     return EvaluatedReferenceApplicabilityContext(
         **{
@@ -655,55 +657,17 @@ class ExodusP2R14RemediationTests(unittest.TestCase):
         self.assertIsNone(rec_orig.gci_error_estimate_n)
         self.assertAlmostEqual(rec_orig.observed_bias_vs_reference_n, 1.0, places=12)
 
-        # 7. Governing review round updated to P2_R13_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(), "P2_R13_REMEDIATION")
+        # 7. Governing review round updated to P2_R14_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(), "P2_R14_REMEDIATION")
 
     def test_p2_r14_f2_artifact_verification_and_r10_r11_r12_r13_immutability(self):
-        """P2 R14: Verify R10-R13 historical immutability, R14 artifact integrity, and tamper resistance."""
-        from scripts.run_p2_r14_full_article_study import (
-            R14_EVIDENCE_PATH,
-            _canonical_sha256,
-            verify_historical_artifacts_immutability,
-            verify_r14_evidence_artifact,
-        )
+        """P2 R14 / P2 R15: Verify R10-R14 historical evidence artifacts remain byte-for-byte immutable."""
+        from scripts.run_p2_r15_full_article_study import verify_historical_artifacts_immutability
 
         hist = verify_historical_artifacts_immutability()
-        for key in ("r10", "r11", "r12", "r13"):
+        for key in ("r10", "r11", "r12", "r13", "r14"):
             self.assertEqual(hist[key]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
-
-        self.assertTrue(R14_EVIDENCE_PATH.exists(), f"Missing committed R14 evidence artifact: {R14_EVIDENCE_PATH}")
-        ver = verify_r14_evidence_artifact(R14_EVIDENCE_PATH, mode="fast_dev", check_git_provenance=True)
-        self.assertTrue(ver["verified"])
-        self.assertEqual(ver["gate_banner"], "FAST_DEV_VERIFICATION_NOT_FULL_REGEN: PASS")
-
-        base_art = json.loads(R14_EVIDENCE_PATH.read_text(encoding="utf-8"))
-        adv = base_art["payload"]["exact_reference_adversarial_regression_evidence"]
-        self.assertFalse(adv["counterexample_5e13_raw"]["is_validated_bound"])
-        self.assertFalse(adv["counterexample_5e13_with_context"]["is_validated_bound"])
-        self.assertEqual(adv["counterexample_5e13_with_context"]["derived_reference_n"], 0.0)
-        self.assertAlmostEqual(adv["counterexample_5e13_with_context"]["observed_bias_vs_reference_n"], 5e-13, places=20)
-        self.assertFalse(adv["production_default_mode_on_genuine_context"]["is_validated_bound"])
-        self.assertTrue(adv["synthetic_fixture_opt_in_on_genuine_context"]["is_validated_bound"])
-
-        def _write_rehashed(tmp_path: Path, mutated_payload: dict) -> Path:
-            art = {"artifact_sha256": _canonical_sha256(mutated_payload), "payload": mutated_payload}
-            tmp_path.write_text(json.dumps(art, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            return tmp_path
-
-        with tempfile.TemporaryDirectory() as tmpd:
-            td = Path(tmpd)
-            # Tamper 1: Substitute R13 scientific_code_sha -> MUST FAIL!
-            p1 = copy.deepcopy(base_art["payload"])
-            p1["provenance"]["scientific_code_sha"] = "54ec6fbc1a69b58c4ec2df038da0512bbcb8e228"
-            with self.assertRaises(AssertionError):
-                verify_r14_evidence_artifact(_write_rehashed(td / "t1.json", p1), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 2: Tamper exact_reference_adversarial_regression_evidence -> MUST FAIL live recalculation!
-            p2 = copy.deepcopy(base_art["payload"])
-            p2["exact_reference_adversarial_regression_evidence"]["counterexample_5e13_raw"]["is_validated_bound"] = True
-            with self.assertRaises(AssertionError):
-                verify_r14_evidence_artifact(_write_rehashed(td / "t2.json", p2), mode="semantic_only", check_git_provenance=True)
 
 
 if __name__ == "__main__":

@@ -177,8 +177,8 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
 
     def test_p2_r11_f1_mandatory_correlated_counterexample_and_fail_closed_provenance(self):
         """P2-R10-F1: Mandatory counterexample (1, 1, 8, 8, 8, 8 uN) MUST NOT resolve; defaults & provenance fail closed."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
 
         # 1. Positive control: all 6 validated bounds with conservative linear sum 10 uN < 23.7 uN -> RESOLVED
         pos_kw = _make_valid_gate_kwargs(
@@ -398,6 +398,7 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
                 for i, (h, r) in enumerate(zip(hs, clean_res))
             ),
             solver_force_error_is_certified_bound=True,
+            certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
         )
         _ctx_p1 = EvaluatedReferenceApplicabilityContext(
             **{**_base_p1.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_p1)}
@@ -447,6 +448,7 @@ class ExodusP2R11RemediationTests(unittest.TestCase):
                 for i, h in enumerate(hs)
             ),
             solver_force_error_is_certified_bound=True,
+            certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
         )
         _ctx_s1 = EvaluatedReferenceApplicabilityContext(
             **{**_base_s1.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_s1)}

@@ -197,8 +197,8 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
 
     def test_p2_r10_review_discovery_hardening(self):
         """P2-R9 & P2-R10 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
 
         # Missing directory fails closed even with allow_fallback=False or require_match=True
         missing_dir = str(REPO_ROOT / "docs" / "reviews_does_not_exist_r10")
@@ -272,6 +272,7 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
                 for i, h in enumerate(hs)
             ),
             solver_force_error_is_certified_bound=True,
+            certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
         )
         ctx_r10 = EvaluatedReferenceApplicabilityContext(
             **{**base_ctx_r10.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(base_ctx_r10)}

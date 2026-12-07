@@ -170,8 +170,8 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
 
     def test_p2_r12_f1_gate_context_grid_scale_tolerance_and_covariance_disabled(self):
         """P2-R11-F1: Close all provenance bypasses, scale-aware value matching, and disable covariance override."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R13_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R13_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
 
         pos_kw = _make_r12_valid_gate_kwargs()
@@ -402,6 +402,7 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
                 for i, h in enumerate(hs)
             ),
             solver_force_error_is_certified_bound=True,
+            certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
         )
         _ctx_tol = EvaluatedReferenceApplicabilityContext(
             **{**_base_tol.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_tol)}
@@ -448,6 +449,7 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
                 for i, h in enumerate(hs)
             ),
             solver_force_error_is_certified_bound=True,
+            certified_residual_classification="CERTIFIED_EXACT_RESIDUAL_BOUND_SYNTHETIC_FIXTURE",
         )
         _ctx_ex = EvaluatedReferenceApplicabilityContext(
             **{**_base_ex.__dict__, "applicability_evidence_sha256": compute_canonical_reference_applicability_sha256(_base_ex)}
