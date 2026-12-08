@@ -1,10 +1,10 @@
-## Phase P2 — Exodus Patent Reproduction & Hypothesis Separation (R15 Draft)
+## Phase P2 — Exodus Patent Reproduction & Hypothesis Separation (R16 Draft)
 
 Tracks #7.
 **Operating Mode:** MANUAL-ONLY.
-**PR State:** DRAFT pending independent adversarial ChatGPT R15 scientific re-review (reconciled with integrated `main@a14b804a45a2e30fd29e23d61a5a53fd3efc9f52` preserving full ancestry and all P0/P1/V0–V2 baselines).
+**PR State:** DRAFT pending independent adversarial ChatGPT R16 scientific re-review (reconciled with integrated `main@a14b804a45a2e30fd29e23d61a5a53fd3efc9f52` preserving full ancestry and all P0/P1/V0–V2 baselines).
 **Owner Merge Authorization:** NOT GRANTED. Do not self-approve or merge.
-**Governing Independent Review:** [P2 R14 Review #6214782859](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6214782859) (`CHANGES REQUIRED — P2 SCIENTIFIC BASELINE NOT ACCEPTED`, `1 HIGH/BLOCKING, 0 MEDIUM, 0 LOW` — `P2-R14-F1`; GitHub event `COMMENTED` is transport-only).
+**Governing Independent Review:** [P2 R15 Review #6222050451](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6222050451) (`CHANGES REQUIRED — P2 SCIENTIFIC BASELINE NOT ACCEPTED`, `1 HIGH/BLOCKING, 0 MEDIUM, 0 LOW` — `P2-R15-F1`; GitHub event `COMMENTED` is transport-only).
 
 ### 1. Scope & Primary Sources
 - **Primary Source:** US Patent [US11511891B2](https://patents.google.com/patent/US11511891B2/en) (issued November 29, 2022; inventors: Andrew Neil Aurigema and Charles Raymond Buhler, IV).
@@ -125,14 +125,23 @@ Tracks #7.
   - Tags `MultilevelBodyConvergenceRecord` with `is_synthetic_fixture_record: bool` and guards all production study aggregators in `exodus_conforming_3d.py` and `evaluate_physical_scale_discrimination_gate()` in `exodus_hypothesis_evaluator.py` against synthetic exact-reference fixture records.
   - Verifies 15 live exact-reference adversarial regression cases at strict `rtol=0.0, atol=0.0` precision and preserves verified R14-to-R15 physical solver invariance (`Δ = 0.0` across every FIG. 21 observable).
 
+### 3G. R16 Scientific Remediation (`P2-R15-F1`)
+- **Predeclared Plan:** [docs/plans/2026-12-07-P2-R16-REMEDIATION-PLAN.md](plans/2026-12-07-P2-R16-REMEDIATION-PLAN.md); reproducible R16 full-article evidence artifact: [docs/evidence/p2_r16_full_article_evidence.json](evidence/p2_r16_full_article_evidence.json) (generated directly from exact scientific implementation SHA `e85b62bc85f3f10488cd5e3d0753f4d57f365756` by [scripts/run_p2_r16_full_article_study.py](../scripts/run_p2_r16_full_article_study.py), canonical payload SHA-256 `ea176a281bed643b456a75527c592e5a220c65a239e732da0b4751c447437431`, raw file SHA-256 `0d0edc2648dc42268a9e0a27b1e23e6f4210370187b33affb086121aa908b5cd`, preserving immutable historical R10, R11, R12, R13, R14, and R15 artifacts untouched).
+- **`P2-R15-F1` (Complete All-Supplied-Level Exact-Reference Residual Accounting & Pre-Canonicalization Validation):**
+  - Removes finest-three-level (`[-3:]`) truncation from exact-reference maximum residual accounting in `verify_trusted_exact_reference()` and computes a separate all-supplied-level caller residual maximum (`max_res_all_caller`) in `compute_multilevel_convergence_metrics()` (preserving ordinary finest-triplet Richardson convergence math unchanged).
+  - Propagates `effective_max_res = max(max_res_all_caller, max_per_level_residual_n)` across all exact-reference comparisons and failure diagnostics, rejecting 4- and 5-level sequences with nonzero earlier-level residuals (including sub-femto-Newton `1e-17 N` / `1e-30 N`) on both matching and mismatching sides while retaining nonzero residual values in `total_reference_comparison_error_n` and diagnostic notes (`effective_max_res`).
+  - Never silently substitutes `0.0` for incomplete or invalid residual evidence (`total_reference_comparison_error_n = None` when applicability residual evidence is incomplete/invalid with zero caller residuals).
+  - Validates `per_level_solves` container shape and `PerLevelSolveEvidence` entry types BEFORE canonicalization in `verify_trusted_exact_reference()` and inside `compute_canonical_reference_applicability_sha256()`, eliminating unexpected `AttributeError` failures.
+  - Verifies 24 live exact-reference adversarial regression cases at strict `rtol=0.0, atol=0.0` precision and preserves verified R15-to-R16 physical solver invariance (`Δ = 0.0` across every FIG. 21 observable).
+
 ### 4. Verification & Governance
 - Four protected frozen blobs verified byte-for-byte unchanged:
   - `electrostatics_baseline.py`: `97f65dfa25db7730323edd5e52c98b17371fdeaa`
   - `electrostatics_numerics.py`: `a29f1f3a55946f33760179677dd3dbeb6a2ebde2`
   - `docs/V1_SOLVER_INTEGRATION_SPEC.md`: `3ccf8ae0e8caa4d367d93eddd173dda98a13f00a`
   - `docs/V2_FORCE_STORY_SPEC.md`: `7d4b66be574b937f3750d135f351d3b1e6e3f142`
-- Entire test suite: **345 tests passed** (`263` P0/P1/V0–V2 + `54` P2 + `6` P2 R10 + `5` P2 R11 + `4` P2 R12 + `5` P2 R13 + `4` P2 R14 + `4` P2 R15 adversarial regressions).
-- Manifest governing review dynamically derived from numerical metadata discovery: `CURRENT_GOVERNING_REVIEW = "P2_R14_REMEDIATION"`.
-- Paired evidence manifest (`exodus_patent_manifest.json`, schema 1.2.0), publication comparison figure (`exodus_patent_comparison.png`), preserved immutable historical R10, R11, R12, R13 & R14 artifacts (`docs/evidence/p2_r10_full_article_evidence.json`, `docs/evidence/p2_r11_full_article_evidence.json`, `docs/evidence/p2_r12_full_article_evidence.json`, `docs/evidence/p2_r13_full_article_evidence.json`, `docs/evidence/p2_r14_full_article_evidence.json`), and committed R15 full-article evidence (`docs/evidence/p2_r15_full_article_evidence.json`) pass strict JSON finiteness (`allow_nan=False`), dual-SHA exact Git-tree provenance binding, full semantic reconstruction, strict `rtol=0.0, atol=0.0` adversarial evidence checking, and mandatory full deterministic regeneration (`--verify-full-regeneration`).
+- Entire test suite: **349 tests passed** (`263` P0/P1/V0–V2 + `54` P2 + `6` P2 R10 + `5` P2 R11 + `4` P2 R12 + `5` P2 R13 + `4` P2 R14 + `4` P2 R15 + `4` P2 R16 adversarial regressions).
+- Manifest governing review dynamically derived from numerical metadata discovery: `CURRENT_GOVERNING_REVIEW = "P2_R15_REMEDIATION"`.
+- Paired evidence manifest (`exodus_patent_manifest.json`, schema 1.2.0), publication comparison figure (`exodus_patent_comparison.png`), preserved immutable historical R10, R11, R12, R13, R14 & R15 artifacts (`docs/evidence/p2_r10_full_article_evidence.json`, `docs/evidence/p2_r11_full_article_evidence.json`, `docs/evidence/p2_r12_full_article_evidence.json`, `docs/evidence/p2_r13_full_article_evidence.json`, `docs/evidence/p2_r14_full_article_evidence.json`, `docs/evidence/p2_r15_full_article_evidence.json`), and committed R16 full-article evidence (`docs/evidence/p2_r16_full_article_evidence.json`) pass strict JSON finiteness (`allow_nan=False`), dual-SHA exact Git-tree provenance binding, full semantic reconstruction, strict `rtol=0.0, atol=0.0` adversarial evidence checking, and mandatory full deterministic regeneration (`--verify-full-regeneration`).
 - Version-controlled PR description in `docs/PR_DESCRIPTION.md` mechanically asserted by unit tests (exact test count dynamically verified).
 - README research progress verified (Track A V0–V2 complete on `main`; Track B remains at `2 of 5` accepted scientific gates; P2 remains active draft/unmerged/unaccepted; `V3`–`V4` and `P3`–`P4` NOT AUTHORIZED; `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`).
