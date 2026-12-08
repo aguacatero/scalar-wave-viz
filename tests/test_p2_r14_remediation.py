@@ -657,9 +657,9 @@ class ExodusP2R14RemediationTests(unittest.TestCase):
         self.assertIsNone(rec_orig.gci_error_estimate_n)
         self.assertAlmostEqual(rec_orig.observed_bias_vs_reference_n, 1.0, places=12)
 
-        # 7. Governing review round updated to P2_R14_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(), "P2_R14_REMEDIATION")
+        # 7. Governing review round updated to P2_R15_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R15_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(), "P2_R15_REMEDIATION")
 
     def test_p2_r14_f2_artifact_verification_and_r10_r11_r12_r13_immutability(self):
         """P2 R14 / P2 R15: Verify R10-R14 historical evidence artifacts remain byte-for-byte immutable."""

@@ -425,29 +425,22 @@ class ExodusP2R15RemediationTests(unittest.TestCase):
         self.assertEqual(rec_5e13.observed_bias_vs_reference_n, 5e-13)
         self.assertEqual(rec_5e13.supplied_vs_derived_discrepancy_n, 5e-13)
 
-        # 3. Governing review round updated to P2_R14_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
+        # 3. Governing review round updated to P2_R15_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R15_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R15_REMEDIATION")
 
     def test_p2_r15_f2_artifact_verification_strict_zero_nonzero_and_r10_to_r14_immutability(self):
-        """P2 R15: Verify R10-R14 historical immutability, R15 artifact integrity, and strict zero/nonzero tamper checks."""
-        from scripts.run_p2_r15_full_article_study import (
-            R15_EVIDENCE_PATH,
-            _canonical_sha256,
+        """P2 R15 / P2 R16: Verify R10-R15 historical evidence artifacts remain byte-for-byte immutable."""
+        from scripts.run_p2_r16_full_article_study import (
+            R15_HISTORICAL_EVIDENCE_PATH,
             verify_historical_artifacts_immutability,
-            verify_r15_evidence_artifact,
         )
 
         hist = verify_historical_artifacts_immutability()
-        for key in ("r10", "r11", "r12", "r13", "r14"):
+        for key in ("r10", "r11", "r12", "r13", "r14", "r15"):
             self.assertEqual(hist[key]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
 
-        self.assertTrue(R15_EVIDENCE_PATH.exists(), f"Missing committed R15 evidence artifact: {R15_EVIDENCE_PATH}")
-        ver = verify_r15_evidence_artifact(R15_EVIDENCE_PATH, mode="fast_dev", check_git_provenance=True)
-        self.assertTrue(ver["verified"])
-        self.assertEqual(ver["gate_banner"], "FAST_DEV_VERIFICATION_NOT_FULL_REGEN: PASS")
-
-        base_art = json.loads(R15_EVIDENCE_PATH.read_text(encoding="utf-8"))
+        base_art = json.loads(R15_HISTORICAL_EVIDENCE_PATH.read_text(encoding="utf-8"))
         adv = base_art["payload"]["exact_reference_adversarial_regression_evidence"]
         self.assertFalse(adv["malformed_flag_string_false"]["is_validated_bound"])
         self.assertEqual(adv["malformed_flag_string_false"]["reference_verification_mode"], "INVALID_VERIFICATION_MODE_REJECTED")
@@ -458,25 +451,6 @@ class ExodusP2R15RemediationTests(unittest.TestCase):
         self.assertFalse(adv["production_default_mode_on_genuine_context"]["is_validated_bound"])
         self.assertTrue(adv["synthetic_fixture_opt_in_on_genuine_context"]["is_validated_bound"])
         self.assertTrue(adv["synthetic_fixture_opt_in_on_genuine_context"]["is_synthetic_fixture_record"])
-
-        def _write_rehashed(tmp_path: Path, mutated_payload: dict) -> Path:
-            art = {"artifact_sha256": _canonical_sha256(mutated_payload), "payload": mutated_payload}
-            tmp_path.write_text(json.dumps(art, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            return tmp_path
-
-        with tempfile.TemporaryDirectory() as tmpd:
-            td = Path(tmpd)
-            # Tamper 1: Substitute R14 scientific_code_sha -> MUST FAIL!
-            p1 = copy.deepcopy(base_art["payload"])
-            p1["provenance"]["scientific_code_sha"] = "4afe364725be3e0424694c65870676716c002e65"
-            with self.assertRaises(AssertionError):
-                verify_r15_evidence_artifact(_write_rehashed(td / "t1.json", p1), mode="semantic_only", check_git_provenance=True)
-
-            # Tamper 2: Perturb certification-critical 0.0 -> 5e-16 in adversarial evidence -> MUST FAIL strict zero/nonzero check!
-            p2 = copy.deepcopy(base_art["payload"])
-            p2["exact_reference_adversarial_regression_evidence"]["per_level_residual_5e16_vs_caller_zero"]["total_reference_comparison_error_n"] = 0.0
-            with self.assertRaises(AssertionError):
-                verify_r15_evidence_artifact(_write_rehashed(td / "t2.json", p2), mode="semantic_only", check_git_provenance=True)
 
 
 if __name__ == "__main__":

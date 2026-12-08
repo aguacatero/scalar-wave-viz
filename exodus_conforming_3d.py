@@ -183,7 +183,26 @@ def _exact_zero_preserving_close(a: float, b: float) -> bool:
 def compute_canonical_reference_applicability_sha256(
     ctx: EvaluatedReferenceApplicabilityContext,
 ) -> str:
-    """Compute canonical SHA-256 digest binding an evaluated configuration and its per-level solves (P2-R13-F1 & P2-R14-F1)."""
+    """Compute canonical SHA-256 digest binding an evaluated configuration and its per-level solves (P2-R13-F1, P2-R14-F1 & P2-R15-F1)."""
+    if not isinstance(ctx, EvaluatedReferenceApplicabilityContext):
+        raise TypeError("ctx must be an EvaluatedReferenceApplicabilityContext instance")
+    if not isinstance(ctx.per_level_solves, tuple):
+        raise TypeError("ctx.per_level_solves must be a tuple of PerLevelSolveEvidence instances")
+    serialized_levels: List[Dict[str, Any]] = []
+    for idx, lvl in enumerate(ctx.per_level_solves):
+        if not isinstance(lvl, PerLevelSolveEvidence):
+            raise TypeError(
+                f"ctx.per_level_solves[{idx}] must be a PerLevelSolveEvidence instance, got {type(lvl).__name__}"
+            )
+        serialized_levels.append(
+            {
+                "solve_id": str(lvl.solve_id),
+                "grid_spacing_m": float(lvl.grid_spacing_m),
+                "evaluated_value_n": float(lvl.evaluated_value_n),
+                "solver_residual_force_n": float(lvl.solver_residual_force_n),
+                "configuration_sha256": str(lvl.configuration_sha256),
+            }
+        )
     payload = {
         "configuration_id": str(ctx.configuration_id),
         "configuration_sha256": str(ctx.configuration_sha256),
@@ -196,16 +215,7 @@ def compute_canonical_reference_applicability_sha256(
         "sign_convention": str(ctx.sign_convention),
         "solver_force_error_is_certified_bound": bool(ctx.solver_force_error_is_certified_bound),
         "certified_residual_classification": ctx.certified_residual_classification,
-        "per_level_solves": [
-            {
-                "solve_id": str(lvl.solve_id),
-                "grid_spacing_m": float(lvl.grid_spacing_m),
-                "evaluated_value_n": float(lvl.evaluated_value_n),
-                "solver_residual_force_n": float(lvl.solver_residual_force_n),
-                "configuration_sha256": str(lvl.configuration_sha256),
-            }
-            for lvl in ctx.per_level_solves
-        ],
+        "per_level_solves": serialized_levels,
     }
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
@@ -566,21 +576,85 @@ def verify_trusted_exact_reference(
     if ctx.sign_convention not in reg["expected_sign_conventions"]:
         return _fail("applicability_sign_convention_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
 
-    # 2. Verify canonical applicability digest integrity
+    # 2. Validate per_level_solves shape & entry types BEFORE canonicalization (P2-R15-F1: zero AttributeError!)
+    #    and compute complete all-supplied-level residual maximum without [-3:] truncation!
+    if not isinstance(ctx.per_level_solves, tuple) or len(ctx.per_level_solves) < 3:
+        return _fail(
+            "insufficient_per_level_solve_evidence",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=None,
+        )
+
+    per_level_residuals: List[float] = []
+    first_malformed_idx: Optional[int] = None
+    for idx, lvl in enumerate(ctx.per_level_solves):
+        if not isinstance(lvl, PerLevelSolveEvidence):
+            if first_malformed_idx is None:
+                first_malformed_idx = idx
+            continue
+        lr_pre = _safe_finite_float(lvl.solver_residual_force_n)
+        if lr_pre is not None and lr_pre >= 0.0:
+            per_level_residuals.append(lr_pre)
+
+    all_app_residuals_valid = (first_malformed_idx is None) and (len(per_level_residuals) == len(ctx.per_level_solves))
+    max_valid_app_res = float(max(per_level_residuals)) if per_level_residuals else None
+    if all_app_residuals_valid:
+        max_lvl_res_observed: Optional[float] = max_valid_app_res
+    elif max_valid_app_res is not None and max_valid_app_res > 0.0:
+        # Preserve any observed valid nonzero residual in failure diagnostics even if another level is invalid/malformed.
+        max_lvl_res_observed = max_valid_app_res
+    else:
+        # Never silently substitute 0.0 for incomplete or invalid residual evidence.
+        max_lvl_res_observed = None
+
+    if first_malformed_idx is not None:
+        return _fail(
+            f"malformed_per_level_solve:{first_malformed_idx}",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
+
+    # 3. Verify canonical applicability digest integrity
     if not _is_valid_sha256_hex(ctx.applicability_evidence_sha256):
-        return _fail("missing_or_invalid_applicability_evidence_sha256", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+        return _fail(
+            "missing_or_invalid_applicability_evidence_sha256",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
     try:
         recomp_app_sha = compute_canonical_reference_applicability_sha256(ctx)
-    except (TypeError, ValueError, OverflowError):
-        return _fail("nonfinite_or_unserializable_applicability_context", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    except (TypeError, ValueError, OverflowError, AttributeError):
+        return _fail(
+            "nonfinite_or_unserializable_applicability_context",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
     if ctx.applicability_evidence_sha256 != recomp_app_sha:
-        return _fail("applicability_evidence_sha256_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+        return _fail(
+            "applicability_evidence_sha256_mismatch",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
 
-    # 3. Require COMPLETE evaluated solve sequences and exact zero/nonzero per-level parity (P2-R14-F1!)
-    if not isinstance(ctx.per_level_solves, tuple) or len(ctx.per_level_solves) < 3:
-        return _fail("insufficient_per_level_solve_evidence", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+    # 4. Require COMPLETE evaluated solve sequences and exact zero/nonzero per-level parity across ALL levels (P2-R14-F1 & P2-R15-F1!)
     if grid_spacings_m is None or values_n is None or solver_residual_forces_n is None:
-        return _fail("missing_or_partial_evaluated_solve_sequences", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
+        return _fail(
+            "missing_or_partial_evaluated_solve_sequences",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
     if (
         not isinstance(grid_spacings_m, (list, tuple))
         or not isinstance(values_n, (list, tuple))
@@ -590,16 +664,13 @@ def verify_trusted_exact_reference(
         or len(ctx.per_level_solves) != len(values_n)
         or len(ctx.per_level_solves) != len(solver_residual_forces_n)
     ):
-        return _fail("per_level_solve_count_mismatch", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
-
-    per_level_residuals: List[float] = []
-    for idx, lvl in enumerate(ctx.per_level_solves):
-        if not isinstance(lvl, PerLevelSolveEvidence):
-            return _fail(f"malformed_per_level_solve:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep)
-        lr_pre = _safe_finite_float(lvl.solver_residual_force_n)
-        if lr_pre is not None and lr_pre >= 0.0:
-            per_level_residuals.append(lr_pre)
-    max_lvl_res_observed = float(max(per_level_residuals[-3:])) if len(per_level_residuals) >= 3 else None
+        return _fail(
+            "per_level_solve_count_mismatch",
+            rid_val=rid_clean,
+            derived_val=formula_val,
+            discrep=formula_discrep,
+            max_lvl_res=max_lvl_res_observed,
+        )
 
     for idx, (lvl, h_ev, v_ev, r_ev) in enumerate(zip(ctx.per_level_solves, grid_spacings_m, values_n, solver_residual_forces_n)):
         if not isinstance(lvl.solve_id, str) or not lvl.solve_id.strip():
@@ -621,7 +692,7 @@ def verify_trusted_exact_reference(
         ):
             return _fail(f"per_level_solve_evidence_contradicts_evaluated_series:{idx}", rid_val=rid_clean, derived_val=formula_val, discrep=formula_discrep, max_lvl_res=max_lvl_res_observed)
 
-    # 4. Run reference-specific physical applicability & independent analytical derivation
+    # 5. Run reference-specific physical applicability & independent analytical derivation
     derived, app_reject = reg["verify_applicability_fn"](ctx, geom)
     if derived is None or app_reject is not None:
         return _fail(
@@ -630,6 +701,7 @@ def verify_trusted_exact_reference(
             derived_val=formula_val,
             discrep=formula_discrep,
             ref_u=ru_p,
+            max_lvl_res=max_lvl_res_observed,
         )
     exp_val, exp_ru, exp_closed_form = derived
     discrepancy = float(max(abs(sup_ref - exp_val), abs(rval_p - exp_val)))
@@ -637,7 +709,7 @@ def verify_trusted_exact_reference(
     cf_flag = pmap.get("is_closed_form_exact")
     is_cf = bool(exp_closed_form and isinstance(cf_flag, bool) and cf_flag is True and verified_ru == 0.0)
 
-    # 5. Reject gross contradiction against independent derivation; ALWAYS retain nonzero discrepancy!
+    # 6. Reject gross contradiction against independent derivation; ALWAYS retain nonzero discrepancy!
     val_tol = max(1e-15, 1e-12 * max(abs(exp_val), abs(sup_ref), 1.0))
     if discrepancy > val_tol:
         return _fail(
@@ -647,6 +719,7 @@ def verify_trusted_exact_reference(
             discrep=discrepancy,
             ref_u=verified_ru,
             app_ok=True,
+            max_lvl_res=max_lvl_res_observed,
         )
 
     # 6. Strict production registry check (ONLY in literal-False production mode!)
@@ -999,11 +1072,14 @@ def compute_multilevel_convergence_metrics(
             notes="Solver residual sequence contains non-finite, negative, bool, or None values; qualification fails closed.",
         )
 
+    # Preserve finest-triplet residual max for ordinary Richardson math, and compute a SEPARATE
+    # complete all-supplied-level caller residual max for exact-reference certification & diagnostics (P2-R15-F1).
     max_res_triplet = max(abs(res_arr[-3]), abs(res_arr[-2]), abs(res_arr[-1]))
+    max_res_all_caller = float(max(abs(r) for r in res_arr))
     scale = max(abs(f0), abs(f1), abs(f2), 1.0)
     zero_tol = 1e-13 * scale
 
-    # Observed zero variation vs independently established exact zero error (P2-R10-F4 & P2-R11-F3)
+    # Observed zero variation vs independently established exact zero error (P2-R10-F4, P2-R11-F3 & P2-R15-F1)
     if abs_e32 <= zero_tol and abs_e21 <= zero_tol:
         if independent_exact_reference_n is not None:
             # 1. Validate caller-supplied reference scalar (overflow-safe)
@@ -1019,7 +1095,7 @@ def compute_multilevel_convergence_metrics(
                     observed_order_p=None,
                     extrapolated_value_n=None,
                     gci_error_estimate_n=None,
-                    diagnostic_finest_envelope_n=float(max(abs_e21, max_res_triplet)),
+                    diagnostic_finest_envelope_n=float(max(abs_e21, max_res_all_caller)),
                     is_monotonic=False,
                     is_contracting=False,
                     is_residual_contaminated=False,
@@ -1060,7 +1136,7 @@ def compute_multilevel_convergence_metrics(
                     observed_order_p=None,
                     extrapolated_value_n=None,
                     gci_error_estimate_n=None,
-                    diagnostic_finest_envelope_n=float(max(caller_bias_preview, max_res_triplet)),
+                    diagnostic_finest_envelope_n=float(max(caller_bias_preview, max_res_all_caller)),
                     is_monotonic=False,
                     is_contracting=False,
                     is_residual_contaminated=False,
@@ -1076,11 +1152,12 @@ def compute_multilevel_convergence_metrics(
                     error_estimate_classification="OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE",
                     notes=(
                         f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive for "
-                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N); zero error is NOT established."
+                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N, "
+                        f"caller_max_res={max_res_all_caller:.3e} N); zero error is NOT established."
                     ),
                     observed_bias_vs_reference_n=caller_bias_preview,
                     reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(caller_bias_preview + max_res_triplet),
+                    total_reference_comparison_error_n=float(caller_bias_preview + max_res_all_caller),
                 )
 
             # 0. Single strictly typed production-vs-synthetic mode decision (P2-R14-F1!)
@@ -1098,7 +1175,7 @@ def compute_multilevel_convergence_metrics(
                     observed_order_p=None,
                     extrapolated_value_n=None,
                     gci_error_estimate_n=None,
-                    diagnostic_finest_envelope_n=float(max(caller_bias_preview, max_res_triplet)),
+                    diagnostic_finest_envelope_n=float(max(caller_bias_preview, max_res_all_caller)),
                     is_monotonic=False,
                     is_contracting=False,
                     is_residual_contaminated=False,
@@ -1118,12 +1195,12 @@ def compute_multilevel_convergence_metrics(
                     ),
                     observed_bias_vs_reference_n=caller_bias_preview,
                     reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(caller_bias_preview + max_res_triplet),
+                    total_reference_comparison_error_n=float(caller_bias_preview + max_res_all_caller),
                     reference_verification_mode=resolved_mode,
                     is_synthetic_fixture_record=False,
                 )
 
-            # 3. Require independently verifiable TRUSTED_EXACT_REFERENCE_REGISTRY + evaluated-solve applicability (P2-R13-F1 & P2-R14-F1!)
+            # 3. Require independently verifiable TRUSTED_EXACT_REFERENCE_REGISTRY + evaluated-solve applicability (P2-R13-F1, P2-R14-F1 & P2-R15-F1!)
             v_res = verify_trusted_exact_reference(
                 quantity_name=quantity_name,
                 supplied_reference_n=ref_val,
@@ -1135,22 +1212,31 @@ def compute_multilevel_convergence_metrics(
                 allow_synthetic_exact_reference_fixture=is_synthetic_mode,
             )
 
-            # ALWAYS compute comparison bias against the CANONICAL INDEPENDENTLY DERIVED reference when available!
+            # ALWAYS compute comparison bias against the CANONICAL INDEPENDENTLY DERIVED reference when available,
+            # and combine complete all-level caller and applicability residuals without silent 0.0 substitution!
             canonical_ref = v_res.derived_reference_n if v_res.derived_reference_n is not None else ref_val
             actual_bias = float(abs(f2 - canonical_ref))
             ref_discrep = v_res.supplied_vs_derived_discrepancy_n
-            effective_max_res = float(max(max_res_triplet, v_res.max_per_level_residual_n or 0.0))
+            app_max_res = v_res.max_per_level_residual_n
+            has_complete_app_residual = app_max_res is not None
+            effective_max_res = (
+                float(max(max_res_all_caller, app_max_res))
+                if has_complete_app_residual
+                else float(max_res_all_caller)
+            )
 
-            if not v_res.is_valid or not v_res.is_applicability_verified or v_res.reference_id is None or v_res.derived_reference_n is None or v_res.verified_reference_uncertainty_n is None:
+            if not v_res.is_valid or not v_res.is_applicability_verified or v_res.reference_id is None or v_res.derived_reference_n is None or v_res.verified_reference_uncertainty_n is None or not has_complete_app_residual:
                 is_app_fail = v_res.reject_reason in (
                     "missing_evaluated_applicability_context",
                     "missing_or_partial_evaluated_solve_sequences",
+                    "insufficient_per_level_solve_evidence",
                     "idealization_not_applicable_to_reference",
                     "applicability_quantity_name_mismatch",
                     "applicability_force_component_mismatch",
                     "applicability_sign_convention_mismatch",
                 ) or (v_res.reject_reason or "").startswith((
                     "per_level_",
+                    "malformed_per_level_",
                     "finite_3d_",
                     "fringing_",
                     "physical_geometry_",
@@ -1164,6 +1250,17 @@ def compute_multilevel_convergence_metrics(
                     "UNQUALIFIED_UNVERIFIED_REFERENCE_APPLICABILITY"
                     if is_app_fail
                     else "UNQUALIFIED_UNTRUSTED_OR_INVALID_REFERENCE_PROVENANCE"
+                )
+                fail_ref_u = v_res.verified_reference_uncertainty_n or 0.0
+                if has_complete_app_residual or actual_bias > 0.0 or max_res_all_caller > 0.0 or fail_ref_u > 0.0:
+                    fail_total_ref_err: Optional[float] = float(actual_bias + fail_ref_u + effective_max_res)
+                else:
+                    # Incomplete/invalid applicability residual evidence with zero caller residual MUST NOT report 0.0!
+                    fail_total_ref_err = None
+                res_diag_str = (
+                    f"effective_max_res={effective_max_res:.3e} N"
+                    if has_complete_app_residual
+                    else f"caller_max_res={max_res_all_caller:.3e} N (per_level_residual_incomplete=None)"
                 )
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
@@ -1192,11 +1289,11 @@ def compute_multilevel_convergence_metrics(
                     notes=(
                         f"Exact-reference verification failed ({v_res.reject_reason}); canonical_ref="
                         f"{canonical_ref:.6e} N, observed bias={actual_bias:.3e} N, "
-                        f"supplied_vs_derived_discrepancy={ref_discrep}, effective_max_res={effective_max_res:.3e} N; fails closed."
+                        f"supplied_vs_derived_discrepancy={ref_discrep}, {res_diag_str}; fails closed."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=v_res.verified_reference_uncertainty_n,
-                    total_reference_comparison_error_n=float(actual_bias + (v_res.verified_reference_uncertainty_n or 0.0) + effective_max_res),
+                    total_reference_comparison_error_n=fail_total_ref_err,
                     derived_reference_n=v_res.derived_reference_n,
                     supplied_vs_derived_discrepancy_n=ref_discrep,
                     reference_verification_mode=v_res.verification_mode,
@@ -1292,13 +1389,16 @@ def compute_multilevel_convergence_metrics(
                     is_synthetic_fixture_record=False,
                 )
 
-            # 6. Strictly separate TRUE EXACT ZERO (bias==0 vs derived, ref_u==0, effective_res==0,
+            # 6. Strictly separate TRUE EXACT ZERO (bias==0 vs derived, ref_u==0, complete all-level effective_max_res==0,
             #    production-registry vs literal-True synthetic opt-in, AND positive allowlisted certified classification!)
             is_true_exact_zero = bool(
                 is_closed_form
+                and has_complete_app_residual
                 and actual_bias == 0.0
                 and discrep_val == 0.0
                 and ref_u == 0.0
+                and max_res_all_caller == 0.0
+                and app_max_res == 0.0
                 and effective_max_res == 0.0
             )
             if is_true_exact_zero:
@@ -1485,7 +1585,7 @@ def compute_multilevel_convergence_metrics(
                     notes=(
                         f"Trusted reference ({verified_rid}, derived={canonical_ref:.6e} N) matches within machine scale, "
                         f"but nonzero bias/uncertainty/residual (bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, "
-                        f"solver_res={max_res_triplet:.3e} N) prohibits EXACT_ZERO certification."
+                        f"effective_max_res={effective_max_res:.3e} N across all {len(v_arr)} supplied levels) prohibits EXACT_ZERO certification."
                     ),
                     observed_bias_vs_reference_n=actual_bias,
                     reference_uncertainty_n=ref_u,
@@ -1523,8 +1623,8 @@ def compute_multilevel_convergence_metrics(
                 notes=(
                     f"Constant sequence agrees with independently derived reference ({verified_rid}, "
                     f"derived={canonical_ref:.6e} N) within tol={tol_val:.3e} N, but exhibits non-zero bias/uncertainty "
-                    f"(bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, solver_res={max_res_triplet:.3e} N, "
-                    f"total={total_ref_err:.3e} N); does NOT establish exact zero."
+                    f"(bias={actual_bias:.3e} N, ref_u={ref_u:.3e} N, effective_max_res={effective_max_res:.3e} N across all "
+                    f"{len(v_arr)} supplied levels, total={total_ref_err:.3e} N); does NOT establish exact zero."
                 ),
                 observed_bias_vs_reference_n=actual_bias,
                 reference_uncertainty_n=ref_u,
@@ -1545,7 +1645,7 @@ def compute_multilevel_convergence_metrics(
             observed_order_p=None,
             extrapolated_value_n=None,
             gci_error_estimate_n=None,
-            diagnostic_finest_envelope_n=float(max(abs_e21, max_res_triplet)),
+            diagnostic_finest_envelope_n=float(max(abs_e21, max_res_all_caller)),
             is_monotonic=False,
             is_contracting=False,
             is_residual_contaminated=False,

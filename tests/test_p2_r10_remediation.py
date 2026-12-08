@@ -197,8 +197,8 @@ class ExodusP2R10RemediationTests(unittest.TestCase):
 
     def test_p2_r10_review_discovery_hardening(self):
         """P2-R9 & P2-R10 robustness: discover_governing_review_round fails closed on missing/empty/mismatched dirs."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R14_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R14_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R15_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R15_REMEDIATION")
 
         # Missing directory fails closed even with allow_fallback=False or require_match=True
         missing_dir = str(REPO_ROOT / "docs" / "reviews_does_not_exist_r10")
