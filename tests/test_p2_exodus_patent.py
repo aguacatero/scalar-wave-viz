@@ -1760,7 +1760,7 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         self.assertEqual(manifest["patent_identifier"], "US11511891B2")
         self.assertIn("git_provenance", manifest)
         # Governing review dynamically updated from metadata (P2-R6-M2, P2-R7-M2, P2-R8-M2 & P2-R9)
-        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R15_REMEDIATION")
+        self.assertEqual(manifest["git_provenance"]["governing_review"], "P2_R16_REMEDIATION")
         self.assertEqual(manifest["git_provenance"]["governing_review"], CURRENT_GOVERNING_REVIEW)
         self.assertIn("parameter_audit", manifest)
         self.assertIn("h0_conventional_maxwell_stress", manifest)
@@ -1998,8 +1998,8 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
     def test_governing_review_metadata_consistency(self):
         """Regression P2-R7-M2, P2-R8-M2, P2-R9 & P2-R10: Automated discovery matches CURRENT_GOVERNING_REVIEW and manifest metadata."""
         discovered = discover_governing_review_round(require_match=True)
-        self.assertEqual(discovered, "P2_R15_REMEDIATION")
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R15_REMEDIATION")
+        self.assertEqual(discovered, "P2_R16_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R16_REMEDIATION")
         self.assertEqual(discovered, CURRENT_GOVERNING_REVIEW)
 
     def test_p0_and_p1_baselines_remain_preserved(self):

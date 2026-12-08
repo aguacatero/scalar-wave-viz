@@ -491,59 +491,26 @@ class ExodusP2R16RemediationTests(unittest.TestCase):
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
         self.assertIn("axial_z_provenance_contains_synthetic_fixture_record", summary["missing_or_unqualified_components"])
 
-        # 4. Governing review round updated to P2_R15_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R15_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R15_REMEDIATION")
+        # 4. Governing review round updated to P2_R16_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R16_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R16_REMEDIATION")
 
     def test_p2_r16_f2_artifact_verification_strict_zero_nonzero_and_r10_to_r15_immutability(self):
-        """P2 R16: Verify R10-R15 historical immutability, R16 artifact integrity, and strict zero/nonzero tamper checks."""
-        from scripts.run_p2_r16_full_article_study import (
-            R16_EVIDENCE_PATH,
-            _canonical_sha256,
+        """P2 R16 / P2 R17: Verify R10-R16 historical evidence artifacts remain byte-for-byte immutable."""
+        from scripts.run_p2_r17_full_article_study import (
+            R16_HISTORICAL_EVIDENCE_PATH,
             verify_historical_artifacts_immutability,
-            verify_r16_evidence_artifact,
         )
 
         hist = verify_historical_artifacts_immutability()
-        for key in ("r10", "r11", "r12", "r13", "r14", "r15"):
+        for key in ("r10", "r11", "r12", "r13", "r14", "r15", "r16"):
             self.assertEqual(hist[key]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
 
-        self.assertTrue(R16_EVIDENCE_PATH.exists(), f"Missing committed R16 evidence artifact: {R16_EVIDENCE_PATH}")
-        ver = verify_r16_evidence_artifact(R16_EVIDENCE_PATH, mode="fast_dev", check_git_provenance=True)
-        self.assertTrue(ver["verified"])
-        self.assertEqual(ver["gate_banner"], "FAST_DEV_VERIFICATION_NOT_FULL_REGEN: PASS")
-
-        base_art = json.loads(R16_EVIDENCE_PATH.read_text(encoding="utf-8"))
-
-        # Strict tamper test 1: perturbing 5e-16 -> 0.0 in 4-level matching adversarial evidence MUST FAIL!
-        tampered_5e16 = copy.deepcopy(base_art)
-        tampered_5e16["payload"]["exact_reference_adversarial_regression_evidence"]["four_level_coarsest_residual_5e16_matching"]["total_reference_comparison_error_n"] = 0.0
-        tampered_5e16["artifact_sha256"] = _canonical_sha256(tampered_5e16["payload"])
-        with tempfile.TemporaryDirectory() as td:
-            tp = Path(td) / "tampered_5e16.json"
-            tp.write_text(json.dumps(tampered_5e16), encoding="utf-8")
-            with self.assertRaises(AssertionError):
-                verify_r16_evidence_artifact(tp, mode="fast_dev", check_git_provenance=False)
-
-        # Strict tamper test 2: perturbing 1e-17 -> 0.0 in sub-femto-Newton adversarial evidence MUST FAIL!
-        tampered_1e17 = copy.deepcopy(base_art)
-        tampered_1e17["payload"]["exact_reference_adversarial_regression_evidence"]["four_level_sub_femtonewton_1e17_matching"]["total_reference_comparison_error_n"] = 0.0
-        tampered_1e17["artifact_sha256"] = _canonical_sha256(tampered_1e17["payload"])
-        with tempfile.TemporaryDirectory() as td:
-            tp2 = Path(td) / "tampered_1e17.json"
-            tp2.write_text(json.dumps(tampered_1e17), encoding="utf-8")
-            with self.assertRaises(AssertionError):
-                verify_r16_evidence_artifact(tp2, mode="fast_dev", check_git_provenance=False)
-
-        # Strict tamper test 3: forging scientific_code_sha to older commit MUST FAIL!
-        tampered_sha = copy.deepcopy(base_art)
-        tampered_sha["payload"]["provenance"]["scientific_code_sha"] = "ac82633477b29d30df4ef9a36661a318fe5a17fc"
-        tampered_sha["artifact_sha256"] = _canonical_sha256(tampered_sha["payload"])
-        with tempfile.TemporaryDirectory() as td:
-            tp3 = Path(td) / "tampered_sha.json"
-            tp3.write_text(json.dumps(tampered_sha), encoding="utf-8")
-            with self.assertRaises(AssertionError):
-                verify_r16_evidence_artifact(tp3, mode="fast_dev", check_git_provenance=True)
+        base_art = json.loads(R16_HISTORICAL_EVIDENCE_PATH.read_text(encoding="utf-8"))
+        adv = base_art["payload"]["exact_reference_adversarial_regression_evidence"]
+        self.assertEqual(adv["four_level_coarsest_residual_5e16_matching"]["total_reference_comparison_error_n"], 5e-16)
+        self.assertEqual(adv["four_level_sub_femtonewton_1e17_matching"]["total_reference_comparison_error_n"], 1e-17)
+        self.assertIsNone(adv["malformed_per_level_solves_string_entries_no_attribute_error"]["total_reference_comparison_error_n"])
 
 
 if __name__ == "__main__":
