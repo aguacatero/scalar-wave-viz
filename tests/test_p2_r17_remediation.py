@@ -408,54 +408,26 @@ class ExodusP2R17RemediationTests(unittest.TestCase):
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
         self.assertIn("axial_z_provenance_contains_synthetic_fixture_record", summary["missing_or_unqualified_components"])
 
-        # 4. Governing review round updated to P2_R16_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R16_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R16_REMEDIATION")
+        # 4. Governing review round updated to P2_R17_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R17_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R17_REMEDIATION")
 
     def test_p2_r17_f2_artifact_verification_strict_exact_and_r10_to_r16_immutability(self):
-        """P2 R17: Verify R10-R16 historical immutability, R17 artifact integrity, and strict 5e-16/1e-17/1e-30 tamper checks."""
-        from scripts.run_p2_r17_full_article_study import (
-            R17_EVIDENCE_PATH,
-            _canonical_sha256,
+        """P2 R17 / P2 R18: Verify R10-R17 historical evidence artifacts remain byte-for-byte immutable."""
+        from scripts.run_p2_r18_full_article_study import (
+            R17_HISTORICAL_EVIDENCE_PATH,
             verify_historical_artifacts_immutability,
-            verify_r17_evidence_artifact,
         )
 
         hist = verify_historical_artifacts_immutability()
-        for key in ("r10", "r11", "r12", "r13", "r14", "r15", "r16"):
+        for key in ("r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17"):
             self.assertEqual(hist[key]["status"], "IMMUTABLE_HISTORICAL_VERIFIED")
 
-        self.assertTrue(R17_EVIDENCE_PATH.exists(), f"Missing committed R17 evidence artifact: {R17_EVIDENCE_PATH}")
-        ver = verify_r17_evidence_artifact(R17_EVIDENCE_PATH, mode="fast_dev", check_git_provenance=True)
-        self.assertTrue(ver["verified"])
-        self.assertEqual(ver["gate_banner"], "FAST_DEV_VERIFICATION_NOT_FULL_REGEN: PASS")
-
-        base_art = json.loads(R17_EVIDENCE_PATH.read_text(encoding="utf-8"))
-
-        # Strict tamper tests: perturbing 5e-16 -> None, 1e-30 -> 0.0, and older SHA MUST ALL FAIL!
-        for case_key, bad_val in (
-            ("r17_short_applicability_tuple_5e16_preserved", None),
-            ("r17_caller_none_before_1e30_preserved", 0.0),
-            ("r17_caller_1e17_before_none_preserved", None),
-        ):
-            with self.subTest(tamper_case=case_key):
-                tampered = copy.deepcopy(base_art)
-                tampered["payload"]["exact_reference_adversarial_regression_evidence"][case_key]["total_reference_comparison_error_n"] = bad_val
-                tampered["artifact_sha256"] = _canonical_sha256(tampered["payload"])
-                with tempfile.TemporaryDirectory() as td:
-                    tp = Path(td) / "tampered.json"
-                    tp.write_text(json.dumps(tampered), encoding="utf-8")
-                    with self.assertRaises(AssertionError):
-                        verify_r17_evidence_artifact(tp, mode="fast_dev", check_git_provenance=False)
-
-        tampered_sha = copy.deepcopy(base_art)
-        tampered_sha["payload"]["provenance"]["scientific_code_sha"] = "e85b62bc85f3f10488cd5e3d0753f4d57f365756"
-        tampered_sha["artifact_sha256"] = _canonical_sha256(tampered_sha["payload"])
-        with tempfile.TemporaryDirectory() as td:
-            tp_sha = Path(td) / "tampered_sha.json"
-            tp_sha.write_text(json.dumps(tampered_sha), encoding="utf-8")
-            with self.assertRaises(AssertionError):
-                verify_r17_evidence_artifact(tp_sha, mode="fast_dev", check_git_provenance=True)
+        base_art = json.loads(R17_HISTORICAL_EVIDENCE_PATH.read_text(encoding="utf-8"))
+        adv = base_art["payload"]["exact_reference_adversarial_regression_evidence"]
+        self.assertEqual(adv["r17_short_applicability_tuple_5e16_preserved"]["total_reference_comparison_error_n"], 5e-16)
+        self.assertEqual(adv["r17_caller_none_before_1e30_preserved"]["total_reference_comparison_error_n"], 1e-30)
+        self.assertIsNone(adv["r17_short_applicability_tuple_all_zero_null"]["total_reference_comparison_error_n"])
 
 
 if __name__ == "__main__":

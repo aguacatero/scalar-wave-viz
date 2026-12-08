@@ -170,8 +170,8 @@ class ExodusP2R12RemediationTests(unittest.TestCase):
 
     def test_p2_r12_f1_gate_context_grid_scale_tolerance_and_covariance_disabled(self):
         """P2-R11-F1: Close all provenance bypasses, scale-aware value matching, and disable covariance override."""
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R16_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R16_REMEDIATION")
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R17_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R17_REMEDIATION")
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
 
         pos_kw = _make_r12_valid_gate_kwargs()

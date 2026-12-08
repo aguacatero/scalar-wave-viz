@@ -491,9 +491,9 @@ class ExodusP2R16RemediationTests(unittest.TestCase):
         self.assertFalse(COVARIANCE_EXCEPTION_ENABLED)
         self.assertIn("axial_z_provenance_contains_synthetic_fixture_record", summary["missing_or_unqualified_components"])
 
-        # 4. Governing review round updated to P2_R16_REMEDIATION
-        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R16_REMEDIATION")
-        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R16_REMEDIATION")
+        # 4. Governing review round updated to P2_R17_REMEDIATION
+        self.assertEqual(CURRENT_GOVERNING_REVIEW, "P2_R17_REMEDIATION")
+        self.assertEqual(discover_governing_review_round(require_match=True), "P2_R17_REMEDIATION")
 
     def test_p2_r16_f2_artifact_verification_strict_zero_nonzero_and_r10_to_r15_immutability(self):
         """P2 R16 / P2 R17: Verify R10-R16 historical evidence artifacts remain byte-for-byte immutable."""

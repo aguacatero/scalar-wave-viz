@@ -183,21 +183,24 @@ def _exact_zero_preserving_close(a: float, b: float) -> bool:
 
 def _extract_applicability_residual_diagnostics(
     per_level_solves: Any,
+    expected_num_levels: Optional[int] = None,
 ) -> Tuple[bool, Optional[float], Optional[int]]:
-    """Scan recognizable typed PerLevelSolveEvidence entries for residual diagnostics (P2-R16-F1).
+    """Scan recognizable typed PerLevelSolveEvidence entries for residual diagnostics (P2-R16-F1 & P2-R17-F1).
 
-    Strictly separates residual-evidence completeness from the maximum observed valid residual:
-      - Scans recognizable `PerLevelSolveEvidence` entries even when `per_level_solves` has
-        fewer than 3 levels, is a `list`, or mixes malformed/invalid entries.
-      - `is_complete` is True ONLY when `per_level_solves` is a `tuple` of length >= 3 where
-        every entry is a `PerLevelSolveEvidence` with a finite non-negative residual.
-      - `diagnostic_max_res` is:
-          * `max(valid_residuals)` when `is_complete` is True;
-          * `max(valid_residuals)` when incomplete AND at least one valid residual > 0.0
-            (so known nonzero residual evidence is NEVER discarded on early rejection paths);
-          * `None` when incomplete and all valid observed residuals are 0.0 or none exist
-            (so incomplete all-zero evidence NEVER fabricates 0.0).
-    Returns `(is_complete, diagnostic_max_res, first_malformed_idx)`.
+    Strictly separates three distinct concepts:
+      1. Local structural validity of the applicability container (`isinstance(tuple)`, `len >= 3`,
+         all entries typed `PerLevelSolveEvidence`, all residuals finite non-negative).
+      2. Complete applicability residual coverage relative to the evaluated solve sequence
+         (`has_complete_coverage`: requires BOTH local structural validity AND
+         `expected_num_levels is not None and expected_num_levels >= 3 and len(per_level_solves) == expected_num_levels`).
+         Never infers completeness solely from `len(per_level_solves) >= 3`.
+      3. Maximum valid residual actually observed (`diagnostic_max_res`):
+          * `max(valid_residuals)` when `has_complete_coverage` is True;
+          * `max(valid_residuals)` when coverage is incomplete/mismatched AND at least one valid residual > 0.0
+            (so known positive residual evidence is NEVER discarded on early rejection paths);
+          * `None` when coverage is incomplete/mismatched and all valid observed residuals are 0.0 or none exist
+            (so incomplete/mismatched all-zero evidence NEVER fabricates 0.0).
+    Returns `(has_complete_coverage, diagnostic_max_res, first_malformed_idx)`.
     """
     is_tuple_container = isinstance(per_level_solves, tuple)
     if not isinstance(per_level_solves, (tuple, list)):
@@ -214,20 +217,26 @@ def _extract_applicability_residual_diagnostics(
         if lr_pre is not None and lr_pre >= 0.0:
             valid_residuals.append(lr_pre)
 
-    is_complete = bool(
+    container_structurally_valid = bool(
         is_tuple_container
         and len(per_level_solves) >= 3
         and first_malformed_idx is None
         and len(valid_residuals) == len(per_level_solves)
     )
+    has_complete_coverage = bool(
+        container_structurally_valid
+        and expected_num_levels is not None
+        and expected_num_levels >= 3
+        and len(per_level_solves) == expected_num_levels
+    )
     max_valid = float(max(valid_residuals)) if valid_residuals else None
-    if is_complete:
+    if has_complete_coverage:
         diagnostic_max_res: Optional[float] = max_valid
     elif max_valid is not None and max_valid > 0.0:
         diagnostic_max_res = max_valid
     else:
         diagnostic_max_res = None
-    return is_complete, diagnostic_max_res, first_malformed_idx
+    return has_complete_coverage, diagnostic_max_res, first_malformed_idx
 
 
 def compute_canonical_reference_applicability_sha256(
@@ -527,11 +536,24 @@ def verify_trusted_exact_reference(
     mode_valid, is_synthetic_mode, mode, mode_reject = _resolve_exact_reference_mode(
         allow_synthetic_exact_reference_fixture
     )
+    # Determine expected evaluated solve cardinality from caller sequences (P2-R17-F1):
+    # complete applicability coverage requires matching the evaluated sequence cardinality, NEVER just len >= 3!
+    _caller_seqs_complete = bool(
+        isinstance(grid_spacings_m, (list, tuple))
+        and isinstance(values_n, (list, tuple))
+        and isinstance(solver_residual_forces_n, (list, tuple))
+        and len(grid_spacings_m) >= 3
+        and len(grid_spacings_m) == len(values_n)
+        and len(grid_spacings_m) == len(solver_residual_forces_n)
+    )
+    _expected_num_levels: Optional[int] = len(grid_spacings_m) if _caller_seqs_complete else None
+
     # Extract recognizable applicability residual diagnostics up front so EVERY early rejection path
-    # preserves valid nonzero residual observations while strictly separating completeness (P2-R16-F1).
+    # preserves valid nonzero residual observations while strictly separating cardinality-aware completeness (P2-R16-F1 & P2-R17-F1).
     if isinstance(evaluated_applicability_context, EvaluatedReferenceApplicabilityContext):
         _pre_app_res_complete, _pre_max_lvl_res, _pre_first_malformed_idx = _extract_applicability_residual_diagnostics(
-            evaluated_applicability_context.per_level_solves
+            evaluated_applicability_context.per_level_solves,
+            expected_num_levels=_expected_num_levels,
         )
     else:
         _pre_app_res_complete, _pre_max_lvl_res, _pre_first_malformed_idx = False, None, None
@@ -616,10 +638,11 @@ def verify_trusted_exact_reference(
             ref_u=ru_p,
         )
     ctx = evaluated_applicability_context
-    # Extract recognizable applicability residual diagnostics BEFORE any early count/shape/metadata rejection (P2-R16-F1).
-    # Completeness (`app_res_complete`) is strictly separated from `max_lvl_res_observed`.
+    # Extract recognizable applicability residual diagnostics BEFORE any early count/shape/metadata rejection (P2-R16-F1 & P2-R17-F1).
+    # Completeness (`app_res_complete`) requires matching expected caller cardinality, strictly separated from `max_lvl_res_observed`.
     app_res_complete, max_lvl_res_observed, first_malformed_idx = _extract_applicability_residual_diagnostics(
-        ctx.per_level_solves
+        ctx.per_level_solves,
+        expected_num_levels=_expected_num_levels,
     )
 
     if not isinstance(ctx.configuration_id, str) or not ctx.configuration_id.strip():
@@ -1049,14 +1072,20 @@ def compute_multilevel_convergence_metrics(
     is_contracting = bool(abs_e21 < abs_e32)
     diag_envelope = float(max(abs_e21, abs_e32))
 
-    # Helper for inspecting any recognizable applicability residual observations on early caller-residual rejection paths (P2-R16-F1).
-    def _observed_app_nonzero_res() -> Optional[float]:
+    # Helper for inspecting applicability residual coverage & positive observations against evaluated cardinality (P2-R16-F1 & P2-R17-F1).
+    def _inspect_app_residual_coverage() -> Tuple[bool, Optional[float]]:
         if isinstance(evaluated_applicability_context, EvaluatedReferenceApplicabilityContext):
-            _, app_obs_res, _ = _extract_applicability_residual_diagnostics(
-                evaluated_applicability_context.per_level_solves
+            cov_complete, app_obs_res, _ = _extract_applicability_residual_diagnostics(
+                evaluated_applicability_context.per_level_solves,
+                expected_num_levels=len(v_arr),
             )
-            if app_obs_res is not None and app_obs_res > 0.0:
-                return app_obs_res
+            return cov_complete, app_obs_res
+        return False, None
+
+    def _observed_app_nonzero_res() -> Optional[float]:
+        _, app_obs_res = _inspect_app_residual_coverage()
+        if app_obs_res is not None and app_obs_res > 0.0:
+            return app_obs_res
         return None
 
     # Strict validation of solver residual evidence (P2-R10-F4 & P2-R16-F1: never silently default None -> 0.0,
@@ -1198,11 +1227,17 @@ def compute_multilevel_convergence_metrics(
     # Observed zero variation vs independently established exact zero error (P2-R10-F4, P2-R11-F3 & P2-R15-F1)
     if abs_e32 <= zero_tol and abs_e21 <= zero_tol:
         if independent_exact_reference_n is not None:
-            _app_nz_preview = _observed_app_nonzero_res()
+            _app_cov_complete, _app_obs_preview = _inspect_app_residual_coverage()
+            _app_nz_preview = _app_obs_preview if (_app_obs_preview is not None and _app_obs_preview > 0.0) else None
             _eff_preview_res = float(max(max_res_all_caller, _app_nz_preview)) if _app_nz_preview is not None else max_res_all_caller
             # 1. Validate caller-supplied reference scalar (overflow-safe)
             ref_val = _safe_finite_float(independent_exact_reference_n)
             if ref_val is None:
+                _ref_inv_err_cls = (
+                    "PARTIAL_OBSERVED_RESIDUAL_DIAGNOSTIC_ONLY_INCOMPLETE_EVIDENCE_NOT_VALIDATED_BOUND"
+                    if ((not _app_cov_complete) and _eff_preview_res > 0.0)
+                    else "UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY"
+                )
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -1226,7 +1261,7 @@ def compute_multilevel_convergence_metrics(
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
                     qualification_status="UNQUALIFIED_INVALID_REFERENCE_VALUE",
-                    error_estimate_classification="UNQUALIFIED_DIAGNOSTIC_ENVELOPE_ONLY",
+                    error_estimate_classification=_ref_inv_err_cls,
                     notes="Provided independent_exact_reference_n is non-finite, bool, or overflowing; fails closed.",
                     total_reference_comparison_error_n=_eff_preview_res if _eff_preview_res > 0.0 else None,
                 )
@@ -1245,6 +1280,41 @@ def compute_multilevel_convergence_metrics(
                     tol_valid = True
 
             if not tol_valid or tol_val is None:
+                _tol_preview_total = float(caller_bias_preview + _eff_preview_res)
+                if _app_cov_complete:
+                    _tol_total_out: Optional[float] = _tol_preview_total
+                    _tol_err_cls = "OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE"
+                    _tol_notes = (
+                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive for "
+                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N, "
+                        f"observed_max_res={_eff_preview_res:.3e} N); zero error is NOT established."
+                    )
+                elif _eff_preview_res > 0.0:
+                    _tol_total_out = _tol_preview_total
+                    _tol_err_cls = "PARTIAL_OBSERVED_RESIDUAL_DIAGNOSTIC_ONLY_INCOMPLETE_EVIDENCE_NOT_VALIDATED_BOUND"
+                    _tol_notes = (
+                        "PARTIAL OBSERVED DIAGNOSTIC ONLY (NOT A COMPLETE VALIDATED ERROR BOUND): "
+                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid/excessive and applicability "
+                        f"residual coverage is incomplete (observed bias={caller_bias_preview:.3e} N, "
+                        f"partial_observed_max_res={_eff_preview_res:.3e} N); fails closed."
+                    )
+                elif caller_bias_preview > 0.0:
+                    _tol_total_out = _tol_preview_total
+                    _tol_err_cls = "OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE"
+                    _tol_notes = (
+                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive for "
+                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N, "
+                        "applicability_residual_evidence_complete=False); zero error is NOT established."
+                    )
+                else:
+                    # Incomplete/mismatched all-zero applicability MUST retain null comparison error on early tolerance rejection (P2-R17-F1)!
+                    _tol_total_out = None
+                    _tol_err_cls = "OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE"
+                    _tol_notes = (
+                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive and "
+                        "applicability residual coverage is incomplete/mismatched with no positive residual observed "
+                        "(comparison error retained as null); fails closed."
+                    )
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -1268,15 +1338,11 @@ def compute_multilevel_convergence_metrics(
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
                     qualification_status="UNQUALIFIED_INVALID_OR_EXCESSIVE_REFERENCE_TOLERANCE",
-                    error_estimate_classification="OBSERVED_ZERO_VARIATION_INVALID_OR_EXCESSIVE_TOLERANCE",
-                    notes=(
-                        f"exact_reference_tol_n={exact_reference_tol_n!r} is invalid, overflowing, or excessive for "
-                        f"exact-reference qualification (observed bias={caller_bias_preview:.3e} N, "
-                        f"observed_max_res={_eff_preview_res:.3e} N); zero error is NOT established."
-                    ),
+                    error_estimate_classification=_tol_err_cls,
+                    notes=_tol_notes,
                     observed_bias_vs_reference_n=caller_bias_preview,
                     reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(caller_bias_preview + _eff_preview_res),
+                    total_reference_comparison_error_n=_tol_total_out,
                 )
 
             # 0. Single strictly typed production-vs-synthetic mode decision (P2-R14-F1!)
@@ -1284,6 +1350,39 @@ def compute_multilevel_convergence_metrics(
                 allow_synthetic_exact_reference_fixture
             )
             if not mode_valid:
+                _mode_preview_total = float(caller_bias_preview + _eff_preview_res)
+                if _app_cov_complete:
+                    _mode_total_out: Optional[float] = _mode_preview_total
+                    _mode_err_cls = "MALFORMED_VERIFICATION_MODE_REJECTED_FAIL_CLOSED"
+                    _mode_notes = (
+                        f"allow_synthetic_exact_reference_fixture={allow_synthetic_exact_reference_fixture!r} "
+                        f"is not a literal bool ({mode_reject}); fails closed without certification."
+                    )
+                elif _eff_preview_res > 0.0:
+                    _mode_total_out = _mode_preview_total
+                    _mode_err_cls = "PARTIAL_OBSERVED_RESIDUAL_DIAGNOSTIC_ONLY_INCOMPLETE_EVIDENCE_NOT_VALIDATED_BOUND"
+                    _mode_notes = (
+                        "PARTIAL OBSERVED DIAGNOSTIC ONLY (NOT A COMPLETE VALIDATED ERROR BOUND): "
+                        f"allow_synthetic_exact_reference_fixture={allow_synthetic_exact_reference_fixture!r} "
+                        f"is not a literal bool ({mode_reject}) and applicability residual coverage is incomplete "
+                        f"(partial_observed_max_res={_eff_preview_res:.3e} N); fails closed."
+                    )
+                elif caller_bias_preview > 0.0:
+                    _mode_total_out = _mode_preview_total
+                    _mode_err_cls = "MALFORMED_VERIFICATION_MODE_REJECTED_FAIL_CLOSED"
+                    _mode_notes = (
+                        f"allow_synthetic_exact_reference_fixture={allow_synthetic_exact_reference_fixture!r} "
+                        f"is not a literal bool ({mode_reject}); applicability residual coverage incomplete; fails closed."
+                    )
+                else:
+                    # Incomplete/mismatched all-zero applicability MUST retain null comparison error on early mode rejection (P2-R17-F1)!
+                    _mode_total_out = None
+                    _mode_err_cls = "MALFORMED_VERIFICATION_MODE_REJECTED_FAIL_CLOSED"
+                    _mode_notes = (
+                        f"allow_synthetic_exact_reference_fixture={allow_synthetic_exact_reference_fixture!r} "
+                        f"is not a literal bool ({mode_reject}) and applicability residual coverage is incomplete/mismatched "
+                        "with no positive residual observed (comparison error retained as null); fails closed."
+                    )
                 return MultilevelBodyConvergenceRecord(
                     quantity_name=quantity_name,
                     num_levels=len(v_arr),
@@ -1307,14 +1406,11 @@ def compute_multilevel_convergence_metrics(
                     abs_criterion_threshold_n=float(abs_criterion_threshold_n),
                     rel_criterion_threshold=float(rel_criterion_threshold),
                     qualification_status="UNQUALIFIED_INVALID_VERIFICATION_MODE",
-                    error_estimate_classification="MALFORMED_VERIFICATION_MODE_REJECTED_FAIL_CLOSED",
-                    notes=(
-                        f"allow_synthetic_exact_reference_fixture={allow_synthetic_exact_reference_fixture!r} "
-                        f"is not a literal bool ({mode_reject}); fails closed without certification."
-                    ),
+                    error_estimate_classification=_mode_err_cls,
+                    notes=_mode_notes,
                     observed_bias_vs_reference_n=caller_bias_preview,
                     reference_uncertainty_n=None,
-                    total_reference_comparison_error_n=float(caller_bias_preview + _eff_preview_res),
+                    total_reference_comparison_error_n=_mode_total_out,
                     reference_verification_mode=resolved_mode,
                     is_synthetic_fixture_record=False,
                 )
