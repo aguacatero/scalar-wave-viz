@@ -1,10 +1,10 @@
-## Phase P2 — Exodus Patent Reproduction & Hypothesis Separation (R18 Draft)
+## Phase P2 — Exodus Patent Reproduction & Hypothesis Separation (R18 Accepted — Docs-Only Closeout & Owner Merge Checkpoint)
 
 Tracks #7.
 **Operating Mode:** MANUAL-ONLY.
-**PR State:** DRAFT pending independent adversarial ChatGPT R18 scientific re-review (reconciled with integrated `main@a14b804a45a2e30fd29e23d61a5a53fd3efc9f52` preserving full ancestry and all P0/P1/V0–V2 baselines).
+**PR State:** DRAFT / OPEN / UNMERGED — **ACCEPTED FOR P2 SCIENTIFIC BASELINE (SCOPED COMPUTATIONAL BASELINE ONLY)** awaiting explicit owner merge authorization (reconciled with integrated `main@a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`, `MERGEABLE / CLEAN`, preserving full ancestry and all P0/P1/V0–V2 baselines).
 **Owner Merge Authorization:** NOT GRANTED. Do not self-approve or merge.
-**Governing Independent Review:** [P2 R17 Review #6234194662](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6234194662) (`CHANGES REQUIRED — P2 SCIENTIFIC BASELINE NOT ACCEPTED`, `0 HIGH, 1 MEDIUM/BLOCKING, 0 LOW` — `P2-R17-F1`; GitHub event `COMMENTED` is transport-only).
+**Canonical Independent Acceptance Review:** [P2 R18 Review #6265903736](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736) (`VERDICT: ACCEPTED FOR P2 SCIENTIFIC BASELINE (SCOPED COMPUTATIONAL BASELINE ONLY)`, `0 HIGH, 0 MEDIUM/BLOCKING, 0 LOW`, `P2-R17-F1=CLOSED_IN_SCOPED_REVIEW`; R19 not required; GitHub event `COMMENTED` is transport-only; source/regression review, not independent solver execution).
 
 ### 1. Scope & Primary Sources
 - **Primary Source:** US Patent [US11511891B2](https://patents.google.com/patent/US11511891B2/en) (issued November 29, 2022; inventors: Andrew Neil Aurigema and Charles Raymond Buhler, IV).
@@ -150,6 +150,12 @@ Tracks #7.
   - Retains `total_reference_comparison_error_n = None` (null) for incomplete/mismatched all-zero evidence while preserving exact valid positive residual observations (`5e-16`, `1e-17`, `1e-30 N`) across caller, applicability, or both sides (`max(caller_valid, app_valid)`) explicitly labeled `PARTIAL_OBSERVED_RESIDUAL_DIAGNOSTIC_ONLY_INCOMPLETE_EVIDENCE_NOT_VALIDATED_BOUND`.
   - Preserves matching 3/4/5-level literal-`True` synthetic controls, default production-strict rejection, ordinary finest-triplet Richardson convergence (`p_obs = 2.0`), downstream synthetic isolation, and verified R17-to-R18 physical solver invariance (`Δ = 0.0` across every FIG. 21 observable), while verifying 51 live exact-reference adversarial regression cases at strict `rtol=0.0, atol=0.0` precision.
 
+### 3J. P2 R18 Independent Acceptance Closeout & Owner Merge Checkpoint (`#6265903736`)
+- **Verbatim Acceptance Review Archive:** [docs/reviews/2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md](reviews/2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md) (Review ID `6265903736`, submitted `2026-12-09T17:37:36Z`, reviewed exact candidate HEAD `04e3fae49eae7888894d68f27a21a290d19611a5` and exact scientific implementation SHA `f2bccf1c2d4a79732cf23682afe538cb6ac34d3a`).
+- **Persistent Acceptance Closeout & Merge Checkpoint:** [docs/handoffs/2026-12-09-P2-CHATGPT-R18-ACCEPTED.md](handoffs/2026-12-09-P2-CHATGPT-R18-ACCEPTED.md).
+- **Docs-Only Closeout Freeze:** Zero changes to frozen scientific implementation files, tests, active R18 evidence (`docs/evidence/p2_r18_full_article_evidence.json`, payload SHA-256 `e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e`, file SHA-256 `993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571`), eight immutable historical R10–R17 artifacts, or four protected frozen Git blobs.
+- **Preserved Scientific Limitations & Review Scope:** Acceptance applies exclusively to the reviewed computational baseline, NOT physical validation of the Exodus propulsion hypothesis. ChatGPT `#6265903736` is a source/regression review (not independent solver execution); the `357` passing tests, full deterministic regeneration, and reported `delta = 0.0` R17-to-R18 FIG. 21 physical solver invariance are submitter and CI execution evidence. Physical discrimination against `23.7 µN` remains **`NOT RESOLVED`**, combined RSS and conservative linear uncertainties remain `null`, `PRODUCTION_STRICT_REGISTRY_CERTIFICATION` and `COVARIANCE_EXCEPTION_ENABLED = False` remain enforced, and `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`.
+
 ### 4. Verification & Governance
 - Four protected frozen blobs verified byte-for-byte unchanged:
   - `electrostatics_baseline.py`: `97f65dfa25db7730323edd5e52c98b17371fdeaa`
@@ -157,7 +163,7 @@ Tracks #7.
   - `docs/V1_SOLVER_INTEGRATION_SPEC.md`: `3ccf8ae0e8caa4d367d93eddd173dda98a13f00a`
   - `docs/V2_FORCE_STORY_SPEC.md`: `7d4b66be574b937f3750d135f351d3b1e6e3f142`
 - Entire test suite: **357 tests passed** (`263` P0/P1/V0–V2 + `54` P2 + `6` P2 R10 + `5` P2 R11 + `4` P2 R12 + `5` P2 R13 + `4` P2 R14 + `4` P2 R15 + `4` P2 R16 + `4` P2 R17 + `4` P2 R18 adversarial regressions).
-- Manifest governing review dynamically derived from numerical metadata discovery: `CURRENT_GOVERNING_REVIEW = "P2_R17_REMEDIATION"`.
-- Paired evidence manifest (`exodus_patent_manifest.json`, schema 1.2.0), publication comparison figure (`exodus_patent_comparison.png`), preserved immutable historical R10–R17 artifacts (`docs/evidence/p2_r10_full_article_evidence.json` through `docs/evidence/p2_r17_full_article_evidence.json`), and committed R18 full-article evidence (`docs/evidence/p2_r18_full_article_evidence.json`) pass strict JSON finiteness (`allow_nan=False`), dual-SHA exact Git-tree provenance binding, full semantic reconstruction, strict `rtol=0.0, atol=0.0` adversarial evidence checking, and mandatory full deterministic regeneration (`--verify-full-regeneration`).
+- Manifest governing review dynamically derived from numerical metadata discovery: `CURRENT_GOVERNING_REVIEW = "P2_R17_REMEDIATION"` (preserved unchanged on frozen scientific baseline during docs-only acceptance closeout).
+- Paired evidence manifest (`exodus_patent_manifest.json`, schema 1.2.0), publication comparison figure (`exodus_patent_comparison.png`), preserved immutable historical R10–R17 artifacts (`docs/evidence/p2_r10_full_article_evidence.json` through `docs/evidence/p2_r17_full_article_evidence.json`), and frozen accepted R18 full-article evidence (`docs/evidence/p2_r18_full_article_evidence.json`) pass strict JSON finiteness (`allow_nan=False`), dual-SHA exact Git-tree provenance binding, full semantic reconstruction, strict `rtol=0.0, atol=0.0` adversarial evidence checking, and mandatory full deterministic regeneration (`--verify-full-regeneration`).
 - Version-controlled PR description in `docs/PR_DESCRIPTION.md` mechanically asserted by unit tests (exact test count dynamically verified).
-- README research progress verified (Track A V0–V2 complete on `main`; Track B remains at `2 of 5` accepted scientific gates; P2 remains active draft/unmerged/unaccepted; `V3`–`V4` and `P3`–`P4` NOT AUTHORIZED; `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`).
+- README research progress verified (Track A V0–V2 complete on `main`; Track B remains `2 of 5` formally completed / 40%, with P2 accepted at R18 `#6265903736` and awaiting explicit owner merge authorization — projected `3 of 5` / 60% after authorized merge; PR #11 remains `OPEN / DRAFT / UNMERGED`; Issue #7 remains `OPEN`; R19, `V3`–`V4`, `P3`–`P4`, and physical construction NOT AUTHORIZED; `WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED`).
