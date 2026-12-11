@@ -1,8 +1,9 @@
 # P2 R18 POST-MERGE CLOSEOUT & READ-ONLY NEXT-MILESTONE READINESS ASSESSMENT (P3 vs. V3)
 
-**Terminal State:** `TERMINAL_STATUS=P2_R18_MERGED_POST_MERGE_VERIFIED_DOCS_CLOSEOUT_READY_FOR_INDEPENDENT_REVIEW`
+**Terminal State:** `TERMINAL_STATUS=P2_POST_MERGE_DOCS_CLOSEOUT_READY_FOR_INDEPENDENT_REVIEW_R2`
 **Operating Mode:** `MANUAL-ONLY`
 **Next Authorized Milestone:** **NONE**
+**Governing PR #37 R1 Review Remediated:** [#pullrequestreview-6273814135](https://github.com/aguacatero/scalar-wave-viz/pull/37#pullrequestreview-6273814135) (`REQUEST CHANGES — PR #37 DOCUMENTATION CLOSEOUT ONLY`; `0 HIGH, 1 MEDIUM/BLOCKING [P2-CLOSEOUT-R1-F1], 1 LOW/NONBLOCKING [P2-CLOSEOUT-R1-L1]`; awaiting independent ChatGPT R2 verification, not self-closed)
 
 ---
 
@@ -12,9 +13,10 @@
 - **Merged PR:** [#11](https://github.com/aguacatero/scalar-wave-viz/pull/11) (`MERGED` via standard merge commit preserving full ancestry and source branch `p2-patent-geometry-exodus-2026-10-25`)
 - **Owner Authorization Comment on PR #11:** [issuecomment-7568367654](https://github.com/aguacatero/scalar-wave-viz/pull/11#issuecomment-7568367654)
 - **Canonical Independent R18 Acceptance Review:** [#pullrequestreview-6265903736](https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736) (`VERDICT: ACCEPTED FOR P2 SCIENTIFIC BASELINE (SCOPED COMPUTATIONAL BASELINE ONLY)`, `0 HIGH, 0 MEDIUM/BLOCKING, 0 LOW`, `P2-R17-F1=CLOSED_IN_SCOPED_REVIEW`, verbatim archive `docs/reviews/2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md`)
-- **Merge Timestamps:**
-  - **Pacific:** `2026-12-09 14:45:10 PST -0800`
-  - **UTC:** `2026-12-09T22:45:10Z`
+- **Merge Timestamps (P2-CLOSEOUT-R1-L1 precision):**
+  - **Authoritative GitHub `mergedAt` (Pacific):** `2026-12-09 14:45:09 PST -0800`
+  - **Authoritative GitHub `mergedAt` (UTC):** `2026-12-09T22:45:09Z`
+  - **Local CLI post-call observation (Pacific / UTC):** `2026-12-09 14:45:10 PST -0800` / `2026-12-09T22:45:10Z` (distinct from authoritative GitHub event timestamp above; historical PR comments and archived artifacts are preserved untouched)
 - **Exact Merged `main` SHA:** `548065d10b59d75a114df51b85a36cf52554526b`
 - **Verified Ancestors of Merged `main` (`548065d10b59d75a114df51b85a36cf52554526b`):**
   - Prior `main` baseline (P0/P1/V0–V2): `a14b804a45a2e30fd29e23d61a5a53fd3efc9f52`
@@ -57,8 +59,14 @@
 
 - **Track B (Scientific Acceptance Gates):** **3 of 5 formally completed (60%)** (`P0`, `P1`, `P2` accepted and merged; `P3`–`P4` pending & NOT AUTHORIZED).
 - **Track A (Visual Explorer):** **3 of 5 primary milestones completed (60%)** (`V0` [incl. V0.1 & V0.2], `V1`, `V2` accepted and merged; unchanged; `V3`–`V4` pending & NOT AUTHORIZED).
-- **Overall Primary Milestone Completion:** **6 of 10 (60%)** (`V0`, `V1`, `V2`, `P0`, `P1`, `P2`).
+- **Overall Primary Milestone Completion:** **6 of 10 (60%)** (`V0`, `V1`, `V2`, `P0`, `P1`, `P2`) — **explicitly NOT a measure of product completeness, scientific validity, or propulsion proof**.
 - **Next Authorized Milestone:** **NONE**.
+- **Explicit Five-Part Distinction (Frozen V2 UI Contract vs. Merged P2 Computational Baseline):**
+  1. **Frozen V2 UI display contract:** Retains the literal `PENDING_SCIENTIFIC_ACCEPTANCE` placeholder (`value: null`) for 3D Exodus quantitative whole-device force; frozen UI code and specs are preserved untouched.
+  2. **Merged P2 R18 baseline:** Accepted (`#6265903736`) and merged (`548065d10b59d75a114df51b85a36cf52554526b`) strictly as a **scoped computational baseline only**.
+  3. **Physical discrimination:** Remains **`NOT RESOLVED`** against the `23.7 µN` target.
+  4. **Whole-body thrust:** Remains **`NOT MEASURED / NOT ESTABLISHED`**.
+  5. **Future Explorer integration:** Any future integration of merged P2 results into the Explorer requires separate explicit owner authorization.
 - **Mandatory Scientific Limitations Preserved Verbatim:**
   - Acceptance is strictly **scoped computational baseline acceptance only** — NOT physical validation of the Exodus propulsion hypothesis.
   - ChatGPT independent review `#6265903736` is a source/regression review, NOT independent solver execution; `357` tests, deterministic regeneration, and reported `delta=0.0` R17-to-R18 invariance are submitter/CI execution evidence.
@@ -85,10 +93,20 @@
 | **Proposed Acceptance Criteria** | Zero hardcoded unattributed half-lives or mass-to-wave-speed claims presented as derived physics; sourced nuclear reference dataset with exact citations/uncertainties; formal falsifiability & dimensional-consistency gate for any hypothetical scalar-field model; converged/resolved numerical benchmark or explicit fail-closed under-resolution guard for extreme wave speeds; strict JSON evidence + adversarial tests + independent ChatGPT acceptance (`0 HIGH, 0 MEDIUM`). | Accepted `docs/V3_TEST_ARTICLE_PLANNER_SPEC.md` (`0 HIGH, 0 MEDIUM`) before implementation; every exported test-article spec/BOM item carries epistemic provenance, units, uncertainty/missing-spec status, required null controls, and mandatory HV/lab safety review disclaimer; zero fabrication of missing dimensions/properties (`null`/explicit `PATENT_OMITTED_UNKNOWN`); zero regression on frozen P0/P1/P2/V0–V2 baselines and `357+` tests; independent ChatGPT acceptance per slice. |
 | **Estimated Complexity & Review Burden** | **Medium–High scientific scrutiny (est. 4–8 review rounds).** Physics claims around scalar fields and superheavy nuclear stability attract heavy adversarial scrutiny on epistemic framing, cited nuclear literature provenance, dimensional analysis, and PDE dispersion/PML numerics, though the code footprint is smaller than P2's 3D finite-volume solver. | **Medium architectural & UI/contract complexity (est. 3–5 review rounds for spec + 2–3 rounds per implementation slice, similar to V2).** High value to the owner's visual-first north star immediately after P2 merge, with well-established V1/V2 spec-first + contract-test + Playwright smoke patterns; main review risk is epistemic/safety boundary leakage or conflating P2's computational numbers with validated engineering specs. |
 
-### Recommended Sequencing (Read-Only Recommendation)
-1. **Recommended Option A (Visual-First + Immediate Leverage of Merged P2): `V3-Spec` (Specification-Only First) in parallel with or just ahead of `P3` Scoping.**
-   - Now that `P2` is merged on `main`, its source-bounded `get_patent_parameter_ledger()` (5-category provenance + missing-parameter audit) and honest fail-closed R18 computational baseline directly unlock **V3's core specification** without requiring any new P2 solver work.
-   - Starting with a small, tightly bounded **V3 Design Specification (`docs/V3_TEST_ARTICLE_PLANNER_SPEC.md`)** delivers immediate user-facing product progress toward the owner's visual-first Propulsion Explorer north star while keeping risk low and review burden predictable.
-2. **Alternative Option B (Science-First Track B Completion): `P3` Scientific Audit & Remediation Next.**
-   - Choose `P3` first if the owner prioritizes closing the legacy speculative claims in `mc_stability.ipynb` and `wave_3d.ipynb` and advancing Track B from `3/5 (60%)` toward `4/5 (80%)` before adding new UI surfaces (especially since `P4` / `V4` ultimately depend on `P3` completion).
+### Recommended Sequencing (Read-Only Recommendation — NOT Authorization)
+*All effort, round-count, and complexity estimates above are planning judgments, not commitments. This recommendation is NOT authorization to begin any milestone.*
+
+1. **Recommended Next Owner Decision: `V3-Spec` (Specification-Only First).**
+   - When separately authorized by the owner, `V3-Spec` (`docs/V3_TEST_ARTICLE_PLANNER_SPEC.md`) must remain **specification-only** before any implementation, emphasizing provenance (`get_patent_parameter_ledger()` 5-category taxonomy), missing-parameter disclosures, educational visualization, and null-control research planning — with **no manufacturing instructions, high-voltage safety certification, or physical construction**.
+2. **Subsequent Milestone / Alternative Sequencing: `P3` (Physical Scalar-Field & Nuclear Hypotheses).**
+   - Recommended as the subsequent milestone following `V3-Spec` (or first if the owner prioritizes science-first Track B progression from `3/5` toward `4/5` and auditing legacy speculative claims in `mc_stability.ipynb` / `wave_3d.ipynb` before new UI specifications).
 3. **Wait for Explicit Owner Selection:** Neither `V3-Spec` nor `P3` is authorized yet; await explicit owner authorization specifying which track/milestone to kick off next (and optionally whether to triage the nonblocking Playwright `12000ms` timeout tech debt separately).
+
+---
+
+## 5. PR #37 R1 Remediation Matrix (`#6273814135` — Awaiting Independent R2 Verification)
+
+| Finding ID | Severity | Summary | Remediated Locations (7-File Scope Only) | Verification Status |
+| --- | --- | --- | --- | --- |
+| **`P2-CLOSEOUT-R1-F1`** | MEDIUM / BLOCKING | Reconcile stale current-state milestone descriptions across living docs; distinguish frozen V2 UI `PENDING_SCIENTIFIC_ACCEPTANCE` contract from merged P2 R18 computational baseline, unresolved `23.7 µN` discrimination, unestablished thrust, and separate authorization required for future Explorer P2 integration; retain completion-percentage non-validity caveat. | `README.md` (L68–72, L85–86, L89, L93, L97), `AGENTS.md` (L9, L41, L45, L51), `docs/ROADMAP.md` (L21, L28, L50–52, L65), `docs/EXODUS_MODEL_CONTRACT.md` (L3), `docs/PROPULSION_EXPLORER_VISION.md` (L70), `assets/research-progress.svg` (L3), `docs/handoffs/2026-12-09-P2-MERGED-POST-MERGE-CLOSEOUT.md` (header, §3, §4, §5). | Remediated in R2 commit; **awaiting independent ChatGPT R2 review** (not self-closed). |
+| **`P2-CLOSEOUT-R1-L1`** | LOW / NONBLOCKING | Distinguish authoritative GitHub `mergedAt` (`2026-12-09T22:45:09Z` / `2026-12-09 14:45:09 PST -0800`) from local CLI observation (`2026-12-09T22:45:10Z`) in living closeout docs without rewriting archived artifacts or historical comments. | `README.md` (L93), `AGENTS.md` (L45), `docs/ROADMAP.md` (L50), `docs/EXODUS_MODEL_CONTRACT.md` (L3), `docs/PROPULSION_EXPLORER_VISION.md` (L70), `docs/handoffs/2026-12-09-P2-MERGED-POST-MERGE-CLOSEOUT.md` (§1). | Remediated in R2 commit; **awaiting independent ChatGPT R2 review** (not self-closed). |
