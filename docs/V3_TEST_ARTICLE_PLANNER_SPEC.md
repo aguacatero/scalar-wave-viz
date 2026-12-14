@@ -1,25 +1,21 @@
-# V3 Design Specification — Provisional Test-Article & Experiment Planner (Revision R4 — Draft for Independent Re-Review)
+# V3 Design Specification — Provisional Test-Article & Experiment Planner (Revision R5 — Draft for Independent Re-Review)
 
-- **Status:** **IN PROGRESS — DRAFT R4 SPECIFICATION FOR INDEPENDENT RE-REVIEW (NOT YET INDEPENDENTLY ACCEPTED, NOT IMPLEMENTED, NOT MERGED).**
+- **Status:** **IN PROGRESS — DRAFT R5 SPECIFICATION FOR INDEPENDENT RE-REVIEW (NOT YET INDEPENDENTLY ACCEPTED, NOT IMPLEMENTED, NOT MERGED).**
 - **Operating Mode:** `MANUAL-ONLY`
 - **Tracking Issue:** [Issue #39](https://github.com/aguacatero/scalar-wave-viz/issues/39) (`V3 — Provisional Test-Article & Experiment Planner`)
 - **Draft PR:** [PR #38](https://github.com/aguacatero/scalar-wave-viz/pull/38) (`OPEN / DRAFT / UNMERGED`)
 - **Specification Branch:** `docs/v3-test-article-planner-spec`
 - **Prior Reviewed SHAs & Governing Independent Reviews:**
-  - R3 SHA `24129341b235d2a3991bba661b2f7c17f5929f3c` — [ChatGPT Independent V3-Spec R3 Review #6321153348](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6321153348) (archived verbatim in [2026-12-13-V3-SPEC-CHATGPT-R3-REVIEW.md](reviews/2026-12-13-V3-SPEC-CHATGPT-R3-REVIEW.md); `VERDICT: REQUEST CHANGES — V3-Spec only`, `0 HIGH, 2 MEDIUM/BLOCKING [V3S-R3-F1, V3S-R3-F2], 0 LOW`; `V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1` preserved **`CLOSED_IN_SCOPED_REVIEW`**; Owner P2 computational-output exclusion preserved at specification level; GitHub `COMMENT` event treated as transport-only, not native approval or independently authenticated reviewer identity; both R3 findings are remediated below and **awaiting independent ChatGPT R4 verification**, not self-closed).
+  - R4 SHA `13766b9566fcc61550aeaf308eb9da8326d6abff` — [ChatGPT Independent V3-Spec R4 Review #6322539889](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6322539889) (archived verbatim in [2026-12-13-V3-SPEC-CHATGPT-R4-REVIEW.md](reviews/2026-12-13-V3-SPEC-CHATGPT-R4-REVIEW.md); `VERDICT: REQUEST CHANGES — V3-Spec only`, `0 HIGH, 2 MEDIUM/BLOCKING [V3S-R4-F1, V3S-R4-F2], 0 LOW`; `V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1` preserved **`CLOSED_IN_SCOPED_REVIEW`**; Owner P2 computational-output exclusion preserved at specification level; GitHub `COMMENT` event treated as transport-only, not native approval or independently authenticated reviewer identity; both R4 findings are marked **`REMEDIATED_PENDING_INDEPENDENT_REVIEW`** below, not self-closed).
+  - R3 SHA `24129341b235d2a3991bba661b2f7c17f5929f3c` — [ChatGPT Independent V3-Spec R3 Review #6321153348](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6321153348) (archived verbatim in [2026-12-13-V3-SPEC-CHATGPT-R3-REVIEW.md](reviews/2026-12-13-V3-SPEC-CHATGPT-R3-REVIEW.md)).
   - R2 SHA `736c64bf9313bb34a838b9311eafb60691628740` — [ChatGPT Independent V3-Spec R2 Review #6320530124](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6320530124) (archived verbatim in [2026-12-13-V3-SPEC-CHATGPT-R2-REVIEW.md](reviews/2026-12-13-V3-SPEC-CHATGPT-R2-REVIEW.md)).
   - R1 SHA `dc36e6b99d593965912e2231cf3b87a10b518ffb` — [ChatGPT Independent V3-Spec R1 Review #6317142618](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6317142618) (archived verbatim in [2026-12-13-V3-SPEC-CHATGPT-R1-REVIEW.md](reviews/2026-12-13-V3-SPEC-CHATGPT-R1-REVIEW.md)).
-- **Authorization Scope:** **`V3-Spec` Specification Development ONLY.** All four future implementation slices (`V3-A`, `V3-B`, `V3-C`, `V3-D`), `V4`, `P3`/`P4` research, P2 R19, Explorer P2 computational-output integration, physical construction, and high-voltage operational execution remain **NOT AUTHORIZED**.
+- **Authorization Scope:** **`V3-Spec` Specification Development ONLY (Option B+ 8-file docs-only allowlist).** All four future implementation slices (`V3-A`, `V3-B`, `V3-C`, `V3-D`), `V4`, `P3`/`P4` research, P2 R19, Explorer P2 computational-output integration, physical construction, and high-voltage operational execution remain **NOT AUTHORIZED**.
 - **Owner Scope Direction (Preserved):** **All P2 computational diagnostic figures** (R18 diagnostic force values, solver resolution thresholds, partial uncertainty RSS/linear totals, and computed force-accounting results) remain **excluded** from proposed V3 planner views, runtime assets, export previews, and research-plan exports. Both documented US11511891B2 embodiments (`FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE` and `FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC`) and the four-slice architecture (`V3-A`, `V3-B`, `V3-C`, `V3-D`) are preserved.
-- **Locally Installed Skills Applied (Specification & Contract Analysis Only):** `to-spec`, `domain-modeling`, `systematic-debugging`, `uncertainty-and-units`, `verification-before-completion` (verified installed under `~/.agents/skills/`; zero unauthorized skill installations; zero runtime code implementation).
 - **Verified `main` Baseline:** `d435789507e77f55c6b3980575f017ab513875bb` (post-PR [#37](https://github.com/aguacatero/scalar-wave-viz/pull/37) P2 documentation closeout merge; integrated `main` CI [Run 48904923002](https://github.com/aguacatero/scalar-wave-viz/actions/runs/48904923002) `success`, `357` tests passing + V1 `--check-committed` + manifest provenance `P2_R17_REMEDIATION` + R10–R17 immutability `PASS` + mandatory R18 deterministic regeneration `PASS`).
-- **Documentation-Only Complete Normative Golden Fixtures (6 Files, §6.5):**
-  - [fig21_complete_planner_asset.json](fixtures/v3_spec_r4_golden/fig21_complete_planner_asset.json)
-  - [figs48_complete_planner_asset.json](fixtures/v3_spec_r4_golden/figs48_complete_planner_asset.json)
-  - [fig21_complete_research_plan_export.json](fixtures/v3_spec_r4_golden/fig21_complete_research_plan_export.json)
-  - [figs48_complete_research_plan_export.json](fixtures/v3_spec_r4_golden/figs48_complete_research_plan_export.json)
-  - [fig21_complete_research_plan_export.md](fixtures/v3_spec_r4_golden/fig21_complete_research_plan_export.md)
-  - [figs48_complete_research_plan_export.md](fixtures/v3_spec_r4_golden/figs48_complete_research_plan_export.md)
+- **Embedded Complete Normative Golden Fixtures (6 Complete Fixtures Embedded Verbatim in §6.5.1–§6.5.6 — Zero Standalone Fixture Files):**
+  - `G-FULL-FIG21-ASSET` (§6.5.1) & `G-FULL-FIGS48-ASSET` (§6.5.2) — owned by future Slice `V3-A`
+  - `G-FULL-FIG21-EXPORT-JSON` (§6.5.3), `G-FULL-FIGS48-EXPORT-JSON` (§6.5.4), `G-FULL-FIG21-EXPORT-MD` (§6.5.5), & `G-FULL-FIGS48-EXPORT-MD` (§6.5.6) — owned by future Slice `V3-D` (with full 6-fixture end-to-end regression)
 - **Governing Contracts & Frozen Baselines:**
   - [Scientific Charter](SCIENCE_CHARTER.md)
   - [Exodus Model Contract](EXODUS_MODEL_CONTRACT.md)
@@ -120,7 +116,7 @@ PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATIO
 
 ---
 
-## 2. Dual-Embodiment Authoritative Registry, Parameter Provenance & Deterministic Production Validation (`V3S-R3-F1` & `V3S-R3-F2` Remediated)
+## 2. Dual-Embodiment Authoritative Registry, Parameter Provenance & Deterministic Production Validation (`V3S-R4-F1` & `V3S-R4-F2` Remediated)
 
 ### 2.1 Authoritative Dual-Embodiment Registry (`V3-EMB-01`)
 
@@ -479,9 +475,32 @@ interface V3BundleValidationResult {
 }
 ```
 
-### 2.6 Single Deterministic Production Validation Pipeline (`V3-PROV-06`, `V3S-R3-F1` Remediated)
+### 2.6 Single Deterministic Production Validation Pipeline (`V3-PROV-06`, `V3S-R4-F1` Remediated)
 
 **Core Rule:** Copying source SHA-256 strings into a projected asset NEVER independently establishes projection integrity. Every positive and negative acceptance fixture in §2.7 executes through the **exact same single production pipeline** below with **ZERO test-only schema bypasses**.
+
+#### 2.6.0 Normative Recursive Typed Structural Equality (`v3StructurallyEqual`) & Recursive Closed Projection (`projectClosed`) (`V3S-R4-F1`)
+
+JavaScript strict inequality (`!==`) compares arrays and objects by memory reference rather than value, causing false mismatches on separately parsed copies (`JSON.parse(JSON.stringify(asset))`). All semantic predicates (`P3`, `P4c`, `P4d`, `P4e`, `P4f`, `P5`, `P6`, `P7`) in BOTH Python and JavaScript MUST use ONE normative recursive typed structural equality function `v3StructurallyEqual(a, b)` combined with recursive closed projection `projectClosed(val, schemaNode)`:
+
+1. **Independence from Object Identity:** `v3StructurallyEqual(a, b)` depends solely on JSON value structure and types — NEVER on JS reference identity (`===` / `Object.is` on objects/arrays) or Python identity (`is`). Two separately parsed JSON documents representing the same logical structure MUST compare `true`.
+2. **Unsupported Value Guard (Fail-Closed):** Neither operand may be `undefined`, a `function`, a `symbol`, a JS `BigInt`, a non-plain object/class instance, a circular reference, a non-finite float (`NaN`, `+Infinity`, `-Infinity`), a string containing a lone UTF-16 surrogate (`U+D800..U+DFFF`), or an object with NFC-colliding keys. Phase 0 rejects all of these before `v3StructurallyEqual` is reached; if invoked defensively on any unsupported value, `v3StructurallyEqual` MUST fail closed (`throw` / reject).
+3. **Strict JSON Kind Discrimination (Zero Coercion):** Classify every value into exactly one of six mutually exclusive kinds:
+   - `null` (`x === null` in JS; `x is None` in Python),
+   - `boolean` (`typeof x === "boolean"` in JS; `isinstance(x, bool)` in Python — checked **before** `int`!),
+   - `number` (`typeof x === "number" && Number.isFinite(x)` in JS; `isinstance(x, (int, float)) and not isinstance(x, bool)` after §6.1 binary64 representability check in Python),
+   - `string` (`typeof x === "string"` in JS; `isinstance(x, str)` in Python),
+   - `array` (`Array.isArray(x)` in JS; `isinstance(x, list)` in Python),
+   - `plain_object` (non-null, non-array object whose prototype is `Object.prototype` or `null` in JS; `isinstance(x, dict)` with `str` keys in Python).
+   If `kind(a) !== kind(b)`, immediately return `false` (`true !== 1`, `false !== 0`, `null !== 0`, `null !== ""`, `null !== false`, `[] !== {}`, `"1" !== 1`).
+4. **Kind-Specific Recursive Comparison:**
+   - `null`: return `true`.
+   - `boolean`: return `a === b`.
+   - `number` (IEEE-754 binary64 value semantics): convert both finite numeric operands to IEEE-754 binary64 (`Number(a)` / `float(a)` — after §6.1 exact-representability validation on Python `int`) and return `a_f64 === b_f64` (`-0.0` equals `+0.0`, `1` equals `1.0`, `25000` equals `25000.0`).
+   - `string` (Unicode NFC code-point identity): return `NFC(a) === NFC(b)` (`a.normalize("NFC") === b.normalize("NFC")` in JS; `unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b)` in Python).
+   - `array` (exact length & element-order recursion): return `a.length === b.length` AND for every index `0 <= i < a.length`, `v3StructurallyEqual(a[i], b[i])` is `true`.
+   - `plain_object` (exact NFC key-set & recursive value comparison; key insertion order ignored): construct NFC-keyed maps `Ma`, `Mb` (Phase 0 already guaranteed no NFC key collisions); return `keys(Ma).size === keys(Mb).size` AND for every NFC key `k ∈ keys(Ma)`, `k ∈ keys(Mb)` AND `v3StructurallyEqual(Ma[k], Mb[k])` is `true`.
+5. **Recursive Closed Projection (`projectClosed(val, schemaNode)`):** Given any Phase-0-valid value `val` and its §2.5 schema node, recursively constructs a projection containing **only** the NFC-normalized keys in `schemaNode.allowedKeys`, applying `projectClosed` recursively to every nested schema-governed object, nullable schema-governed object (preserving `null` when `null`), and element of every array of schema-governed objects. Extra keys (whether in `FORBIDDEN_P2_COMPUTATIONAL_KEYS` or generic extra keys) are already captured deterministically by `P1` and `P0_EXTRA`, so projecting onto closed allowed keys before `P3`, `P4c`, `P4e`, `P4f`, `P5`, `P6`, `P7` guarantees that extra keys never cause spurious semantic tampering codes while preserving every required field intact.
 
 #### 2.6.1 Per-Embodiment Independently Pinned Trust Roots (Production vs. Documentation Fixtures)
 
@@ -491,79 +510,91 @@ interface V3BundleValidationResult {
    - `PINNED_SOURCE_COMMIT_SHA` (real 40-hex commit SHA at `V3-A` generation),
    - `PINNED_V3_SPEC_BLOB_SHA1` (real 40-hex Git blob SHA-1 of the accepted `docs/V3_TEST_ARTICLE_PLANNER_SPEC.md`).
 2. **Documentation-Only Fixture Trust Root (strictly isolated from production):**
-   - Used ONLY to verify the 6 complete documentation-only golden fixtures in §6.5 (`DOC_FIXTURE_SOURCE_COMMIT_SHA = "1111111111111111111111111111111111111111"`, `DOC_FIXTURE_V3_SPEC_BLOB_SHA1 = "2222222222222222222222222222222222222222"`, `DOC_FIXTURE_PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT`). Future production validators MUST reject any asset carrying those documentary anchor SHAs (`SOURCE_PROVENANCE_MISMATCH` + `PROJECTION_DIGEST_MISMATCH`).
+   - Used ONLY to verify the 6 complete documentation-only golden fixtures embedded in §6.5 (`DOC_FIXTURE_SOURCE_COMMIT_SHA = "1111111111111111111111111111111111111111"`, `DOC_FIXTURE_V3_SPEC_BLOB_SHA1 = "2222222222222222222222222222222222222222"`, `DOC_FIXTURE_PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT`). Future production validators MUST reject any asset carrying those documentary anchor SHAs (`SOURCE_PROVENANCE_MISMATCH` + `PROJECTION_DIGEST_MISMATCH`).
 
 #### 2.6.2 Three-Phase Single-Asset Production Validation Algorithm (`validateV3PlannerAsset`)
 
-- **Phase 0 — Fatal Short-Circuit Parse, Encoding, Version & Structural Container-Type Gate (`digest_computable: false` on failure):**
-  Executes strictly in the order below and **returns immediately** on the first violation because malformed syntax, invalid Unicode, non-finite numbers, unknown schema/embodiment identity, or missing/wrong-typed structural containers cannot be safely traversed or canonically hashed:
-  1. `RAW_DUPLICATE_JSON_KEY`: (JSON text entrypoint only) any JSON object contains duplicate raw keys.
-  2. `NORMALIZED_KEY_COLLISION`: any object contains two keys whose Unicode NFC forms collide.
-  3. `INVALID_UNICODE_SURROGATE`: invalid UTF-8 bytes or any lone UTF-16 surrogate (`U+D800..U+DFFF`) in any key or string value at any depth.
-  4. `INVALID_NON_FINITE_OR_TYPE`: invalid JSON syntax, non-object root, `NaN`/`±Infinity`, binary64 overflow literal (e.g., `1e400`), `BigInt` / unsafe integer `|n| > 2^53 - 1`, `undefined`/function/symbol/circular reference, or boolean in a numeric slot.
-  5. `UNSUPPORTED_SCHEMA_VERSION`: `asset.schema_version !== "v3.0"`.
-  6. `UNKNOWN_EMBODIMENT_ID`: `typeof asset.embodiment_id !== "string"` OR `asset.embodiment_id` not in `{"FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE", "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC"}`.
-  7. `ASSET_STRUCTURAL_SHAPE_INVALID`: **Strictly structural container and primitive-type verification ONLY** — confirms all 14 required top-level keys exist with their required structural JSON type (`string` for string/enum/literal slots, `integer` [non-boolean] for `num_blades`, 64-hex lowercase string for `projection_payload_sha256`, plain `object` for `epistemic_classifications`, `governance_and_scientific_disclosures`, `source_provenance`, and `array` of plain objects for `parameters`, `planner_categories`, `null_control_requirements`, `research_readiness_checklist`; on each `parameters[i]`, verifies all 18 required keys exist with structural types: `string` for the 8 text/enum slots, `boolean` for the 2 boolean slots, finite `number | null` for the 4 numeric value slots, `string[]` for `charter_categories` & `planner_categories`, and `object | null` for `override_context` & `modeling_surrogate_disclosure`).
-  - **Explicit Phase-0 Boundary (Eliminates R3 Short-Circuit Conflict):** Phase 0 does **NOT** reject unexpected extra keys (including injected P2 keys) and does **NOT** reject tampered semantic constant literals (such as `combined_uncertainty_rss_n: 0`, `p2_computational_resolution_code: "RESOLVED"`, or `num_blades: 1` on `FIG_21`). Consequently, **whenever Phase 0 passes, the input is mathematically guaranteed to be canonically serializable under `V3-CANON-JSON-1.0` (`digest_computable === true`), has a validated `embodiment_id`, and is safe for full non-short-circuiting Phase-1 and Phase-2 inspection.**
+- **Phase 0 — Fatal Short-Circuit Parse, Encoding, Binary64-Domain, Version & Complete Recursive Structural Schema Gate (`digest_computable: false` on failure):**
+  Executes strictly in order `1 → 7` below and **returns immediately** on the FIRST failing step `s` with `{ ok: false, digest_computable: false, primary_error_code: code(s), errors: [code(s)] }`. Compound fatal inputs containing multiple Phase-0 violations (or a Phase-0 violation combined with Phase-1/Phase-2 violations) therefore deterministically return ONLY the earliest Phase-0 gate code in order `1 → 7` without executing Phase 1 or Phase 2 and without attempting digest computation:
+  1. `RAW_DUPLICATE_JSON_KEY`: (raw JSON text entrypoint only) any JSON object at any nesting depth contains duplicate raw keys.
+  2. `NORMALIZED_KEY_COLLISION`: any object at any nesting depth contains two distinct keys whose Unicode NFC forms are equal.
+  3. `INVALID_UNICODE_SURROGATE`: invalid UTF-8 bytes or any lone UTF-16 surrogate (`U+D800..U+DFFF`) in any key or string value at any nesting depth.
+  4. `INVALID_NON_FINITE_OR_TYPE`: invalid JSON syntax, non-plain-object root, `undefined`/function/symbol/circular reference, `NaN`/`±Infinity`, JS `BigInt`, binary64 overflow literal (e.g., `1e400`), nonzero-mantissa underflow to zero (e.g., `1e-400`), raw JSON Class A integer token or programmatic Python `int` not exactly representable in IEEE-754 binary64 (e.g., `9007199254740993`, `10^20 + 1`; exact §6.1 binary64 domain contract), or boolean passed where a JSON number is required.
+  5. `UNSUPPORTED_SCHEMA_VERSION`: `typeof asset.schema_version !== "string"` OR `NFC(asset.schema_version) !== "v3.0"`.
+  6. `UNKNOWN_EMBODIMENT_ID`: `typeof asset.embodiment_id !== "string"` OR `NFC(asset.embodiment_id)` not in `{"FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE", "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC"}`.
+  7. `ASSET_STRUCTURAL_SHAPE_INVALID`: **Complete recursive structural container & primitive-type verification across EVERY schema-governed node in §2.5 (extra keys ALLOWED at every node during Phase 0 so `P1`/`P0_EXTRA` evaluate in Phase 1; semantic constant values checked in Phase 1):**
+     - **Top-level `V3PlannerAsset` (14 required NFC keys):** `asset_kind: string`, `embodiment_id: string` (already validated in step 6), `epistemic_classifications: plain_object`, `governance_and_scientific_disclosures: plain_object`, `mandatory_safety_and_non_construction_disclaimer: string`, `null_control_requirements: plain_object[]`, `num_blades: finite integer number (non-boolean, Number.isInteger)`, `overall_readiness_status: string`, `parameters: plain_object[]`, `planner_categories: plain_object[]`, `projection_payload_sha256: 64-char lowercase hex string (/^[0-9a-f]{64}$/)`, `research_readiness_checklist: plain_object[]`, `schema_version: "v3.0"` (step 5), `source_provenance: plain_object`.
+     - **`EpistemicClassifications` (6 required keys):** `charter_categories: string[]`, `provenance_categories: string[]`, and all 4 boolean flags (`chatgpt_review_is_not_independent_solver_execution`, `computational_acceptance_is_not_experimental_validation`, `p3_scalar_and_nuclear_hypotheses_excluded`, `whole_body_propulsion_not_established`): `boolean`.
+     - **`GovernanceAndScientificDisclosures` (13 required keys):** `combined_uncertainty_rss_n: number | null`, `conservative_uncertainty_linear_n: number | null` *(structural `number | null` so `F1-NEG-14A` `null → 0` passes Phase 0 and is caught semantically by Phase 1 `P5`, whereas `"0"` or missing fails Phase 0)*, `contested_derivation_proof_obligations: plain_object[]` (each element recursively requiring 4 `string` keys: `audit_summary`, `disposition`, `equation_ref`, `source_contract`), 3 `boolean` flags (`covariance_exception_enabled`, `eq4_eq11_proof_obligations_preserved`, `physical_propulsion_validation_established`), and 7 `string` fields (`explorer_p2_computational_integration_status`, `p2_computational_resolution_code`, `p2_computational_resolution_display`, `qualification_mode`, `v2_ui_3d_exodus_literal_preserved`, `whole_body_thrust_code`, `whole_body_thrust_display`).
+     - **`SourceProvenanceAsset` (9 required keys):** `computational_outputs_ingested: boolean`, `frozen_kernel_blobs: plain_object` (recursively requiring all 4 frozen blob keys as `string`), `p2_r18_documentary_citation: plain_object` (recursively requiring 4 `string` keys: `canonical_payload_sha256`, `evidence_path`, `raw_file_sha256`, `review_url`), and 6 `string` fields (`patent_geometry_source_blob_sha1`, `patent_geometry_source_path`, `repository`, `source_commit_sha`, `v3_spec_blob_sha1`, `v3_spec_path`). *(For `V3ResearchPlanExport` validation in `V3-D`, `SourceProvenanceExport` additionally requires 10th key `planner_asset_projection_sha256: 64-hex lowercase string`.)*
+     - **Every `parameters[i]` (`PlannerParameterRecord`, 18 required keys):** 8 `string` keys (`display_value`, `known_limitations`, `missing_info_status`, `name`, `provenance_category`, `source_citation`, `symbol`, `units`), 2 `boolean` keys (`blocks_physical_specification`, `is_override_from_source_reference_nominal`), 4 `number | null` keys (`model_consumed_si`, `patent_nominal_si`, `planner_value_si`, `source_reference_nominal_si`), 2 `string[]` keys (`charter_categories`, `planner_categories`), and 2 nullable nested plain objects:
+       - `override_context`: `null` OR `plain_object` recursively requiring 4 keys (`consumed_value_si: number`, `embodiment_id: string`, `override_reason: string`, `source_reference_nominal_si: number`),
+       - `modeling_surrogate_disclosure`: `null` OR `plain_object` recursively requiring 4 keys (`note: string`, `surrogate_scope: string`, `surrogate_value_si: number`, `units: string`).
+     - **Every `planner_categories[i]` (`PlannerCategoryRecord`, 6 required keys):** 4 `string` keys (`category_id`, `category_label`, `missing_input_and_safety_boundary`, `recorded_scope_summary`) and 2 `string[]` keys (`linked_control_ids`, `linked_symbols`).
+     - **Every `null_control_requirements[i]` (`NullControlPlanRecord`, 14 required keys):** 1 `string | null` key (`case_specific_2d_model_caveat`), 10 `string` keys (`control_id`, `control_name`, `h0_prediction`, `h1_prediction`, `h2_confounder_signature`, `non_unique_inference_qualification`, `observable_and_units`, `pre_test_evidence_requirement`, `uncertainty_requirement`, `unresolved_question`), and 3 `string[]` keys (`linked_missing_parameters`, `primary_confounders`, `required_co_controls`). *(Consequently, `NC-VAC.primary_confounders = null` fails safely here with `ASSET_STRUCTURAL_SHAPE_INVALID` and `digest_computable: false` before Phase 1 ever touches `primary_confounders`!)*
+     - **Every `research_readiness_checklist[i]` (`ResearchReadinessItem`, 9 required keys):** 1 `boolean` key (`blocks_experimental_interpretation`), 6 `string` keys (`charter_category`, `evidence_realm`, `item_id`, `readiness_status`, `summary`, `title`), and 2 `string[]` keys (`linked_control_ids`, `linked_symbols`).
+  - **Explicit Phase-0 Safety & Continuation Guarantee:** Phase 0 verifies every required key and recursive container/primitive type across the entire asset without rejecting unexpected extra keys or tampered semantic constant literals (`combined_uncertainty_rss_n: 0`, `p2_computational_resolution_code: "RESOLVED"`, `num_blades: 1` on `FIG_21`). Consequently, **whenever Phase 0 passes, (a) the entire asset is guaranteed safely traversable by every Phase-1 predicate with ZERO null-dereference or type errors, (b) `embodiment_id` is validated, and (c) the asset is guaranteed canonically serializable under `V3-CANON-JSON-1.0` (`digest_computable === true`).**
 
 - **Phase 1 — Non-Short-Circuiting Authoritative Semantic Predicates (`P1`, `P0_EXTRA`, `P2`–`P7`; `digest_computable: true`):**
-  Let `AUTH = AUTH_BY_EMBODIMENT[asset.embodiment_id]` and `OTHER_AUTH = AUTH_BY_EMBODIMENT[other_embodiment_id]`. ALL predicates below execute unconditionally without early return and insert every triggered code into set `E`:
-  - **`P1` (`UNAUTHORIZED_P2_COMPUTATIONAL_FIELD`):** Recursively traverses every object at every nesting depth in `asset`; fires iff any object contains a key whose NFC form is in `FORBIDDEN_P2_COMPUTATIONAL_KEYS` (exact 21-key deny-list: `partial_diagnostic_rss_n`, `partial_diagnostic_linear_n`, `partial_diagnostic_components_n`, `partial_diagnostic_rss_display`, `partial_diagnostic_linear_display`, `partial_budget_status`, `physical_discrimination_target_n`, `blade_force_n`, `ground_force_n`, `dielectric_force_n`, `wall_reaction_n`, `h1_force_n`, `solver_residual_n`, `mesh_discretization_n`, `domain_clearance_n`, `axial_grid_sensitivity_estimate_n`, `discrete_momentum_closure_n`, `solver_linear_algebra_n`, `force_budget`, `convergence_metrics`, `p2_solver_results`).
-  - **`P0_EXTRA` (`UNEXPECTED_EXTRA_KEY`):** Traverses every schema-governed object in `asset`; fires iff any object contains a key `k` NOT in that interface's closed allowed-key set (§2.5) **AND** `NFC(k) ∉ FORBIDDEN_P2_COMPUTATIONAL_KEYS`.
-    - **Suppression Rule S1:** Keys in `FORBIDDEN_P2_COMPUTATIONAL_KEYS` are owned exclusively by `P1` and NEVER also trigger `UNEXPECTED_EXTRA_KEY`. All subsequent semantic predicates (`P3`, `P4`, `P5`, `P6`, `P7`) project each object onto its closed allowed-key set before field comparison so an injected extra key never spuriously triggers a content-tampering code.
-  - **`P2` (`BLADE_COUNT_MISMATCH`):** Fires iff `asset.num_blades !== AUTH.num_blades`.
-  - **`P3` (`SOURCE_PROVENANCE_MISMATCH`):** Fires iff closed projection of `asset.source_provenance` does not deep-equal `AUTH.source_provenance` (including exact `repository`, pinned `source_commit_sha`, pinned `v3_spec_blob_sha1`, `patent_geometry_source_blob_sha1 === "18ae4dc40c59dbaaa6a985c6260f9435daa4e272"`, `computational_outputs_ingested === false`, documentary R18 hashes, and all 4 frozen kernel/spec blobs).
-  - **`P4` (Authoritative 19-Record Parameter Table — 6 Sub-Predicates with Explicit Overlap & Suppression Rules):**
-    Let `SYM_ORDER` be the 19 canonical symbols (§2.4), `OMITTED_SYMS = {"r_tip", "tan_delta", "D_enclosure", "wiring_geometry"}`, and `EMBODIMENT_DIFF_SYMS = {"W_base", "epsilon_r"}`.
-    - **`P4a` (`PARAMETER_SET_CARDINALITY_OR_IDENTITY_INVALID`):** Fires iff `asset.parameters.length !== 19` OR `set(p.symbol) !== set(SYM_ORDER)` (missing, duplicate, or unknown symbol).
+  Let `AUTH = AUTH_BY_EMBODIMENT[NFC(asset.embodiment_id)]` and `OTHER_AUTH = AUTH_BY_EMBODIMENT[other_embodiment_id]`. ALL predicates below execute unconditionally without early return, use `v3StructurallyEqual` and `projectClosed` (§2.6.0) for every structured comparison, and insert every triggered code into set `E`:
+  - **`P1` (`UNAUTHORIZED_P2_COMPUTATIONAL_FIELD`):** Recursively traverses every plain object (and array element) at every nesting depth in `asset`; fires iff any object contains a key whose NFC form is in `FORBIDDEN_P2_COMPUTATIONAL_KEYS` (exact 21-key deny-list: `partial_diagnostic_rss_n`, `partial_diagnostic_linear_n`, `partial_diagnostic_components_n`, `partial_diagnostic_rss_display`, `partial_diagnostic_linear_display`, `partial_budget_status`, `physical_discrimination_target_n`, `blade_force_n`, `ground_force_n`, `dielectric_force_n`, `wall_reaction_n`, `h1_force_n`, `solver_residual_n`, `mesh_discretization_n`, `domain_clearance_n`, `axial_grid_sensitivity_estimate_n`, `discrete_momentum_closure_n`, `solver_linear_algebra_n`, `force_budget`, `convergence_metrics`, `p2_solver_results`).
+  - **`P0_EXTRA` (`UNEXPECTED_EXTRA_KEY`):** Recursively traverses every schema-governed object in `asset` (top-level asset, `epistemic_classifications`, `governance_and_scientific_disclosures`, every `contested_derivation_proof_obligations[i]`, `source_provenance`, `frozen_kernel_blobs`, `p2_r18_documentary_citation`, every `parameters[i]`, non-null `override_context`, non-null `modeling_surrogate_disclosure`, every `planner_categories[i]`, every `null_control_requirements[i]`, every `research_readiness_checklist[i]`); fires iff any schema-governed object contains a key `k` whose NFC form is NOT in that interface's closed allowed-key set (§2.5) **AND** `NFC(k) ∉ FORBIDDEN_P2_COMPUTATIONAL_KEYS`.
+    - **Suppression Rule S1:** Keys in `FORBIDDEN_P2_COMPUTATIONAL_KEYS` are owned exclusively by `P1` and NEVER also trigger `UNEXPECTED_EXTRA_KEY`. All subsequent semantic predicates (`P3`, `P4`, `P5`, `P6`, `P7`) apply recursive `projectClosed` (§2.6.0) before field comparison so an injected extra key never spuriously triggers a content-tampering code.
+  - **`P2` (`BLADE_COUNT_MISMATCH`):** Fires iff `not v3StructurallyEqual(asset.num_blades, AUTH.num_blades)`.
+  - **`P3` (`SOURCE_PROVENANCE_MISMATCH`):** Fires iff `not v3StructurallyEqual(projectClosed(asset.source_provenance, SourceProvenanceAsset), AUTH.source_provenance)` (verifying exact `repository`, pinned `source_commit_sha`, pinned `v3_spec_blob_sha1`, `patent_geometry_source_blob_sha1 === "18ae4dc40c59dbaaa6a985c6260f9435daa4e272"`, `computational_outputs_ingested === false`, documentary R18 hashes, and all 4 frozen kernel/spec blobs).
+  - **`P4` (Authoritative 19-Record Parameter Table — 6 Sub-Predicates with Recursive Structural Equality & Explicit Overlap/Suppression Rules):**
+    Let `SYM_ORDER` be the 19 canonical symbols (§2.4), `OMITTED_SYMS = {"r_tip", "tan_delta", "D_enclosure", "wiring_geometry"}`, and `EMBODIMENT_DIFF_SYMS = {"W_base", "epsilon_r"}`. All string symbols/arrays are compared in NFC form and guaranteed safe `string`/`string[]` by Phase 0:
+    - **`P4a` (`PARAMETER_SET_CARDINALITY_OR_IDENTITY_INVALID`):** Fires iff `asset.parameters.length !== 19` OR `set(NFC(p.symbol) for p in asset.parameters) !== set(SYM_ORDER)` (missing, duplicate, or unknown symbol).
     - **`P4b` (`ARRAY_ORDER_OR_SET_INVALID`):** Fires iff:
-      1. `P4a` did NOT fire AND `[p.symbol for p in asset.parameters] !== SYM_ORDER` (**Suppression Rule S2:** parameter-order check is suppressed whenever `P4a` fires because symbol identity is already broken); OR
-      2. Any fixed-order top-level array (`planner_categories`, `null_control_requirements`, `research_readiness_checklist`) has the exact required ID set in the wrong canonical order; OR
-      3. Any set-valued string array (`charter_categories`, `planner_categories`, `linked_symbols`, `linked_control_ids`, `primary_confounders`, `linked_missing_parameters`, `required_co_controls`) is not strictly ASCII-sorted and duplicate-free.
-    - **`P4c` (`UNKNOWN_PARAMETER_COERCED`):** Evaluates each record `p` with `p.symbol ∈ OMITTED_SYMS`. Fires iff ANY of the 9 omitted-unknown fields (`P4c_OWNED = {provenance_category, planner_value_si, source_reference_nominal_si, patent_nominal_si, model_consumed_si, display_value, missing_info_status, blocks_physical_specification, modeling_surrogate_disclosure}`) differs from `AUTH[p.symbol]`.
-    - **`P4d` (`OVERRIDE_EPISTEMIC_INHERITANCE_VIOLATION`):** Evaluates each record `p` with `p.symbol ∈ SYM_ORDER`. Fires iff:
-      - (`p.is_override_from_source_reference_nominal === true` AND (`p.provenance_category === "PATENT_EXPLICIT_VALUE"` OR `"WHAT-IF PARAMETER" ∉ p.charter_categories` OR `p.override_context === null`)), OR
-      - (`p.is_override_from_source_reference_nominal === false` AND `p.override_context !== null`), OR
-      - (`p.symbol ∉ OMITTED_SYMS` AND `p.model_consumed_si !== p.source_reference_nominal_si` AND `p.is_override_from_source_reference_nominal !== true`).
-    - **`P4e` (`EMBODIMENT_PARAMETER_MISMATCH`):** Evaluates each record `p` with `p.symbol ∈ EMBODIMENT_DIFF_SYMS` (`W_base`, `epsilon_r`). Fires iff `p` (closed projection) differs from `AUTH[p.symbol]` AND ANY of: `p.planner_value_si === OTHER_AUTH[p.symbol].planner_value_si`, `p.model_consumed_si === OTHER_AUTH[p.symbol].model_consumed_si`, `(p.override_context !== null && p.override_context.embodiment_id !== asset.embodiment_id)`, or `(p.is_override_from_source_reference_nominal === OTHER_AUTH[p.symbol].is_override_from_source_reference_nominal && p.is_override_from_source_reference_nominal !== AUTH[p.symbol].is_override_from_source_reference_nominal)`. Owns the 5 embodiment-differing fields `P4e_OWNED = {planner_value_si, model_consumed_si, display_value, is_override_from_source_reference_nominal, override_context}`.
+      1. `P4a` did NOT fire AND `[NFC(p.symbol) for p in asset.parameters] !== SYM_ORDER` (**Suppression Rule S2:** parameter-order check is suppressed whenever `P4a` fires because symbol identity is already broken); OR
+      2. Any fixed-order top-level array (`planner_categories` [9], `null_control_requirements` [6], `research_readiness_checklist` [6]) has the exact required ID set in the wrong canonical order (safe even if missing/duplicate/extra records exist, because those fail `P6`/`P7` rather than crashing `P4b`); OR
+      3. Any set-valued string array across all Phase-0-validated records (`parameters[*].charter_categories`, `parameters[*].planner_categories`, `planner_categories[*].linked_symbols`, `planner_categories[*].linked_control_ids`, `null_control_requirements[*].primary_confounders`, `null_control_requirements[*].linked_missing_parameters`, `null_control_requirements[*].required_co_controls`, `research_readiness_checklist[*].linked_symbols`, `research_readiness_checklist[*].linked_control_ids`) is not strictly ASCII-sorted (`arr[i] < arr[i+1]` for all `i`) and duplicate-free.
+    - **`P4c` (`UNKNOWN_PARAMETER_COERCED`):** For each `p` with `NFC(p.symbol) ∈ OMITTED_SYMS`, let `pc = projectClosed(p, PlannerParameterRecord)`. Fires iff for ANY field `k ∈ P4c_OWNED = {provenance_category, planner_value_si, source_reference_nominal_si, patent_nominal_si, model_consumed_si, display_value, missing_info_status, blocks_physical_specification, modeling_surrogate_disclosure}`, `not v3StructurallyEqual(pc[k], AUTH[sym][k])`.
+    - **`P4d` (`OVERRIDE_EPISTEMIC_INHERITANCE_VIOLATION`):** For each `p` with `NFC(p.symbol) ∈ SYM_ORDER`, let `pc = projectClosed(p, PlannerParameterRecord)`. Fires iff:
+      - (`pc.is_override_from_source_reference_nominal === true` AND (`NFC(pc.provenance_category) === "PATENT_EXPLICIT_VALUE"` OR `"WHAT-IF PARAMETER" ∉ [NFC(c) for c in pc.charter_categories]` OR `pc.override_context === null`)), OR
+      - (`pc.is_override_from_source_reference_nominal === false` AND `pc.override_context !== null`), OR
+      - (`sym ∉ OMITTED_SYMS` AND `not v3StructurallyEqual(pc.model_consumed_si, pc.source_reference_nominal_si)` AND `pc.is_override_from_source_reference_nominal !== true`).
+    - **`P4e` (`EMBODIMENT_PARAMETER_MISMATCH`):** For each `p` with `NFC(p.symbol) ∈ EMBODIMENT_DIFF_SYMS` (`W_base`, `epsilon_r`), let `pc = projectClosed(p, PlannerParameterRecord)`. Fires iff `not v3StructurallyEqual(pc, AUTH[sym])` AND ANY of: `v3StructurallyEqual(pc.planner_value_si, OTHER_AUTH[sym].planner_value_si)`, `v3StructurallyEqual(pc.model_consumed_si, OTHER_AUTH[sym].model_consumed_si)`, `(pc.override_context !== null && NFC(pc.override_context.embodiment_id) !== NFC(asset.embodiment_id))`, or `(pc.is_override_from_source_reference_nominal === OTHER_AUTH[sym].is_override_from_source_reference_nominal && pc.is_override_from_source_reference_nominal !== AUTH[sym].is_override_from_source_reference_nominal)`. Owns the 5 embodiment-differing fields `P4e_OWNED = {planner_value_si, model_consumed_si, display_value, is_override_from_source_reference_nominal, override_context}`.
     - **`P4f` (`PARAMETER_TABLE_TAMPERED`):** Fires iff EITHER:
       1. **Category-Count Drift:** `P4a` did NOT fire (**Suppression Rule S4:** suppressed when `P4a` fires so pure missing/duplicate/extra-symbol mutations do not also emit spurious `PARAMETER_TABLE_TAMPERED`) AND provenance-category counts across `asset.parameters` do not equal `(7 PATENT_EXPLICIT_VALUE, 3 DERIVED_FROM_PATENT, 2 EXTERNAL_ESTIMATE_FOR_UNSPECIFIED, 3 MODELING_ASSUMPTION, 4 PATENT_OMITTED_UNKNOWN)`; OR
-      2. **Residual Per-Record Field Tampering (**Suppression Rule S3**):** For some `p` with `p.symbol ∈ SYM_ORDER`, there exists a closed field `k` NOT in `owned(p)` where `p[k] !== AUTH[p.symbol][k]`, where `owned(p)` is the union of `P4c_OWNED` (iff `P4c` fired on `p`) and `P4e_OWNED` (iff `P4e` fired on `p`). *(Note: `P4d` does NOT suppress `P4f`, so tampering `V` into an illegal patent-explicit override deterministically reports BOTH `OVERRIDE_EPISTEMIC_INHERITANCE_VIOLATION` AND `PARAMETER_TABLE_TAMPERED`.)*
-  - **`P5` (`GOVERNANCE_DISCLOSURE_TAMPERED`):** Fires iff closed projection of `asset.governance_and_scientific_disclosures` (including the 2-item `contested_derivation_proof_obligations` array for Eq. 4 & Eq. 11) does not deep-equal `AUTH.governance_and_scientific_disclosures`.
-  - **`P6` (`NULL_CONTROL_LINKAGE_TAMPERED`):** Fires iff closed projection of `asset.null_control_requirements` (all 6 records, 14 fields each, including `NC-WALL` caveats and non-unique inference qualifications) does not deep-equal `AUTH.null_control_requirements`.
-  - **`P7` (`MANDATORY_DISCLAIMER_OR_EPISTEMIC_TAMPERED`):** Fires iff any of `asset_kind`, `overall_readiness_status`, `mandatory_safety_and_non_construction_disclaimer`, closed `epistemic_classifications`, closed `planner_categories` (9 records), or closed `research_readiness_checklist` (6 records) differs from `AUTH`.
+      2. **Residual Per-Record Field Tampering (Suppression Rule S3 — Recursive Structural Equality):** For some `p` with `sym = NFC(p.symbol) ∈ SYM_ORDER`, let `pc = projectClosed(p, PlannerParameterRecord)`. There exists a closed `PlannerParameterRecord` key `k` NOT in `owned(p)` such that **`not v3StructurallyEqual(pc[k], AUTH[sym][k])`**, where `owned(p)` is the union of `P4c_OWNED` (iff `P4c` fired on `p`) and `P4e_OWNED` (iff `P4e` fired on `p`). *(Explicitly replaces JS reference inequality `!==`; separately parsed arrays/objects with equal contents compare `true` on all 19/19 records. Note: `P4d` does NOT suppress `P4f`, so tampering `V` into an illegal patent-explicit override deterministically reports BOTH `OVERRIDE_EPISTEMIC_INHERITANCE_VIOLATION` AND `PARAMETER_TABLE_TAMPERED`.)*
+  - **`P5` (`GOVERNANCE_DISCLOSURE_TAMPERED`):** Fires iff `not v3StructurallyEqual(projectClosed(asset.governance_and_scientific_disclosures, GovernanceAndScientificDisclosures), AUTH.governance_and_scientific_disclosures)` (including the 2-item `contested_derivation_proof_obligations` array for Eq. 4 & Eq. 11).
+  - **`P6` (`NULL_CONTROL_LINKAGE_TAMPERED`):** Fires iff `not v3StructurallyEqual(projectClosed(asset.null_control_requirements, NullControlPlanRecord[]), AUTH.null_control_requirements)` (all 6 records, 14 fields each, including `NC-WALL` caveats and non-unique inference qualifications).
+  - **`P7` (`MANDATORY_DISCLAIMER_OR_EPISTEMIC_TAMPERED`):** Fires iff ANY of: `not v3StructurallyEqual(asset.asset_kind, AUTH.asset_kind)`, `not v3StructurallyEqual(asset.overall_readiness_status, AUTH.overall_readiness_status)`, `not v3StructurallyEqual(asset.mandatory_safety_and_non_construction_disclaimer, MANDATORY_SAFETY_AND_NON_CONSTRUCTION_DISCLAIMER)` (compared against the independently normative §1.5 constant, NEVER read from the untrusted payload), `not v3StructurallyEqual(projectClosed(asset.epistemic_classifications, EpistemicClassifications), AUTH.epistemic_classifications)`, `not v3StructurallyEqual(projectClosed(asset.planner_categories, PlannerCategoryRecord[]), AUTH.planner_categories)`, or `not v3StructurallyEqual(projectClosed(asset.research_readiness_checklist, ResearchReadinessItem[]), AUTH.research_readiness_checklist)`.
 
 - **Phase 2 — Non-Short-Circuiting Pinned Embodiment Digest Check (`P8`; `digest_computable: true`):**
-  Constructs the preimage object by omitting ONLY top-level `projection_payload_sha256` (preserving all other keys including any injected extra keys or tampered values), serializes with `V3-CANON-JSON-1.0`, computes lowercase 64-hex SHA-256 (`computed_sha`), and emits `PROJECTION_DIGEST_MISMATCH` iff `computed_sha !== asset.projection_payload_sha256` OR `computed_sha !== PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT[asset.embodiment_id]`.
+  Constructs the preimage object by omitting ONLY top-level `projection_payload_sha256` (preserving all other keys including any injected extra keys or tampered values), serializes with `V3-CANON-JSON-1.0`, computes lowercase 64-hex SHA-256 (`computed_sha`), and emits `PROJECTION_DIGEST_MISMATCH` iff `computed_sha !== NFC(asset.projection_payload_sha256)` OR `computed_sha !== PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT[NFC(asset.embodiment_id)]`.
 
-#### 2.6.3 Bundle-Level Validation Algorithm (`validateV3PlannerBundleJsonText`)
+#### 2.6.3 Bundle-Level Validation Algorithm (`validateV3PlannerBundleJsonText`) — Zero Partial Acceptance
 
-1. If `rawText` is `null`, `undefined`, non-string, or empty/whitespace-only: short-circuit with `primary_error_code = "BUNDLE_UNAVAILABLE"`, `errors = ["BUNDLE_UNAVAILABLE"]` (maps UI to `UNAVAILABLE` state).
+1. If `rawText` is `null`, `undefined`, non-string, or empty/whitespace-only: short-circuit with `ok: false, primary_error_code: "BUNDLE_UNAVAILABLE", errors: ["BUNDLE_UNAVAILABLE"], assets: {}` (maps UI to `UNAVAILABLE` state).
 2. Run Phase-0 strict JSON text parser (`RAW_DUPLICATE_JSON_KEY`, `NORMALIZED_KEY_COLLISION`, `INVALID_UNICODE_SURROGATE`, `INVALID_NON_FINITE_OR_TYPE`). Short-circuit on failure.
-3. Verify `schema_version === "v3.0"` (`UNSUPPORTED_SCHEMA_VERSION`).
-4. Verify exact closed 4-key bundle envelope (`assets_by_embodiment` plain object, `bundle_kind === "V3_PLANNER_DUAL_EMBODIMENT_BUNDLE"`, `default_embodiment_id === "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE"`, `schema_version === "v3.0"`); short-circuit on mismatch with `BUNDLE_STRUCTURAL_SHAPE_INVALID`.
+3. Verify `typeof bundle.schema_version === "string" && NFC(bundle.schema_version) === "v3.0"` (`UNSUPPORTED_SCHEMA_VERSION`).
+4. Verify exact closed 4-key bundle envelope (`assets_by_embodiment` plain object, `NFC(bundle_kind) === "V3_PLANNER_DUAL_EMBODIMENT_BUNDLE"`, `NFC(default_embodiment_id) === "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE"`, `NFC(schema_version) === "v3.0"`, no extra top-level bundle keys); short-circuit on mismatch with `BUNDLE_STRUCTURAL_SHAPE_INVALID`.
 5. Check required embodiment key set `REQ = {"FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE", "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC"}` (non-short-circuiting):
-   - If `REQ` is not a subset of `keys(assets_by_embodiment)`: add `BUNDLE_REQUIRED_EMBODIMENT_MISSING`.
-   - If `keys(assets_by_embodiment)` is not a subset of `REQ`: add `BUNDLE_UNEXPECTED_EMBODIMENT_KEY`.
-   - For each valid key `K ∈ keys(assets_by_embodiment) ∩ REQ`:
-     - If `assets_by_embodiment[K]` is a plain object AND `assets_by_embodiment[K].embodiment_id !== K`: add `BUNDLE_EMBODIMENT_KEY_MISMATCH`.
+   - If `REQ` is not a subset of `NFC_keys(assets_by_embodiment)`: add `BUNDLE_REQUIRED_EMBODIMENT_MISSING`.
+   - If `NFC_keys(assets_by_embodiment)` is not a subset of `REQ`: add `BUNDLE_UNEXPECTED_EMBODIMENT_KEY`.
+   - For each valid key `K ∈ NFC_keys(assets_by_embodiment) ∩ REQ` (in sorted order):
+     - If `assets_by_embodiment[K]` is a plain object AND `typeof assets_by_embodiment[K].embodiment_id === "string"` AND `NFC(assets_by_embodiment[K].embodiment_id) !== K`: add `BUNDLE_EMBODIMENT_KEY_MISMATCH`.
      - Run `validateV3PlannerAssetObject(assets_by_embodiment[K])`, record under `result.assets[K]`, and union its `errors` into bundle `errors`.
-6. Compute `ok = (errors.length === 0)`, sort `errors` in ASCII order, and select `primary_error_code` by the single total precedence rank below.
+6. Compute `ok = (errors.length === 0)`, sort `errors` in ASCII order, and select `primary_error_code` by the single total precedence rank below. **Zero Partial Acceptance Rule:** If `ok === false` (even when one embodiment passes and the other fails), the **entire bundle is rejected fail-closed**, the UI MUST enter `INVALID` state (clearing all numeric content and disabling exports), and NO asset from the invalid bundle may be rendered, exported, or consumed.
 
 #### 2.6.4 Single Total Error Precedence Rank (All 26 Error Codes — Phase 0 + Bundle + Phase 1 + Phase 2)
 
 `1. BUNDLE_UNAVAILABLE` > `2. RAW_DUPLICATE_JSON_KEY` > `3. NORMALIZED_KEY_COLLISION` > `4. INVALID_UNICODE_SURROGATE` > `5. INVALID_NON_FINITE_OR_TYPE` > `6. UNSUPPORTED_SCHEMA_VERSION` > `7. BUNDLE_STRUCTURAL_SHAPE_INVALID` > `8. BUNDLE_REQUIRED_EMBODIMENT_MISSING` > `9. BUNDLE_UNEXPECTED_EMBODIMENT_KEY` > `10. BUNDLE_EMBODIMENT_KEY_MISMATCH` > `11. UNKNOWN_EMBODIMENT_ID` > `12. ASSET_STRUCTURAL_SHAPE_INVALID` > `13. UNAUTHORIZED_P2_COMPUTATIONAL_FIELD` > `14. UNEXPECTED_EXTRA_KEY` > `15. BLADE_COUNT_MISMATCH` > `16. SOURCE_PROVENANCE_MISMATCH` > `17. EMBODIMENT_PARAMETER_MISMATCH` > `18. PARAMETER_SET_CARDINALITY_OR_IDENTITY_INVALID` > `19. ARRAY_ORDER_OR_SET_INVALID` > `20. UNKNOWN_PARAMETER_COERCED` > `21. OVERRIDE_EPISTEMIC_INHERITANCE_VIOLATION` > `22. PARAMETER_TABLE_TAMPERED` > `23. GOVERNANCE_DISCLOSURE_TAMPERED` > `24. NULL_CONTROL_LINKAGE_TAMPERED` > `25. MANDATORY_DISCLAIMER_OR_EPISTEMIC_TAMPERED` > `26. PROJECTION_DIGEST_MISMATCH`.
 
-### 2.7 Audited Concrete Asset & Bundle Acceptance Fixtures (`V3S-R3-F1` Remediated; Future Slice `V3-A`)
+### 2.7 Audited Concrete Asset & Bundle Acceptance Fixtures (`V3S-R4-F1` Remediated; Future Slice `V3-A`)
 
-Every fixture below represents a **single concrete mutation** (all compound R3 mutations split into separate fixtures) evaluated through the **exact same single production algorithm (§2.6.2–§2.6.3)** with **ZERO test-only bypasses**:
+Every fixture below represents a concrete input or mutation evaluated through the **exact same single production algorithm (§2.6.0–§2.6.3)** with **ZERO test-only bypasses**, independently reproduced identically in both Python 3.12.2 and Node.js v22.23.1:
 
-#### Table 2.7A — Single-Asset Fixtures (`28` Concrete Cases: `2` Positive + `26` Negative)
+#### Table 2.7A — Single-Asset Fixtures (`40` Concrete Cases: `4` Positive + `36` Negative)
 
 | Fixture ID | Concrete Input / Mutation (Baseline = Valid Complete `FIG_21` Asset Unless Noted) | `ok` | `digest_computable` | Exact `primary_error_code` | Exact `errors` Set (ASCII-Sorted) |
 | --- | --- | --- | --- | --- | --- |
 | **`F1-POS-FIG21`** | Complete canonical `FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE` asset (`num_blades=9`, `W_base=0.05715`, `epsilon_r=3.8`) | `true` | `true` | `null` | `[]` |
 | **`F1-POS-FIGS48`** | Complete canonical `FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC` asset (`num_blades=1`, `W_base=0.03`, `epsilon_r=1`) | `true` | `true` | `null` | `[]` |
+| **`F1-POS-FIG21-PARSED`** | Separately parsed deep copy (`JSON.parse(JSON.stringify(FIG_21))` / `json.loads(json.dumps(FIG_21))`) with distinct array/object references across all 19/19 parameters (`V3S-R4-F1`) | `true` | `true` | `null` | `[]` |
+| **`F1-POS-FIGS48-PARSED`** | Separately parsed deep copy of `FIGS_4_TO_8` with distinct array/object references and reordered non-canonical object key insertion order (`V3S-R4-F1`) | `true` | `true` | `null` | `[]` |
 | **`F1-NEG-01`** | Alter `V.planner_value_si` (`25000 → 30000`), copied hashes unchanged | `false` | `true` | `PARAMETER_TABLE_TAMPERED` | `["PARAMETER_TABLE_TAMPERED", "PROJECTION_DIGEST_MISMATCH"]` |
 | **`F1-NEG-02`** | Reclassify `r_tip` to `MODELING_ASSUMPTION`, numeric `0` (`planner_value_si`, `model_consumed_si`, `source_reference_nominal_si`), `display_value: "0 m"`, `missing_info_status: "MODELING_ASSUMPTION_UNBOUNDED"`, `blocks_physical_specification: false`, `charter_categories: ["WHAT-IF PARAMETER"]` *(changes category counts 7/3/2/3/4→7/3/2/4/3 & charter)* | `false` | `true` | `UNKNOWN_PARAMETER_COERCED` | `["PARAMETER_TABLE_TAMPERED", "PROJECTION_DIGEST_MISMATCH", "UNKNOWN_PARAMETER_COERCED"]` |
 | **`F1-NEG-03`** | Coerce ONLY `D_enclosure.planner_value_si` from `null` to `0.025` *(all non-P4c fields & category counts intact; Rule S3)* | `false` | `true` | `UNKNOWN_PARAMETER_COERCED` | `["PROJECTION_DIGEST_MISMATCH", "UNKNOWN_PARAMETER_COERCED"]` |
@@ -590,17 +621,28 @@ Every fixture below represents a **single concrete mutation** (all compound R3 m
 | **`F1-NEG-16`** | Phase-0 structural failure: delete top-level `parameters` key | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
 | **`F1-NEG-17`** | Phase-0 unknown embodiment: set `embodiment_id = "FIG_99_UNKNOWN"` | `false` | `false` | `UNKNOWN_EMBODIMENT_ID` | `["UNKNOWN_EMBODIMENT_ID"]` |
 | **`F1-NEG-18`** | Phase-0 unsupported schema: set `schema_version = "v9.0"` | `false` | `false` | `UNSUPPORTED_SCHEMA_VERSION` | `["UNSUPPORTED_SCHEMA_VERSION"]` |
+| **`F1-NEG-19A`** | Nested null array (`V3S-R4-F1`): set `NC-VAC.primary_confounders = null` *(fails safely in Phase 0 before `P4b`)* | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19B`** | Nested missing key (`V3S-R4-F1`): delete `source_provenance.p2_r18_documentary_citation.review_url` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19C`** | Nested wrong-typed nullable object field (`V3S-R4-F1`): set `W_base.override_context.consumed_value_si = "0.05715"` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19D`** | Nested wrong-typed epistemic field (`V3S-R4-F1`): set `epistemic_classifications.whole_body_propulsion_not_established = "true"` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19E`** | Nested wrong-typed governance field (`V3S-R4-F1`): set `governance_and_scientific_disclosures.combined_uncertainty_rss_n = "0"` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19F`** | Nested null readiness array (`V3S-R4-F1`): set `research_readiness_checklist[0].linked_control_ids = null` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-19G`** | Nested wrong-typed surrogate field (`V3S-R4-F1`): set `D_enclosure.modeling_surrogate_disclosure.surrogate_value_si = "0.025"` | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-20A`** | Compound fatal Phase-0 (`V3S-R4-F1`): `schema_version = "v9.0"` + `embodiment_id = "FIG_99_UNKNOWN"` + delete `parameters` *(deterministic earliest Phase-0 gate)* | `false` | `false` | `UNSUPPORTED_SCHEMA_VERSION` | `["UNSUPPORTED_SCHEMA_VERSION"]` |
+| **`F1-NEG-20B`** | Compound fatal Phase-0 + Phase-1/2 (`V3S-R4-F1`): `NC-VAC.primary_confounders = null` + top-level `"blade_force_n": -0.5` + `num_blades = 1` *(Phase 0 short-circuits safely)* | `false` | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
+| **`F1-NEG-20C`** | Compound fatal raw JSON duplicate key + nested null array (`V3S-R4-F1`): raw duplicate top-level `"num_blades"` key + `NC-VAC.primary_confounders = null` *(JSON text entrypoint)* | `false` | `false` | `RAW_DUPLICATE_JSON_KEY` | `["RAW_DUPLICATE_JSON_KEY"]` |
 
-#### Table 2.7B — Bundle-Level Fixtures (`6` Concrete Cases: `1` Positive + `5` Negative)
+#### Table 2.7B — Bundle-Level Fixtures (`7` Concrete Cases: `1` Positive + `6` Negative)
 
 | Fixture ID | Concrete Bundle Input / Mutation | `ok` | Exact `primary_error_code` | Exact `errors` Set (ASCII-Sorted) |
 | --- | --- | --- | --- | --- |
-| **`B-POS-01`** | Complete `V3PlannerBundle` JSON text containing both valid `FIG_21` and `FIGS_4_TO_8` assets under matching keys | `true` | `null` | `[]` |
+| **`B-POS-01`** | Complete `V3PlannerBundle` JSON text containing both valid `FIG_21` and `FIGS_4_TO_8` assets under matching keys (separately parsed) | `true` | `null` | `[]` |
 | **`B-NEG-01`** | Omit `FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC` from `assets_by_embodiment` | `false` | `BUNDLE_REQUIRED_EMBODIMENT_MISSING` | `["BUNDLE_REQUIRED_EMBODIMENT_MISSING"]` |
 | **`B-NEG-02`** | Add extra unknown key `"FIG_99"` to `assets_by_embodiment` | `false` | `BUNDLE_UNEXPECTED_EMBODIMENT_KEY` | `["BUNDLE_UNEXPECTED_EMBODIMENT_KEY"]` |
 | **`B-NEG-03`** | Key-to-inner mismatch: store valid `FIGS_4_TO_8` asset under key `assets_by_embodiment["FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE"]` | `false` | `BUNDLE_EMBODIMENT_KEY_MISMATCH` | `["BUNDLE_EMBODIMENT_KEY_MISMATCH"]` |
 | **`B-NEG-04`** | Wrong `bundle_kind: "WRONG_KIND"` | `false` | `BUNDLE_STRUCTURAL_SHAPE_INVALID` | `["BUNDLE_STRUCTURAL_SHAPE_INVALID"]` |
 | **`B-NEG-05`** | Missing / `null` / empty bundle text (`window.V3_PLANNER_DATA_RAW_JSON` absent) | `false` | `BUNDLE_UNAVAILABLE` | `["BUNDLE_UNAVAILABLE"]` |
+| **`B-NEG-06`** | Compound partial-bundle failure (`V3S-R4-F1`): valid `FIGS_4_TO_8` + malformed `FIG_21` (`NC-VAC.primary_confounders = null`) — **zero partial acceptance** | `false` | `ASSET_STRUCTURAL_SHAPE_INVALID` | `["ASSET_STRUCTURAL_SHAPE_INVALID"]` |
 
 ---
 
@@ -777,11 +819,11 @@ Allowed transitions (`INITIAL → VALID/INVALID/UNAVAILABLE`, `VALID → INVALID
 
 ---
 
-## 6. Named Serialization Profiles (`V3-CANON-JSON-1.0` & `V3-CANON-MD-1.0`), Complete Export Mapping & Six Complete Golden Fixtures (`V3S-R3-F2` Remediated)
+## 6. Named Serialization Profiles (`V3-CANON-JSON-1.0` & `V3-CANON-MD-1.0`), Binary64 Input-Domain Contract, Complete Export Mapping & Embedded Golden Fixtures (`V3S-R4-F2` Remediated)
 
-*Specification only — actual production serializers, validators, and exporters are **NOT implemented** during `V3-Spec`. Independent temporary, uncommitted Python 3.12.2 and Node.js v22.23.1 scripts verified byte-for-byte parity of all 6 complete golden fixtures and 4 edge vectors below and were deleted prior to commit.*
+*Specification only — actual production serializers, validators, and exporters are **NOT implemented** during `V3-Spec`. Independent temporary, uncommitted Python 3.12.2 and Node.js v22.23.1 harnesses (outside the tracked repository) verified byte-for-byte parity of all 6 complete embedded golden fixtures, all 4 edge vectors, the binary64 input-domain matrix, and all 47 asset/bundle validation fixtures below.*
 
-### 6.1 Named Canonical JSON Serialization Profile: `V3-CANON-JSON-1.0` (`V3-CANON-01`, `V3S-R3-F2`)
+### 6.1 Named Canonical JSON Serialization Profile & Binary64 Input-Domain Contract: `V3-CANON-JSON-1.0` (`V3-CANON-01`, `V3S-R4-F2`)
 
 **Profile Identity:** **`V3-CANON-JSON-1.0`** is a **project-specific canonical JSON profile** built on RFC 8785 (JCS) number-formatting (`ECMA-262 §6.1.6.1.20`) and string-escaping primitives, extended with mandatory Unicode NFC normalization, 2-space pretty-printing, single space after `:`, Unix LF (`\n`), and a single trailing LF (`\n`). **It is explicitly NOT unmodified compact RFC 8785.**
 
@@ -789,11 +831,19 @@ Allowed transitions (`INITIAL → VALID/INVALID/UNAVAILABLE`, `VALID → INVALID
    - **Raw Duplicate-Key Rejection (`RAW_DUPLICATE_JSON_KEY`):** Raw JSON text MUST be parsed with a duplicate-key-detecting parser (Python `object_pairs_hook` tracking seen raw keys; JS strict token pre-scanner before `JSON.parse`) — rejecting any object containing duplicate raw keys (e.g., `{"a": 1, "a": 2}`).
    - **NFC-Normalized Key-Collision Rejection (`NORMALIZED_KEY_COLLISION`):** Normalize every object key to Unicode **NFC** (`unicodedata.normalize("NFC", k)` in Python; `k.normalize("NFC")` in JS). If two distinct raw keys normalize to the same NFC string (e.g., `"\u00e9"` and `"e\u0301"`), reject fail-closed (`NORMALIZED_KEY_COLLISION`).
    - **Lone-Surrogate & Invalid-Unicode Rejection (`INVALID_UNICODE_SURROGATE`):** Reject any invalid UTF-8 byte sequence and any lone UTF-16 surrogate code point (`U+D800..U+DFFF`, e.g., `"\ud800"`, `"\udfff"`) in any object key or string value.
-   - **IEEE-754 Binary64 Input Conversion & Finite Range Domain (`INVALID_NON_FINITE_OR_TYPE`):**
-     - All numeric values belong strictly to the finite IEEE-754 binary64 floating-point domain (`|x| <= 1.7976931348623157e+308`, excluding `NaN`, `+Infinity`, `-Infinity`).
-     - When parsing JSON text, decimal numeric literals are converted to IEEE-754 binary64 using **round-to-nearest, ties-to-even** (`strtod` / Python `float()` / ECMAScript `Number()`). Any literal whose magnitude overflows binary64 to `±Infinity` (e.g., `1e400`) MUST be rejected fail-closed (`INVALID_NON_FINITE_OR_TYPE`).
-     - Finite subnormal binary64 values (down to `5e-324`) and negative zero (`-0.0`) are valid finite inputs.
-     - Exact integers passed programmatically MUST lie within exact binary64 safe-integer bounds `|n| <= 2^53 - 1` (`9007199254740991`); `BigInt`, unbounded Python `int` with `|n| > 9007199254740991`, and booleans in numeric slots MUST be rejected fail-closed (`INVALID_NON_FINITE_OR_TYPE`).
+   - **Complete IEEE-754 Binary64 Input-Domain & Representability Contract (`INVALID_NON_FINITE_OR_TYPE`, `V3S-R4-F2`):**
+     All logical numeric values belong strictly to the **finite IEEE-754 binary64 floating-point domain** (`|x| <= 1.7976931348623157e+308`, excluding `NaN`, `+Infinity`, `-Infinity`). Input handling explicitly distinguishes raw JSON tokens from programmatic values without indiscriminate safe-integer rejection and without claiming impossible lexical-origin recovery in JavaScript:
+     - **(a) Raw JSON Integer Token (`*JsonText` boundary — matches `/^-?(0|[1-9][0-9]*)$/`, no `.` and no `e`/`E`):** Parse exact mathematical integer $N$ (Python `int(tok)`; JS `BigInt(tok)` during lexical pre-scan) and binary64 value $f = \text{float64}(\text{tok})$. **ACCEPT iff** $f$ is finite AND $N$ is **exactly representable in IEEE-754 binary64 with zero rounding loss** (`int(f) == N` in Python; `Number.isFinite(f) && BigInt(f) === N` in JS — mathematically $N = 0$ or $N = \pm m \cdot 2^e$ with odd significand $1 \le m < 2^{53}, 0 \le e \le 971$).
+       - *Consequence:* Accepts `0`, `-0` (`→ "0"`), `±9007199254740991` (`±(2^53 - 1)`), `9007199254740992` (`2^53`), **`100000000000000000000`** (`10^20 = 5^{20} \cdot 2^{20}`, canonical serialization of `1e20`!), and `10000000000000000000000` (`10^22`). **Rejects** precision-losing raw integer tokens such as `9007199254740993` (`2^53 + 1`), `-9007199254740993`, `100000000000000000001` (`10^20 + 1`), `100000000000000000000000` (`10^23`), and overflowing integers (`10^309`) with `INVALID_NON_FINITE_OR_TYPE`.
+     - **(b) Raw JSON Decimal or Exponent Token (`*JsonText` boundary — contains `.` and/or `e`/`E`):** Convert to IEEE-754 binary64 via standard round-to-nearest, ties-to-even (`float(tok)` in Python; `Number(tok)` in JS).
+       - **Overflow (`±Infinity`, e.g., `1e400`, `1.7976931348623159e+308`):** REJECT fail-closed (`INVALID_NON_FINITE_OR_TYPE`).
+       - **Subnormal (`5e-324` through `2.225073858507201e-308`) & Negative Zero (`-0.0`, `-0e0`):** Finite binary64 → **ACCEPT** (`-0.0` normalizes to `"0"`; `5e-324` serializes to `"5e-324"`).
+       - **Nonzero-Mantissa Underflow to Zero (e.g., `1e-400`, `1e-324`):** If the mantissa before `e`/`E` contains at least one nonzero digit `1..9` yet converts to `±0.0` in binary64, REJECT fail-closed (`INVALID_NON_FINITE_OR_TYPE`) to prevent silent total magnitude loss; explicit zero mantissas (`0.0`, `-0.0`, `0e0`, `-0.0e+10`) are accepted and normalize to `"0"`.
+     - **(c) Programmatic Python `int` (non-`bool`):** Apply the **exact same binary64 exact-representability rule as Class (a)** — convert `f = float(n)` (catching `OverflowError` → `INVALID_NON_FINITE_OR_TYPE`) and require `math.isfinite(f) and int(f) == n`. Rejects `9007199254740993`, `10**20 + 1`, `10**400`; accepts `±9007199254740991`, `9007199254740992`, `10**20`. Booleans (`True`/`False`) in numeric slots are strictly rejected (`INVALID_NON_FINITE_OR_TYPE`).
+     - **(d) Programmatic Python `float`:** ACCEPT iff `math.isfinite(x)` (`NaN`, `+inf`, `-inf` rejected with `INVALID_NON_FINITE_OR_TYPE`).
+     - **(e) Programmatic JavaScript `Number` (Honesty Clause — Zero Impossible Lexical-Origin Claims):** ACCEPT iff `typeof x === "number" && Number.isFinite(x)` (`NaN`, `+Infinity`, `-Infinity` rejected with `INVALID_NON_FINITE_OR_TYPE`). Because ECMAScript evaluates all `Number` values into IEEE-754 binary64 *before* a callee receives them, an in-memory JS function **cannot** recover whether a caller wrote `9007199254740993` (already rounded by JS to `9007199254740992`) or `1e20` vs `100000000000000000000`. Unrounded raw-integer precision-loss rejection (`9007199254740993` → `INVALID_NON_FINITE_OR_TYPE`) is therefore **normatively enforced at the raw JSON text boundary (`*JsonText`, including browser `window.V3_PLANNER_DATA_RAW_JSON`) and on programmatic Python `int` inputs**, and is explicitly NOT claimed for already-rounded in-memory JS `Number` values.
+     - **(f) Programmatic JavaScript `BigInt` (`typeof x === "bigint"`):** Strictly **REJECTED** fail-closed (`INVALID_NON_FINITE_OR_TYPE`) in all contexts.
+     - **(g) Proof of Universal Canonical `serialize → parse → serialize` Byte Invariance:** For EVERY finite binary64 value $x$, `V3-CANON-JSON-1.0` emits either: (i) a Class (a) integer token (only when $k \le n \le 21$, in which case $x$ is already an exact binary64 integer so $N = \text{int}(x)$ satisfies $\text{int}(\text{float64}(N)) = N$ with zero rounding loss — guaranteed accepted by Class (a) and round-tripping to $x$), or (ii) a Class (b) decimal/exponent token, which `ECMA-262 §6.1.6.1.20` guarantees parses via round-to-nearest ties-to-even back to the exact same finite nonzero binary64 $x$ (no overflow, no nonzero-to-zero underflow). Hence **`serialize(parse(serialize(x))) === serialize(x)` holds unconditionally for EVERY finite binary64 value $x$**, including `-0.0 → "0"`, `1e20 → "100000000000000000000"`, `1e21 → "1e+21"`, `1e-6 → "0.000001"`, `1e-7 → "1e-7"`, `5e-324 → "5e-324"`, and `1.7976931348623157e+308`.
 2. **Exact String Escaping & UTF-8 Encoding:**
    - Normalize every string key and string value to Unicode **NFC**; encode as **UTF-8 without BOM**.
    - Escape **ONLY**: `U+0022` (`"`) → `\"`, `U+005C` (`\`) → `\\`, `U+0008` → `\b`, `U+000C` → `\f`, `U+000A` → `\n`, `U+000D` → `\r`, `U+0009` → `\t`, and all remaining control characters `U+0000..U+001F` → lowercase `\u00xx`. Emit ALL printable NFC code points `>= U+0020` (excluding `"` and `\`) as raw UTF-8 characters (`ensure_ascii=False`).
@@ -813,6 +863,26 @@ Allowed transitions (`INITIAL → VALID/INVALID/UNAVAILABLE`, `VALID → INVALID
    - `V3PlannerAsset.projection_payload_sha256` = lowercase 64-hex SHA-256 of the `V3-CANON-JSON-1.0` UTF-8 bytes of the complete 14-key asset **with top-level `projection_payload_sha256` omitted** (13-key preimage).
    - `V3ResearchPlanExport.export_payload_sha256` = lowercase 64-hex SHA-256 of the `V3-CANON-JSON-1.0` UTF-8 bytes of the complete 14-key export **with top-level `export_payload_sha256` omitted** (13-key preimage).
    - `schema_version` (`"v3.0"`) fails closed (`UNSUPPORTED_SCHEMA_VERSION`) on any unknown or unrecognized version string.
+
+#### Table 6.1A — Normative Binary64 Input-Domain & Round-Trip Verification Matrix (`V3S-R4-F2`, Python 3.12.2 == Node.js v22.23.1)
+
+| Case ID | Input Form & Value | Raw JSON Text (`*JsonText`) | Programmatic Python (`int`/`float`) | Programmatic JS (`Number`/`BigInt`) | Canonical Output & Re-Parse Round-Trip (`serialize(parse(serialize(x)))`) |
+| --- | --- | --- | --- | --- | --- |
+| **`B64-01`** | Negative zero `-0.0` / `-0` | ACCEPT | ACCEPT (`-0.0`) | ACCEPT (`-0`) | `"0"` → re-parses to `0` → `"0"` |
+| **`B64-02`** | `1e20` (Class B exponent) | ACCEPT | ACCEPT (`1e20`) | ACCEPT (`1e20`) | `"100000000000000000000"` → re-parses via Class A (`int(float(10^20)) == 10^20`) → `"100000000000000000000"` |
+| **`B64-03`** | `100000000000000000000` (Class A integer `10^20`) | ACCEPT (exact binary64) | ACCEPT (`10**20`) | ACCEPT (`1e20`) | `"100000000000000000000"` → identical round-trip |
+| **`B64-04`** | `1e21` (positive exponent threshold) | ACCEPT | ACCEPT (`1e21`) | ACCEPT (`1e21`) | `"1e+21"` → re-parses via Class B → `"1e+21"` |
+| **`B64-05`** | `1e-6` / `1e-7` (negative exponent threshold) | ACCEPT | ACCEPT | ACCEPT | `"0.000001"` / `"1e-7"` (no leading zero) → identical round-trip |
+| **`B64-06`** | `±9007199254740991` (`±(2^53 - 1)`) | ACCEPT (exact) | ACCEPT | ACCEPT | `"9007199254740991"` / `"-9007199254740991"` → identical round-trip |
+| **`B64-07`** | `9007199254740992` (`2^53`, exact binary64 power of 2) | ACCEPT (exact) | ACCEPT (`2**53`) | ACCEPT (`9007199254740992`) | `"9007199254740992"` → identical round-trip |
+| **`B64-08`** | `±9007199254740993` (`±(2^53 + 1)`, non-representable int) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | *(N/A for `Number` — JS rounds literal before call; rejected as JSON text or `BigInt`)* | Rejected at `*JsonText` and Python `int` |
+| **`B64-09`** | `100000000000000000001` (`10^20 + 1`, non-representable int) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | *(N/A for `Number`; rejected as JSON text or `BigInt`)* | Rejected at `*JsonText` and Python `int` |
+| **`B64-10`** | `100000000000000000000000` (`10^23` raw int) vs `1e+23` (exponent) | Raw int **REJECT**; `1e+23` **ACCEPT** | `10**23` **REJECT**; `1e23` **ACCEPT** | `1e23` **ACCEPT** | `1e+23` → `"1e+23"` → identical round-trip |
+| **`B64-11`** | `1.7976931348623157e+308` (max finite binary64) | ACCEPT | ACCEPT | ACCEPT | `"1.7976931348623157e+308"` → identical round-trip |
+| **`B64-12`** | `2.2250738585072014e-308` (min normal) & `5e-324` (min subnormal) | ACCEPT | ACCEPT | ACCEPT | `"2.2250738585072014e-308"` / `"5e-324"` → identical round-trip |
+| **`B64-13`** | `1e400` / `1.7976931348623159e+308` (binary64 overflow) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | **REJECT** (`inf` / `OverflowError`) | **REJECT** (`Infinity`) | Fail-closed rejection |
+| **`B64-14`** | `1e-400` / `1e-324` (nonzero-mantissa underflow to `0.0`) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | *(Explicit zero `0.0` accepted; raw token rejected at `*JsonText`)* | *(Raw token rejected at `*JsonText`)* | Fail-closed rejection at `*JsonText`; `0e0`/`-0.0e+10` → `"0"` |
+| **`B64-15`** | `NaN`, `+Infinity`, `-Infinity`, JS `BigInt(1)`, bool in numeric slot | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | **REJECT** (`INVALID_NON_FINITE_OR_TYPE`) | Fail-closed rejection |
 
 ### 6.2 Complete 14-to-14 `V3PlannerAsset` → `V3ResearchPlanExport` Deterministic Mapping (`V3-EXP-01`, `V3S-R3-F2`)
 
@@ -929,9 +999,11 @@ Allowed transitions (`INITIAL → VALID/INVALID/UNAVAILABLE`, `VALID → INVALID
 }
 ```
 
-### 6.5 Six Complete Schema-Valid Normative Golden Fixtures (`V3-CANON-02`, `V3S-R3-F2` Remediated)
+### 6.5 Six Complete Schema-Valid Normative Golden Fixtures (Embedded Verbatim — Zero Standalone Fixture Files) (`V3-CANON-02`, `V3S-R4-F2` Remediated)
 
-All **six complete normative golden fixtures** below satisfy their complete closed schemas (§2.5) with all 14 top-level keys, all 19 parameters (18 fields each), all 9 planner categories, all 6 null controls (14 fields each), all 6 research-readiness items, complete `epistemic_classifications`, complete Eq. 4/11 obligations, zero P2 computational outputs, and **100% verified Python 3.12.2 == Node.js v22.23.1 UTF-8 byte & SHA-256 parity**.
+All **six complete normative golden fixtures** below satisfy their complete closed schemas (§2.5) with all 14 top-level keys, all 19 parameters (18 fields each), all 9 planner categories, all 6 null controls (14 fields each), all 6 research-readiness items, complete `epistemic_classifications`, complete Eq. 4/11 obligations, zero P2 computational outputs, and **100% verified Python 3.12.2 == Node.js v22.23.1 UTF-8 byte & SHA-256 parity**. All 10 verified SHA-256 digests (`6` full payloads + `4` JSON preimages) are **preserved byte-for-byte unchanged** from R4 (`13766b95...`) after relocating the 6 fixtures inline under the Option B+ 8-file allowlist.
+
+**Exact Normative Extraction Rule:** Each complete fixture in §6.5.1–§6.5.6 is delimited by `<!-- BEGIN_NORMATIVE_FIXTURE: <ID> -->` and `<!-- END_NORMATIVE_FIXTURE: <ID> -->` wrapping a single four-backtick fenced block (` ````json ` or ` ````markdown `). The exact normative UTF-8 byte buffer of fixture `<ID>` is the verbatim byte slice strictly after the opening fence line's `\n` up to and including the single trailing `\n` immediately preceding the closing ` ```` ` fence line.
 
 **Isolated Documentation-Only Fixture Trust Root (Preventing Cryptographic Self-Reference):**
 - `DOC_FIXTURE_SOURCE_COMMIT_SHA`: `"1111111111111111111111111111111111111111"`
@@ -940,28 +1012,4696 @@ All **six complete normative golden fixtures** below satisfy their complete clos
 - `DOC_FIXTURE_PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT["FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC"]`: `"4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d"`
 - *(All frozen source/kernel blobs and P2 R18 documentary hashes inside all 6 fixtures match live `main@d435789507e77f55c6b3980575f017ab513875bb` verbatim. Production Slice `V3-A` stamps real production commit/spec SHAs and rejects documentary anchors.)*
 
-| # | Golden Fixture ID | Documentation-Only Fixture File | Schema / Profile | Preimage UTF-8 Bytes & SHA-256 (`projection_payload_sha256` / `export_payload_sha256`) | Full Serialized File UTF-8 Bytes & SHA-256 |
+| # | Golden Fixture ID | Embedded Location | Owning Slice | Schema / Profile | Preimage UTF-8 Bytes & SHA-256 (`projection_payload_sha256` / `export_payload_sha256`) | Full Serialized UTF-8 Bytes & SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **`G-FULL-FIG21-ASSET`** | §6.5.1 | `V3-A` (+ `V3-D` E2E) | `V3PlannerAsset` (14 keys, 19 params, `num_blades=9`) / `V3-CANON-JSON-1.0` | `48323` bytes — `9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4` | `48422` bytes — `60e0b694a92bdc1d746ab40deb21bfb083d0896eeaf3ff7b394143c108332473` |
+| 2 | **`G-FULL-FIGS48-ASSET`** | §6.5.2 | `V3-A` (+ `V3-D` E2E) | `V3PlannerAsset` (14 keys, 19 params, `num_blades=1`) / `V3-CANON-JSON-1.0` | `48304` bytes — `4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d` | `48403` bytes — `55837585f1a84a3599f87382946ab6766691fa697bb71813845060d1e699aa96` |
+| 3 | **`G-FULL-FIG21-EXPORT-JSON`** | §6.5.3 | `V3-D` ONLY | `V3ResearchPlanExport` (14 keys, derived from #1) / `V3-CANON-JSON-1.0` | `48453` bytes — `8d7483d3c184b44c5f0061e4a157ac0d50b75c59ed2da66b33b751ed5f7ebd7c` | `48548` bytes — `4fa8dfa340d88ff2e01f480a5495bba86267fb30a02e9410adb4e02f9f21da3b` |
+| 4 | **`G-FULL-FIGS48-EXPORT-JSON`** | §6.5.4 | `V3-D` ONLY | `V3ResearchPlanExport` (14 keys, derived from #2) / `V3-CANON-JSON-1.0` | `48434` bytes — `3dc9f94a674df93a428b9814107a129591f78799e79de19bbdf7a0b101f76989` | `48529` bytes — `1c8c6820141d4d579f921981947db7ad1047e6b1e93b28c4a12e5daab42bc867` |
+| 5 | **`G-FULL-FIG21-EXPORT-MD`** | §6.5.5 | `V3-D` ONLY | `V3-CANON-MD-1.0` (lossless, rendered from #3) | *(deterministic full Markdown output)* | `33550` bytes — `6d19da1e51b416e65c6b799708c94e94c1f6101525a3fdf086f1edb94ca743fe` |
+| 6 | **`G-FULL-FIGS48-EXPORT-MD`** | §6.5.6 | `V3-D` ONLY | `V3-CANON-MD-1.0` (lossless, rendered from #4) | *(deterministic full Markdown output)* | `33528` bytes — `ffda96ee1eef7b64114a4fee24ee08b464a33e0c20297ca8f59c42b015804728` |
+
+**Slice-Scoped Acceptance Ownership (`V3S-R4-F2` Reconciled — Zero Earlier-Slice Dependency on Later Slices):**
+- **Future Slice `V3-A` (zero exporters):** Owns complete schema validation, recursive structural equality, bundle validation, and bit-for-bit full canonical parity against the **2 complete planner asset golden fixtures** (`G-FULL-FIG21-ASSET`, `G-FULL-FIGS48-ASSET`) under the isolated documentary trust root, plus all 47 §2.7 asset/bundle fixtures and §6.1/§6.4/§6.6 JSON serialization tests. `V3-A` does **NOT** implement or test exporters.
+- **Future Slice `V3-B` (planner UI only):** Interactive 3D component inspector and provenance UI only; Sub-view 3 renders `READINESS_PLANNER_UNAVAILABLE_PENDING_V3_C`; Sub-view 4 renders non-functional placeholder `EXPORT_UNAVAILABLE_PENDING_V3_D`; zero exporter code.
+- **Future Slice `V3-C` (readiness & null-control planner UI):** Activates Sub-view 3 readiness checklist & 6-control Null-Control Planner UI; Sub-view 4 remains non-functional `EXPORT_UNAVAILABLE_PENDING_V3_D` placeholder; zero exporter code.
+- **Future Slice `V3-D` (separately authorized exporter implementation & end-to-end acceptance):** Owns the JSON/Markdown exporter implementations, Sub-view 4 validated preview/download UI, bit-for-bit cross-language parity against all **4 complete export golden fixtures** (`G-FULL-FIG21-EXPORT-JSON`, `G-FULL-FIGS48-EXPORT-JSON`, `G-FULL-FIG21-EXPORT-MD`, `G-FULL-FIGS48-EXPORT-MD`), AND full **6-fixture end-to-end acceptance regression** (asset → export JSON → Markdown).
+
+*Supplementary Note on R3 Minimal Excerpts:* The 4 minimal illustration excerpts from R3 (`G-EMB-FIG21-JSON`, `G-EMB-FIGS48-JSON`, `G-EMB-FIG21-MD`, `G-EMB-FIGS48-MD`) are superseded as normative schema acceptance fixtures by the **6 complete schema-valid embedded golden fixtures** in §6.5.1–§6.5.6 below; `G-EDGE-01` through `G-EDGE-04` (§6.4) and Table 6.1A remain mandatory supplementary serializer edge-case fixtures.
+
+#### 6.5.1 `G-FULL-FIG21-ASSET` — Complete `V3PlannerAsset` (`FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE`, `num_blades=9`)
+
+- **Preimage:** `48323` UTF-8 bytes — SHA-256 `9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4`
+- **Full Serialized Payload:** `48422` UTF-8 bytes — SHA-256 `60e0b694a92bdc1d746ab40deb21bfb083d0896eeaf3ff7b394143c108332473`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIG21-ASSET -->
+````json
+{
+  "asset_kind": "V3_PLANNER_CANONICAL_ASSET",
+  "embodiment_id": "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE",
+  "epistemic_classifications": {
+    "charter_categories": [
+      "ESTABLISHED MODEL",
+      "EXPERIMENTAL MEASUREMENT",
+      "PUBLISHED HYPOTHESIS",
+      "UNVERIFIED NUMERICAL OUTPUT",
+      "WHAT-IF PARAMETER"
+    ],
+    "chatgpt_review_is_not_independent_solver_execution": true,
+    "computational_acceptance_is_not_experimental_validation": true,
+    "p3_scalar_and_nuclear_hypotheses_excluded": true,
+    "provenance_categories": [
+      "DERIVED_FROM_PATENT",
+      "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "MODELING_ASSUMPTION",
+      "PATENT_EXPLICIT_VALUE",
+      "PATENT_OMITTED_UNKNOWN"
+    ],
+    "whole_body_propulsion_not_established": true
+  },
+  "governance_and_scientific_disclosures": {
+    "combined_uncertainty_rss_n": null,
+    "conservative_uncertainty_linear_n": null,
+    "contested_derivation_proof_obligations": [
+      {
+        "audit_summary": "Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces.",
+        "disposition": "CONTESTED_DERIVATION_PROOF_OBLIGATION",
+        "equation_ref": "US11511891B2_EQ_4",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      },
+      {
+        "audit_summary": "Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries.",
+        "disposition": "PUBLISHED_HYPOTHESIS",
+        "equation_ref": "US11511891B2_EQ_11",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      }
+    ],
+    "covariance_exception_enabled": false,
+    "eq4_eq11_proof_obligations_preserved": true,
+    "explorer_p2_computational_integration_status": "NOT_AUTHORIZED",
+    "p2_computational_resolution_code": "NOT_RESOLVED",
+    "p2_computational_resolution_display": "P2 Computational Resolution: NOT RESOLVED",
+    "physical_propulsion_validation_established": false,
+    "qualification_mode": "PRODUCTION_STRICT_REGISTRY_CERTIFICATION",
+    "v2_ui_3d_exodus_literal_preserved": "PENDING_SCIENTIFIC_ACCEPTANCE",
+    "whole_body_thrust_code": "NOT_MEASURED_NOT_ESTABLISHED",
+    "whole_body_thrust_display": "WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED"
+  },
+  "mandatory_safety_and_non_construction_disclaimer": "PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.",
+  "null_control_requirements": [
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-VAC",
+      "control_name": "Vacuum Pressure Sweep",
+      "h0_prediction": "F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded.",
+      "h1_prediction": "Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2).",
+      "h2_confounder_signature": "Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT).",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT).",
+      "observable_and_units": "Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa)",
+      "pre_test_evidence_requirement": "Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization.",
+      "unresolved_question": "Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-POL",
+      "control_name": "Voltage Polarity Inversion",
+      "h0_prediction": "Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN.",
+      "h1_prediction": "US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling.",
+      "h2_confounder_signature": "Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion.",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1.",
+      "observable_and_units": "Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit",
+      "pre_test_evidence_requirement": "Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires matched |+V| = |-V| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-FLIP",
+      "control_name": "180° Physical Orientation Flip",
+      "h0_prediction": "Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal.",
+      "h1_prediction": "Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°).",
+      "h2_confounder_signature": "Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts.",
+      "linked_missing_parameters": [
+        "D_enclosure",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic.",
+      "observable_and_units": "Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN)",
+      "pre_test_evidence_requirement": "Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry?"
+    },
+    {
+      "case_specific_2d_model_caveat": "Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements.",
+      "control_id": "NC-WALL",
+      "control_name": "Chamber Wall Clearance Sweep",
+      "h0_prediction": "In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements.",
+      "h1_prediction": "Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible.",
+      "h2_confounder_signature": "Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling.",
+      "linked_missing_parameters": [
+        "D_enclosure"
+      ],
+      "non_unique_inference_qualification": "Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism.",
+      "observable_and_units": "Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue)",
+      "pre_test_evidence_requirement": "Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements.",
+      "primary_confounders": [
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC"
+      ],
+      "uncertainty_requirement": "Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled.",
+      "unresolved_question": "Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-DUMMY",
+      "control_name": "Symmetrical Zero-Asymmetry Dummy Load Control",
+      "h0_prediction": "Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics.",
+      "h1_prediction": "Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF.",
+      "h2_confounder_signature": "Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE).",
+      "linked_missing_parameters": [
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1.",
+      "observable_and_units": "Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance",
+      "pre_test_evidence_requirement": "Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-ISO",
+      "control_name": "Self-Contained Battery & Wireless Telemetry Isolation",
+      "h0_prediction": "Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only.",
+      "h1_prediction": "True propellantless thrust must persist without external HV or power leads crossing Boundary A.",
+      "h2_confounder_signature": "Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE).",
+      "linked_missing_parameters": [
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic.",
+      "observable_and_units": "Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A",
+      "pre_test_evidence_requirement": "Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass.",
+      "primary_confounders": [
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F?"
+    }
+  ],
+  "num_blades": 9,
+  "overall_readiness_status": "NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION",
+  "parameters": [
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "25000 V (+25 kVDC patent nominal; supply up to +40 kVDC)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 25000,
+      "modeling_surrogate_disclosure": null,
+      "name": "Applied voltage difference Delta_V",
+      "override_context": null,
+      "patent_nominal_si": 25000,
+      "planner_categories": [
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": 25000,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test)",
+      "source_reference_nominal_si": 25000,
+      "symbol": "V",
+      "units": "V"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade height 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade height (protrusion from distal base to proximal tip 100a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "P",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade pitch / inter-blade spacing",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('spaced 0.25 inches apart')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "N",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (0.05 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade conductive thickness 0.05 in (1.27 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade thickness / first electrode thickness",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100')",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "T1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "101.6 mm (4.0 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade length 4.0 in (101.6 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.1016,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade length along z (extrusion dimension Lz)",
+      "override_context": null,
+      "patent_nominal_si": 0.1016,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.1016,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially four inches in length')",
+      "source_reference_nominal_si": 0.1016,
+      "symbol": "Q",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Minimum inter-electrode gap 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Inter-electrode gap spacing (proximal 100a to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "S",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "12.7 mm (0.50 in derived S + P)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.0127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Distal separation distance (distal base front to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.0127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches)",
+      "source_reference_nominal_si": 0.0127,
+      "symbol": "S1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "13.97 mm (0.55 in derived S1 + T1)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived core depth S + P + T1 = 0.55 in (13.97 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.01397,
+      "modeling_surrogate_disclosure": null,
+      "name": "Total electrode assembly core depth along x",
+      "override_context": null,
+      "patent_nominal_si": 0.01397,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.01397,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches)",
+      "source_reference_nominal_si": 0.01397,
+      "symbol": "T",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0.25 mm (external copper-tape thickness estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm.",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 0.00025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Second electrode (ground plane) thickness",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.00025,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "FIG. 21 ('copper tape that only covered the electrode area')",
+      "source_reference_nominal_si": 0.00025,
+      "symbol": "T2",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (derived M = T1, untapered rectangular assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm.",
+      "missing_info_status": "DERIVED_ASSUMES_UNTAPERED_PROFILE",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Width of proximal electrode tip 100a",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1)",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "M",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0 m (centered baseline modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0,
+      "modeling_surrogate_disclosure": null,
+      "name": "Lateral electrode offset / overlap",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges)",
+      "source_reference_nominal_si": 0,
+      "symbol": "O",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "50.8 mm (2.0 in initial copper tape patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.0508,
+      "modeling_surrogate_disclosure": null,
+      "name": "Ground plane (second electrode 102a) lateral width",
+      "override_context": null,
+      "patent_nominal_si": 0.0508,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0508,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIG. 21 ('two inches wide copper tape')",
+      "source_reference_nominal_si": 0.0508,
+      "symbol": "W_gnd",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "25 mm (enclosure clearance modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies).",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric extent / enclosure clearance margin",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.025,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Symbol U margin)",
+      "source_reference_nominal_si": 0.025,
+      "symbol": "U",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "57.15 mm (2.25 in; 9-blade FIG. 21 span override)",
+      "is_override_from_source_reference_nominal": true,
+      "known_limitations": "30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.05715,
+      "modeling_surrogate_disclosure": null,
+      "name": "Base plate lateral width (distal electrode 101a width)",
+      "override_context": {
+        "consumed_value_si": 0.05715,
+        "embodiment_id": "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE",
+        "override_reason": "9-blade FIG. 21 span (9 x 0.25 in = 57.15 mm) overrides single-stage schematic 0.03 m assumption",
+        "source_reference_nominal_si": 0.03
+      },
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.05715,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span",
+      "source_reference_nominal_si": 0.03,
+      "symbol": "W_base",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "3.8 (generic HV potting epoxy external estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic).",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 3.8,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric material relative permittivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": 3.8,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric')",
+      "source_reference_nominal_si": 3.8,
+      "symbol": "epsilon_r",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade tip edge fillet radius",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "r_tip",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Dielectric loss factor and volume/surface conductivity omitted in patent specification.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric loss tangent / bulk DC leakage conductivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "tan_delta",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": {
+        "note": "Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2.",
+        "surrogate_scope": "NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC",
+        "surrogate_value_si": 0.025,
+        "units": "m"
+      },
+      "name": "ITO-lined box dimensions and pendulum stand clearances",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded')",
+      "source_reference_nominal_si": null,
+      "symbol": "D_enclosure",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lead wire diameter, stiffness, insulation, and routing omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "High voltage lead wire routing and feedthroughs",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('wire carrying V+ was connected... through the back of the device')",
+      "source_reference_nominal_si": null,
+      "symbol": "wiring_geometry",
+      "units": "m"
+    }
+  ],
+  "planner_categories": [
+    {
+      "category_id": "geometry",
+      "category_label": "Geometry",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings.",
+      "recorded_scope_summary": "Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry."
+    },
+    {
+      "category_id": "electrode_assembly",
+      "category_label": "Electrode assembly",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "N",
+        "P",
+        "Q",
+        "T1",
+        "T2",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe.",
+      "recorded_scope_summary": "Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections."
+    },
+    {
+      "category_id": "dielectric",
+      "category_label": "Dielectric",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "epsilon_r",
+        "tan_delta"
+      ],
+      "missing_input_and_safety_boundary": "tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions.",
+      "recorded_scope_summary": "Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties."
+    },
+    {
+      "category_id": "electrical_input",
+      "category_label": "Electrical input",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures.",
+      "recorded_scope_summary": "Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits."
+    },
+    {
+      "category_id": "environment",
+      "category_label": "Environment",
+      "linked_control_ids": [
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U"
+      ],
+      "missing_input_and_safety_boundary": "D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans.",
+      "recorded_scope_summary": "Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths."
+    },
+    {
+      "category_id": "instrumentation",
+      "category_label": "Instrumentation",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [],
+      "missing_input_and_safety_boundary": "Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED.",
+      "recorded_scope_summary": "Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations)."
+    },
+    {
+      "category_id": "confounders",
+      "category_label": "Confounders",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2).",
+      "recorded_scope_summary": "All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO)."
+    },
+    {
+      "category_id": "evidence_grade",
+      "category_label": "Evidence grade",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "T2",
+        "U",
+        "V",
+        "W_base",
+        "W_gnd",
+        "epsilon_r",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations.",
+      "recorded_scope_summary": "Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses."
+    },
+    {
+      "category_id": "safety",
+      "category_label": "Safety",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims.",
+      "recorded_scope_summary": "Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports."
+    }
+  ],
+  "projection_payload_sha256": "9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4",
+  "research_readiness_checklist": [
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "ESTABLISHED MODEL",
+      "evidence_realm": "THEORETICAL_PREDICTION_ESTABLISHED_MODEL",
+      "item_id": "RR-01",
+      "linked_control_ids": [
+        "NC-POL",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "V"
+      ],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus).",
+      "title": "Conventional Electrostatics Conservation Law (H0)"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "SCOPED_NUMERICAL_BASELINE_UNRESOLVED",
+      "item_id": "RR-02",
+      "linked_control_ids": [
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U",
+        "W_base",
+        "epsilon_r"
+      ],
+      "readiness_status": "BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY",
+      "summary": "Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3.",
+      "title": "Scoped P2 Computational Resolution Status"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "PUBLISHED HYPOTHESIS",
+      "evidence_realm": "PUBLISHED_PATENT_HYPOTHESIS",
+      "item_id": "RR-03",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "V",
+        "W_gnd"
+      ],
+      "readiness_status": "REQUIRED_BEFORE_ANY_PHYSICAL_TESTING",
+      "summary": "US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation.",
+      "title": "Published Patent Proposition & Contested Derivations (H1)"
+    },
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "EXPERIMENTAL MEASUREMENT",
+      "evidence_realm": "PEER_REVIEWED_LITERATURE_MEASUREMENT",
+      "item_id": "RR-04",
+      "linked_control_ids": [
+        "NC-VAC"
+      ],
+      "linked_symbols": [],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article.",
+      "title": "Peer-Reviewed Laboratory Null Benchmark"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "WHAT-IF PARAMETER",
+      "evidence_realm": "UNKNOWN_OMITTED_PARAMETER",
+      "item_id": "RR-05",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS",
+      "summary": "r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound.",
+      "title": "Four Patent-Omitted Physical Parameters"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED",
+      "item_id": "RR-06",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY",
+      "summary": "All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized.",
+      "title": "Proposed Discriminating Null-Control Campaign (Unexecuted)"
+    }
+  ],
+  "schema_version": "v3.0",
+  "source_provenance": {
+    "computational_outputs_ingested": false,
+    "frozen_kernel_blobs": {
+      "docs/V1_SOLVER_INTEGRATION_SPEC.md": "3ccf8ae0e8caa4d367d93eddd173dda98a13f00a",
+      "docs/V2_FORCE_STORY_SPEC.md": "7d4b66be574b937f3750d135f351d3b1e6e3f142",
+      "electrostatics_baseline.py": "97f65dfa25db7730323edd5e52c98b17371fdeaa",
+      "electrostatics_numerics.py": "a29f1f3a55946f33760179677dd3dbeb6a2ebde2"
+    },
+    "p2_r18_documentary_citation": {
+      "canonical_payload_sha256": "e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e",
+      "evidence_path": "docs/evidence/p2_r18_full_article_evidence.json",
+      "raw_file_sha256": "993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571",
+      "review_url": "https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736"
+    },
+    "patent_geometry_source_blob_sha1": "18ae4dc40c59dbaaa6a985c6260f9435daa4e272",
+    "patent_geometry_source_path": "exodus_patent_geometry.py",
+    "repository": "aguacatero/scalar-wave-viz",
+    "source_commit_sha": "1111111111111111111111111111111111111111",
+    "v3_spec_blob_sha1": "2222222222222222222222222222222222222222",
+    "v3_spec_path": "docs/V3_TEST_ARTICLE_PLANNER_SPEC.md"
+  }
+}
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIG21-ASSET -->
+
+#### 6.5.2 `G-FULL-FIGS48-ASSET` — Complete `V3PlannerAsset` (`FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC`, `num_blades=1`)
+
+- **Preimage:** `48304` UTF-8 bytes — SHA-256 `4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d`
+- **Full Serialized Payload:** `48403` UTF-8 bytes — SHA-256 `55837585f1a84a3599f87382946ab6766691fa697bb71813845060d1e699aa96`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIGS48-ASSET -->
+````json
+{
+  "asset_kind": "V3_PLANNER_CANONICAL_ASSET",
+  "embodiment_id": "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC",
+  "epistemic_classifications": {
+    "charter_categories": [
+      "ESTABLISHED MODEL",
+      "EXPERIMENTAL MEASUREMENT",
+      "PUBLISHED HYPOTHESIS",
+      "UNVERIFIED NUMERICAL OUTPUT",
+      "WHAT-IF PARAMETER"
+    ],
+    "chatgpt_review_is_not_independent_solver_execution": true,
+    "computational_acceptance_is_not_experimental_validation": true,
+    "p3_scalar_and_nuclear_hypotheses_excluded": true,
+    "provenance_categories": [
+      "DERIVED_FROM_PATENT",
+      "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "MODELING_ASSUMPTION",
+      "PATENT_EXPLICIT_VALUE",
+      "PATENT_OMITTED_UNKNOWN"
+    ],
+    "whole_body_propulsion_not_established": true
+  },
+  "governance_and_scientific_disclosures": {
+    "combined_uncertainty_rss_n": null,
+    "conservative_uncertainty_linear_n": null,
+    "contested_derivation_proof_obligations": [
+      {
+        "audit_summary": "Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces.",
+        "disposition": "CONTESTED_DERIVATION_PROOF_OBLIGATION",
+        "equation_ref": "US11511891B2_EQ_4",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      },
+      {
+        "audit_summary": "Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries.",
+        "disposition": "PUBLISHED_HYPOTHESIS",
+        "equation_ref": "US11511891B2_EQ_11",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      }
+    ],
+    "covariance_exception_enabled": false,
+    "eq4_eq11_proof_obligations_preserved": true,
+    "explorer_p2_computational_integration_status": "NOT_AUTHORIZED",
+    "p2_computational_resolution_code": "NOT_RESOLVED",
+    "p2_computational_resolution_display": "P2 Computational Resolution: NOT RESOLVED",
+    "physical_propulsion_validation_established": false,
+    "qualification_mode": "PRODUCTION_STRICT_REGISTRY_CERTIFICATION",
+    "v2_ui_3d_exodus_literal_preserved": "PENDING_SCIENTIFIC_ACCEPTANCE",
+    "whole_body_thrust_code": "NOT_MEASURED_NOT_ESTABLISHED",
+    "whole_body_thrust_display": "WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED"
+  },
+  "mandatory_safety_and_non_construction_disclaimer": "PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.",
+  "null_control_requirements": [
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-VAC",
+      "control_name": "Vacuum Pressure Sweep",
+      "h0_prediction": "F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded.",
+      "h1_prediction": "Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2).",
+      "h2_confounder_signature": "Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT).",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT).",
+      "observable_and_units": "Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa)",
+      "pre_test_evidence_requirement": "Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization.",
+      "unresolved_question": "Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-POL",
+      "control_name": "Voltage Polarity Inversion",
+      "h0_prediction": "Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN.",
+      "h1_prediction": "US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling.",
+      "h2_confounder_signature": "Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion.",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1.",
+      "observable_and_units": "Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit",
+      "pre_test_evidence_requirement": "Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires matched |+V| = |-V| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-FLIP",
+      "control_name": "180° Physical Orientation Flip",
+      "h0_prediction": "Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal.",
+      "h1_prediction": "Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°).",
+      "h2_confounder_signature": "Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts.",
+      "linked_missing_parameters": [
+        "D_enclosure",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic.",
+      "observable_and_units": "Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN)",
+      "pre_test_evidence_requirement": "Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry?"
+    },
+    {
+      "case_specific_2d_model_caveat": "Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements.",
+      "control_id": "NC-WALL",
+      "control_name": "Chamber Wall Clearance Sweep",
+      "h0_prediction": "In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements.",
+      "h1_prediction": "Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible.",
+      "h2_confounder_signature": "Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling.",
+      "linked_missing_parameters": [
+        "D_enclosure"
+      ],
+      "non_unique_inference_qualification": "Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism.",
+      "observable_and_units": "Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue)",
+      "pre_test_evidence_requirement": "Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements.",
+      "primary_confounders": [
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC"
+      ],
+      "uncertainty_requirement": "Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled.",
+      "unresolved_question": "Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-DUMMY",
+      "control_name": "Symmetrical Zero-Asymmetry Dummy Load Control",
+      "h0_prediction": "Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics.",
+      "h1_prediction": "Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF.",
+      "h2_confounder_signature": "Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE).",
+      "linked_missing_parameters": [
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1.",
+      "observable_and_units": "Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance",
+      "pre_test_evidence_requirement": "Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-ISO",
+      "control_name": "Self-Contained Battery & Wireless Telemetry Isolation",
+      "h0_prediction": "Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only.",
+      "h1_prediction": "True propellantless thrust must persist without external HV or power leads crossing Boundary A.",
+      "h2_confounder_signature": "Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE).",
+      "linked_missing_parameters": [
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic.",
+      "observable_and_units": "Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A",
+      "pre_test_evidence_requirement": "Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass.",
+      "primary_confounders": [
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F?"
+    }
+  ],
+  "num_blades": 1,
+  "overall_readiness_status": "NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION",
+  "parameters": [
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "25000 V (+25 kVDC patent nominal; supply up to +40 kVDC)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 25000,
+      "modeling_surrogate_disclosure": null,
+      "name": "Applied voltage difference Delta_V",
+      "override_context": null,
+      "patent_nominal_si": 25000,
+      "planner_categories": [
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": 25000,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test)",
+      "source_reference_nominal_si": 25000,
+      "symbol": "V",
+      "units": "V"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade height 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade height (protrusion from distal base to proximal tip 100a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "P",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade pitch / inter-blade spacing",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('spaced 0.25 inches apart')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "N",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (0.05 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade conductive thickness 0.05 in (1.27 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade thickness / first electrode thickness",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100')",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "T1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "101.6 mm (4.0 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade length 4.0 in (101.6 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.1016,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade length along z (extrusion dimension Lz)",
+      "override_context": null,
+      "patent_nominal_si": 0.1016,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.1016,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially four inches in length')",
+      "source_reference_nominal_si": 0.1016,
+      "symbol": "Q",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Minimum inter-electrode gap 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Inter-electrode gap spacing (proximal 100a to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "S",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "12.7 mm (0.50 in derived S + P)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.0127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Distal separation distance (distal base front to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.0127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches)",
+      "source_reference_nominal_si": 0.0127,
+      "symbol": "S1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "13.97 mm (0.55 in derived S1 + T1)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived core depth S + P + T1 = 0.55 in (13.97 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.01397,
+      "modeling_surrogate_disclosure": null,
+      "name": "Total electrode assembly core depth along x",
+      "override_context": null,
+      "patent_nominal_si": 0.01397,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.01397,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches)",
+      "source_reference_nominal_si": 0.01397,
+      "symbol": "T",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0.25 mm (external copper-tape thickness estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm.",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 0.00025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Second electrode (ground plane) thickness",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.00025,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "FIG. 21 ('copper tape that only covered the electrode area')",
+      "source_reference_nominal_si": 0.00025,
+      "symbol": "T2",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (derived M = T1, untapered rectangular assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm.",
+      "missing_info_status": "DERIVED_ASSUMES_UNTAPERED_PROFILE",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Width of proximal electrode tip 100a",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1)",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "M",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0 m (centered baseline modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0,
+      "modeling_surrogate_disclosure": null,
+      "name": "Lateral electrode offset / overlap",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges)",
+      "source_reference_nominal_si": 0,
+      "symbol": "O",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "50.8 mm (2.0 in initial copper tape patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.0508,
+      "modeling_surrogate_disclosure": null,
+      "name": "Ground plane (second electrode 102a) lateral width",
+      "override_context": null,
+      "patent_nominal_si": 0.0508,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0508,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIG. 21 ('two inches wide copper tape')",
+      "source_reference_nominal_si": 0.0508,
+      "symbol": "W_gnd",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "25 mm (enclosure clearance modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies).",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric extent / enclosure clearance margin",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.025,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Symbol U margin)",
+      "source_reference_nominal_si": 0.025,
+      "symbol": "U",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "30 mm (single-stage FIGS. 4-8 schematic modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.03,
+      "modeling_surrogate_disclosure": null,
+      "name": "Base plate lateral width (distal electrode 101a width)",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.03,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span",
+      "source_reference_nominal_si": 0.03,
+      "symbol": "W_base",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "1 (vacuum schematic baseline override)",
+      "is_override_from_source_reference_nominal": true,
+      "known_limitations": "Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic).",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 1,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric material relative permittivity",
+      "override_context": {
+        "consumed_value_si": 1,
+        "embodiment_id": "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC",
+        "override_reason": "Single-stage FIGS. 4-8 schematic uses vacuum baseline (1) overriding FIG. 21 epoxy estimate (3.8)",
+        "source_reference_nominal_si": 3.8
+      },
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": 1,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric')",
+      "source_reference_nominal_si": 3.8,
+      "symbol": "epsilon_r",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade tip edge fillet radius",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "r_tip",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Dielectric loss factor and volume/surface conductivity omitted in patent specification.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric loss tangent / bulk DC leakage conductivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "tan_delta",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": {
+        "note": "Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2.",
+        "surrogate_scope": "NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC",
+        "surrogate_value_si": 0.025,
+        "units": "m"
+      },
+      "name": "ITO-lined box dimensions and pendulum stand clearances",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded')",
+      "source_reference_nominal_si": null,
+      "symbol": "D_enclosure",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lead wire diameter, stiffness, insulation, and routing omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "High voltage lead wire routing and feedthroughs",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('wire carrying V+ was connected... through the back of the device')",
+      "source_reference_nominal_si": null,
+      "symbol": "wiring_geometry",
+      "units": "m"
+    }
+  ],
+  "planner_categories": [
+    {
+      "category_id": "geometry",
+      "category_label": "Geometry",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings.",
+      "recorded_scope_summary": "Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry."
+    },
+    {
+      "category_id": "electrode_assembly",
+      "category_label": "Electrode assembly",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "N",
+        "P",
+        "Q",
+        "T1",
+        "T2",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe.",
+      "recorded_scope_summary": "Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections."
+    },
+    {
+      "category_id": "dielectric",
+      "category_label": "Dielectric",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "epsilon_r",
+        "tan_delta"
+      ],
+      "missing_input_and_safety_boundary": "tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions.",
+      "recorded_scope_summary": "Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties."
+    },
+    {
+      "category_id": "electrical_input",
+      "category_label": "Electrical input",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures.",
+      "recorded_scope_summary": "Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits."
+    },
+    {
+      "category_id": "environment",
+      "category_label": "Environment",
+      "linked_control_ids": [
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U"
+      ],
+      "missing_input_and_safety_boundary": "D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans.",
+      "recorded_scope_summary": "Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths."
+    },
+    {
+      "category_id": "instrumentation",
+      "category_label": "Instrumentation",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [],
+      "missing_input_and_safety_boundary": "Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED.",
+      "recorded_scope_summary": "Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations)."
+    },
+    {
+      "category_id": "confounders",
+      "category_label": "Confounders",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2).",
+      "recorded_scope_summary": "All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO)."
+    },
+    {
+      "category_id": "evidence_grade",
+      "category_label": "Evidence grade",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "T2",
+        "U",
+        "V",
+        "W_base",
+        "W_gnd",
+        "epsilon_r",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations.",
+      "recorded_scope_summary": "Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses."
+    },
+    {
+      "category_id": "safety",
+      "category_label": "Safety",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims.",
+      "recorded_scope_summary": "Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports."
+    }
+  ],
+  "projection_payload_sha256": "4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d",
+  "research_readiness_checklist": [
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "ESTABLISHED MODEL",
+      "evidence_realm": "THEORETICAL_PREDICTION_ESTABLISHED_MODEL",
+      "item_id": "RR-01",
+      "linked_control_ids": [
+        "NC-POL",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "V"
+      ],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus).",
+      "title": "Conventional Electrostatics Conservation Law (H0)"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "SCOPED_NUMERICAL_BASELINE_UNRESOLVED",
+      "item_id": "RR-02",
+      "linked_control_ids": [
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U",
+        "W_base",
+        "epsilon_r"
+      ],
+      "readiness_status": "BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY",
+      "summary": "Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3.",
+      "title": "Scoped P2 Computational Resolution Status"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "PUBLISHED HYPOTHESIS",
+      "evidence_realm": "PUBLISHED_PATENT_HYPOTHESIS",
+      "item_id": "RR-03",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "V",
+        "W_gnd"
+      ],
+      "readiness_status": "REQUIRED_BEFORE_ANY_PHYSICAL_TESTING",
+      "summary": "US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation.",
+      "title": "Published Patent Proposition & Contested Derivations (H1)"
+    },
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "EXPERIMENTAL MEASUREMENT",
+      "evidence_realm": "PEER_REVIEWED_LITERATURE_MEASUREMENT",
+      "item_id": "RR-04",
+      "linked_control_ids": [
+        "NC-VAC"
+      ],
+      "linked_symbols": [],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article.",
+      "title": "Peer-Reviewed Laboratory Null Benchmark"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "WHAT-IF PARAMETER",
+      "evidence_realm": "UNKNOWN_OMITTED_PARAMETER",
+      "item_id": "RR-05",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS",
+      "summary": "r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound.",
+      "title": "Four Patent-Omitted Physical Parameters"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED",
+      "item_id": "RR-06",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY",
+      "summary": "All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized.",
+      "title": "Proposed Discriminating Null-Control Campaign (Unexecuted)"
+    }
+  ],
+  "schema_version": "v3.0",
+  "source_provenance": {
+    "computational_outputs_ingested": false,
+    "frozen_kernel_blobs": {
+      "docs/V1_SOLVER_INTEGRATION_SPEC.md": "3ccf8ae0e8caa4d367d93eddd173dda98a13f00a",
+      "docs/V2_FORCE_STORY_SPEC.md": "7d4b66be574b937f3750d135f351d3b1e6e3f142",
+      "electrostatics_baseline.py": "97f65dfa25db7730323edd5e52c98b17371fdeaa",
+      "electrostatics_numerics.py": "a29f1f3a55946f33760179677dd3dbeb6a2ebde2"
+    },
+    "p2_r18_documentary_citation": {
+      "canonical_payload_sha256": "e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e",
+      "evidence_path": "docs/evidence/p2_r18_full_article_evidence.json",
+      "raw_file_sha256": "993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571",
+      "review_url": "https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736"
+    },
+    "patent_geometry_source_blob_sha1": "18ae4dc40c59dbaaa6a985c6260f9435daa4e272",
+    "patent_geometry_source_path": "exodus_patent_geometry.py",
+    "repository": "aguacatero/scalar-wave-viz",
+    "source_commit_sha": "1111111111111111111111111111111111111111",
+    "v3_spec_blob_sha1": "2222222222222222222222222222222222222222",
+    "v3_spec_path": "docs/V3_TEST_ARTICLE_PLANNER_SPEC.md"
+  }
+}
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIGS48-ASSET -->
+
+#### 6.5.3 `G-FULL-FIG21-EXPORT-JSON` — Complete `V3ResearchPlanExport` (`FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE`, derived from §6.5.1)
+
+- **Preimage:** `48453` UTF-8 bytes — SHA-256 `8d7483d3c184b44c5f0061e4a157ac0d50b75c59ed2da66b33b751ed5f7ebd7c`
+- **Full Serialized Payload:** `48548` UTF-8 bytes — SHA-256 `4fa8dfa340d88ff2e01f480a5495bba86267fb30a02e9410adb4e02f9f21da3b`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIG21-EXPORT-JSON -->
+````json
+{
+  "embodiment_id": "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE",
+  "epistemic_classifications": {
+    "charter_categories": [
+      "ESTABLISHED MODEL",
+      "EXPERIMENTAL MEASUREMENT",
+      "PUBLISHED HYPOTHESIS",
+      "UNVERIFIED NUMERICAL OUTPUT",
+      "WHAT-IF PARAMETER"
+    ],
+    "chatgpt_review_is_not_independent_solver_execution": true,
+    "computational_acceptance_is_not_experimental_validation": true,
+    "p3_scalar_and_nuclear_hypotheses_excluded": true,
+    "provenance_categories": [
+      "DERIVED_FROM_PATENT",
+      "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "MODELING_ASSUMPTION",
+      "PATENT_EXPLICIT_VALUE",
+      "PATENT_OMITTED_UNKNOWN"
+    ],
+    "whole_body_propulsion_not_established": true
+  },
+  "export_kind": "PROVISIONAL_RESEARCH_PLAN_NOT_MANUFACTURING_SPEC",
+  "export_payload_sha256": "8d7483d3c184b44c5f0061e4a157ac0d50b75c59ed2da66b33b751ed5f7ebd7c",
+  "governance_and_scientific_disclosures": {
+    "combined_uncertainty_rss_n": null,
+    "conservative_uncertainty_linear_n": null,
+    "contested_derivation_proof_obligations": [
+      {
+        "audit_summary": "Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces.",
+        "disposition": "CONTESTED_DERIVATION_PROOF_OBLIGATION",
+        "equation_ref": "US11511891B2_EQ_4",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      },
+      {
+        "audit_summary": "Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries.",
+        "disposition": "PUBLISHED_HYPOTHESIS",
+        "equation_ref": "US11511891B2_EQ_11",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      }
+    ],
+    "covariance_exception_enabled": false,
+    "eq4_eq11_proof_obligations_preserved": true,
+    "explorer_p2_computational_integration_status": "NOT_AUTHORIZED",
+    "p2_computational_resolution_code": "NOT_RESOLVED",
+    "p2_computational_resolution_display": "P2 Computational Resolution: NOT RESOLVED",
+    "physical_propulsion_validation_established": false,
+    "qualification_mode": "PRODUCTION_STRICT_REGISTRY_CERTIFICATION",
+    "v2_ui_3d_exodus_literal_preserved": "PENDING_SCIENTIFIC_ACCEPTANCE",
+    "whole_body_thrust_code": "NOT_MEASURED_NOT_ESTABLISHED",
+    "whole_body_thrust_display": "WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED"
+  },
+  "mandatory_safety_and_non_construction_disclaimer": "PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.",
+  "null_control_requirements": [
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-VAC",
+      "control_name": "Vacuum Pressure Sweep",
+      "h0_prediction": "F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded.",
+      "h1_prediction": "Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2).",
+      "h2_confounder_signature": "Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT).",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT).",
+      "observable_and_units": "Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa)",
+      "pre_test_evidence_requirement": "Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization.",
+      "unresolved_question": "Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-POL",
+      "control_name": "Voltage Polarity Inversion",
+      "h0_prediction": "Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN.",
+      "h1_prediction": "US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling.",
+      "h2_confounder_signature": "Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion.",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1.",
+      "observable_and_units": "Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit",
+      "pre_test_evidence_requirement": "Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires matched |+V| = |-V| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-FLIP",
+      "control_name": "180° Physical Orientation Flip",
+      "h0_prediction": "Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal.",
+      "h1_prediction": "Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°).",
+      "h2_confounder_signature": "Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts.",
+      "linked_missing_parameters": [
+        "D_enclosure",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic.",
+      "observable_and_units": "Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN)",
+      "pre_test_evidence_requirement": "Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry?"
+    },
+    {
+      "case_specific_2d_model_caveat": "Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements.",
+      "control_id": "NC-WALL",
+      "control_name": "Chamber Wall Clearance Sweep",
+      "h0_prediction": "In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements.",
+      "h1_prediction": "Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible.",
+      "h2_confounder_signature": "Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling.",
+      "linked_missing_parameters": [
+        "D_enclosure"
+      ],
+      "non_unique_inference_qualification": "Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism.",
+      "observable_and_units": "Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue)",
+      "pre_test_evidence_requirement": "Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements.",
+      "primary_confounders": [
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC"
+      ],
+      "uncertainty_requirement": "Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled.",
+      "unresolved_question": "Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-DUMMY",
+      "control_name": "Symmetrical Zero-Asymmetry Dummy Load Control",
+      "h0_prediction": "Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics.",
+      "h1_prediction": "Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF.",
+      "h2_confounder_signature": "Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE).",
+      "linked_missing_parameters": [
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1.",
+      "observable_and_units": "Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance",
+      "pre_test_evidence_requirement": "Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-ISO",
+      "control_name": "Self-Contained Battery & Wireless Telemetry Isolation",
+      "h0_prediction": "Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only.",
+      "h1_prediction": "True propellantless thrust must persist without external HV or power leads crossing Boundary A.",
+      "h2_confounder_signature": "Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE).",
+      "linked_missing_parameters": [
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic.",
+      "observable_and_units": "Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A",
+      "pre_test_evidence_requirement": "Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass.",
+      "primary_confounders": [
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F?"
+    }
+  ],
+  "num_blades": 9,
+  "overall_readiness_status": "NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION",
+  "parameters": [
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "25000 V (+25 kVDC patent nominal; supply up to +40 kVDC)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 25000,
+      "modeling_surrogate_disclosure": null,
+      "name": "Applied voltage difference Delta_V",
+      "override_context": null,
+      "patent_nominal_si": 25000,
+      "planner_categories": [
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": 25000,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test)",
+      "source_reference_nominal_si": 25000,
+      "symbol": "V",
+      "units": "V"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade height 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade height (protrusion from distal base to proximal tip 100a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "P",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade pitch / inter-blade spacing",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('spaced 0.25 inches apart')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "N",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (0.05 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade conductive thickness 0.05 in (1.27 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade thickness / first electrode thickness",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100')",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "T1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "101.6 mm (4.0 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade length 4.0 in (101.6 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.1016,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade length along z (extrusion dimension Lz)",
+      "override_context": null,
+      "patent_nominal_si": 0.1016,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.1016,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially four inches in length')",
+      "source_reference_nominal_si": 0.1016,
+      "symbol": "Q",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Minimum inter-electrode gap 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Inter-electrode gap spacing (proximal 100a to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "S",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "12.7 mm (0.50 in derived S + P)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.0127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Distal separation distance (distal base front to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.0127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches)",
+      "source_reference_nominal_si": 0.0127,
+      "symbol": "S1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "13.97 mm (0.55 in derived S1 + T1)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived core depth S + P + T1 = 0.55 in (13.97 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.01397,
+      "modeling_surrogate_disclosure": null,
+      "name": "Total electrode assembly core depth along x",
+      "override_context": null,
+      "patent_nominal_si": 0.01397,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.01397,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches)",
+      "source_reference_nominal_si": 0.01397,
+      "symbol": "T",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0.25 mm (external copper-tape thickness estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm.",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 0.00025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Second electrode (ground plane) thickness",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.00025,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "FIG. 21 ('copper tape that only covered the electrode area')",
+      "source_reference_nominal_si": 0.00025,
+      "symbol": "T2",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (derived M = T1, untapered rectangular assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm.",
+      "missing_info_status": "DERIVED_ASSUMES_UNTAPERED_PROFILE",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Width of proximal electrode tip 100a",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1)",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "M",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0 m (centered baseline modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0,
+      "modeling_surrogate_disclosure": null,
+      "name": "Lateral electrode offset / overlap",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges)",
+      "source_reference_nominal_si": 0,
+      "symbol": "O",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "50.8 mm (2.0 in initial copper tape patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.0508,
+      "modeling_surrogate_disclosure": null,
+      "name": "Ground plane (second electrode 102a) lateral width",
+      "override_context": null,
+      "patent_nominal_si": 0.0508,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0508,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIG. 21 ('two inches wide copper tape')",
+      "source_reference_nominal_si": 0.0508,
+      "symbol": "W_gnd",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "25 mm (enclosure clearance modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies).",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric extent / enclosure clearance margin",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.025,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Symbol U margin)",
+      "source_reference_nominal_si": 0.025,
+      "symbol": "U",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "57.15 mm (2.25 in; 9-blade FIG. 21 span override)",
+      "is_override_from_source_reference_nominal": true,
+      "known_limitations": "30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.05715,
+      "modeling_surrogate_disclosure": null,
+      "name": "Base plate lateral width (distal electrode 101a width)",
+      "override_context": {
+        "consumed_value_si": 0.05715,
+        "embodiment_id": "FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE",
+        "override_reason": "9-blade FIG. 21 span (9 x 0.25 in = 57.15 mm) overrides single-stage schematic 0.03 m assumption",
+        "source_reference_nominal_si": 0.03
+      },
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.05715,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span",
+      "source_reference_nominal_si": 0.03,
+      "symbol": "W_base",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "3.8 (generic HV potting epoxy external estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic).",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 3.8,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric material relative permittivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": 3.8,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric')",
+      "source_reference_nominal_si": 3.8,
+      "symbol": "epsilon_r",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade tip edge fillet radius",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "r_tip",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Dielectric loss factor and volume/surface conductivity omitted in patent specification.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric loss tangent / bulk DC leakage conductivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "tan_delta",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": {
+        "note": "Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2.",
+        "surrogate_scope": "NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC",
+        "surrogate_value_si": 0.025,
+        "units": "m"
+      },
+      "name": "ITO-lined box dimensions and pendulum stand clearances",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded')",
+      "source_reference_nominal_si": null,
+      "symbol": "D_enclosure",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lead wire diameter, stiffness, insulation, and routing omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "High voltage lead wire routing and feedthroughs",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('wire carrying V+ was connected... through the back of the device')",
+      "source_reference_nominal_si": null,
+      "symbol": "wiring_geometry",
+      "units": "m"
+    }
+  ],
+  "planner_categories": [
+    {
+      "category_id": "geometry",
+      "category_label": "Geometry",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings.",
+      "recorded_scope_summary": "Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry."
+    },
+    {
+      "category_id": "electrode_assembly",
+      "category_label": "Electrode assembly",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "N",
+        "P",
+        "Q",
+        "T1",
+        "T2",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe.",
+      "recorded_scope_summary": "Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections."
+    },
+    {
+      "category_id": "dielectric",
+      "category_label": "Dielectric",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "epsilon_r",
+        "tan_delta"
+      ],
+      "missing_input_and_safety_boundary": "tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions.",
+      "recorded_scope_summary": "Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties."
+    },
+    {
+      "category_id": "electrical_input",
+      "category_label": "Electrical input",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures.",
+      "recorded_scope_summary": "Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits."
+    },
+    {
+      "category_id": "environment",
+      "category_label": "Environment",
+      "linked_control_ids": [
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U"
+      ],
+      "missing_input_and_safety_boundary": "D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans.",
+      "recorded_scope_summary": "Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths."
+    },
+    {
+      "category_id": "instrumentation",
+      "category_label": "Instrumentation",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [],
+      "missing_input_and_safety_boundary": "Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED.",
+      "recorded_scope_summary": "Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations)."
+    },
+    {
+      "category_id": "confounders",
+      "category_label": "Confounders",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2).",
+      "recorded_scope_summary": "All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO)."
+    },
+    {
+      "category_id": "evidence_grade",
+      "category_label": "Evidence grade",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "T2",
+        "U",
+        "V",
+        "W_base",
+        "W_gnd",
+        "epsilon_r",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations.",
+      "recorded_scope_summary": "Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses."
+    },
+    {
+      "category_id": "safety",
+      "category_label": "Safety",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims.",
+      "recorded_scope_summary": "Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports."
+    }
+  ],
+  "research_readiness_checklist": [
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "ESTABLISHED MODEL",
+      "evidence_realm": "THEORETICAL_PREDICTION_ESTABLISHED_MODEL",
+      "item_id": "RR-01",
+      "linked_control_ids": [
+        "NC-POL",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "V"
+      ],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus).",
+      "title": "Conventional Electrostatics Conservation Law (H0)"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "SCOPED_NUMERICAL_BASELINE_UNRESOLVED",
+      "item_id": "RR-02",
+      "linked_control_ids": [
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U",
+        "W_base",
+        "epsilon_r"
+      ],
+      "readiness_status": "BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY",
+      "summary": "Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3.",
+      "title": "Scoped P2 Computational Resolution Status"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "PUBLISHED HYPOTHESIS",
+      "evidence_realm": "PUBLISHED_PATENT_HYPOTHESIS",
+      "item_id": "RR-03",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "V",
+        "W_gnd"
+      ],
+      "readiness_status": "REQUIRED_BEFORE_ANY_PHYSICAL_TESTING",
+      "summary": "US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation.",
+      "title": "Published Patent Proposition & Contested Derivations (H1)"
+    },
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "EXPERIMENTAL MEASUREMENT",
+      "evidence_realm": "PEER_REVIEWED_LITERATURE_MEASUREMENT",
+      "item_id": "RR-04",
+      "linked_control_ids": [
+        "NC-VAC"
+      ],
+      "linked_symbols": [],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article.",
+      "title": "Peer-Reviewed Laboratory Null Benchmark"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "WHAT-IF PARAMETER",
+      "evidence_realm": "UNKNOWN_OMITTED_PARAMETER",
+      "item_id": "RR-05",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS",
+      "summary": "r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound.",
+      "title": "Four Patent-Omitted Physical Parameters"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED",
+      "item_id": "RR-06",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY",
+      "summary": "All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized.",
+      "title": "Proposed Discriminating Null-Control Campaign (Unexecuted)"
+    }
+  ],
+  "schema_version": "v3.0",
+  "source_provenance": {
+    "computational_outputs_ingested": false,
+    "frozen_kernel_blobs": {
+      "docs/V1_SOLVER_INTEGRATION_SPEC.md": "3ccf8ae0e8caa4d367d93eddd173dda98a13f00a",
+      "docs/V2_FORCE_STORY_SPEC.md": "7d4b66be574b937f3750d135f351d3b1e6e3f142",
+      "electrostatics_baseline.py": "97f65dfa25db7730323edd5e52c98b17371fdeaa",
+      "electrostatics_numerics.py": "a29f1f3a55946f33760179677dd3dbeb6a2ebde2"
+    },
+    "p2_r18_documentary_citation": {
+      "canonical_payload_sha256": "e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e",
+      "evidence_path": "docs/evidence/p2_r18_full_article_evidence.json",
+      "raw_file_sha256": "993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571",
+      "review_url": "https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736"
+    },
+    "patent_geometry_source_blob_sha1": "18ae4dc40c59dbaaa6a985c6260f9435daa4e272",
+    "patent_geometry_source_path": "exodus_patent_geometry.py",
+    "planner_asset_projection_sha256": "9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4",
+    "repository": "aguacatero/scalar-wave-viz",
+    "source_commit_sha": "1111111111111111111111111111111111111111",
+    "v3_spec_blob_sha1": "2222222222222222222222222222222222222222",
+    "v3_spec_path": "docs/V3_TEST_ARTICLE_PLANNER_SPEC.md"
+  }
+}
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIG21-EXPORT-JSON -->
+
+#### 6.5.4 `G-FULL-FIGS48-EXPORT-JSON` — Complete `V3ResearchPlanExport` (`FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC`, derived from §6.5.2)
+
+- **Preimage:** `48434` UTF-8 bytes — SHA-256 `3dc9f94a674df93a428b9814107a129591f78799e79de19bbdf7a0b101f76989`
+- **Full Serialized Payload:** `48529` UTF-8 bytes — SHA-256 `1c8c6820141d4d579f921981947db7ad1047e6b1e93b28c4a12e5daab42bc867`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIGS48-EXPORT-JSON -->
+````json
+{
+  "embodiment_id": "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC",
+  "epistemic_classifications": {
+    "charter_categories": [
+      "ESTABLISHED MODEL",
+      "EXPERIMENTAL MEASUREMENT",
+      "PUBLISHED HYPOTHESIS",
+      "UNVERIFIED NUMERICAL OUTPUT",
+      "WHAT-IF PARAMETER"
+    ],
+    "chatgpt_review_is_not_independent_solver_execution": true,
+    "computational_acceptance_is_not_experimental_validation": true,
+    "p3_scalar_and_nuclear_hypotheses_excluded": true,
+    "provenance_categories": [
+      "DERIVED_FROM_PATENT",
+      "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "MODELING_ASSUMPTION",
+      "PATENT_EXPLICIT_VALUE",
+      "PATENT_OMITTED_UNKNOWN"
+    ],
+    "whole_body_propulsion_not_established": true
+  },
+  "export_kind": "PROVISIONAL_RESEARCH_PLAN_NOT_MANUFACTURING_SPEC",
+  "export_payload_sha256": "3dc9f94a674df93a428b9814107a129591f78799e79de19bbdf7a0b101f76989",
+  "governance_and_scientific_disclosures": {
+    "combined_uncertainty_rss_n": null,
+    "conservative_uncertainty_linear_n": null,
+    "contested_derivation_proof_obligations": [
+      {
+        "audit_summary": "Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces.",
+        "disposition": "CONTESTED_DERIVATION_PROOF_OBLIGATION",
+        "equation_ref": "US11511891B2_EQ_4",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      },
+      {
+        "audit_summary": "Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries.",
+        "disposition": "PUBLISHED_HYPOTHESIS",
+        "equation_ref": "US11511891B2_EQ_11",
+        "source_contract": "docs/EXODUS_MODEL_CONTRACT.md"
+      }
+    ],
+    "covariance_exception_enabled": false,
+    "eq4_eq11_proof_obligations_preserved": true,
+    "explorer_p2_computational_integration_status": "NOT_AUTHORIZED",
+    "p2_computational_resolution_code": "NOT_RESOLVED",
+    "p2_computational_resolution_display": "P2 Computational Resolution: NOT RESOLVED",
+    "physical_propulsion_validation_established": false,
+    "qualification_mode": "PRODUCTION_STRICT_REGISTRY_CERTIFICATION",
+    "v2_ui_3d_exodus_literal_preserved": "PENDING_SCIENTIFIC_ACCEPTANCE",
+    "whole_body_thrust_code": "NOT_MEASURED_NOT_ESTABLISHED",
+    "whole_body_thrust_display": "WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED"
+  },
+  "mandatory_safety_and_non_construction_disclaimer": "PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.",
+  "null_control_requirements": [
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-VAC",
+      "control_name": "Vacuum Pressure Sweep",
+      "h0_prediction": "F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded.",
+      "h1_prediction": "Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2).",
+      "h2_confounder_signature": "Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT).",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT).",
+      "observable_and_units": "Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa)",
+      "pre_test_evidence_requirement": "Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization.",
+      "unresolved_question": "Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-POL",
+      "control_name": "Voltage Polarity Inversion",
+      "h0_prediction": "Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN.",
+      "h1_prediction": "US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling.",
+      "h2_confounder_signature": "Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion.",
+      "linked_missing_parameters": [
+        "r_tip",
+        "tan_delta"
+      ],
+      "non_unique_inference_qualification": "Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1.",
+      "observable_and_units": "Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit",
+      "pre_test_evidence_requirement": "Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-ION",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires matched |+V| = |-V| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-FLIP",
+      "control_name": "180° Physical Orientation Flip",
+      "h0_prediction": "Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal.",
+      "h1_prediction": "Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°).",
+      "h2_confounder_signature": "Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts.",
+      "linked_missing_parameters": [
+        "D_enclosure",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic.",
+      "observable_and_units": "Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN)",
+      "pre_test_evidence_requirement": "Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry?"
+    },
+    {
+      "case_specific_2d_model_caveat": "Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements.",
+      "control_id": "NC-WALL",
+      "control_name": "Chamber Wall Clearance Sweep",
+      "h0_prediction": "In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements.",
+      "h1_prediction": "Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible.",
+      "h2_confounder_signature": "Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling.",
+      "linked_missing_parameters": [
+        "D_enclosure"
+      ],
+      "non_unique_inference_qualification": "Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism.",
+      "observable_and_units": "Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue)",
+      "pre_test_evidence_requirement": "Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements.",
+      "primary_confounders": [
+        "H2-WALL"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC"
+      ],
+      "uncertainty_requirement": "Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled.",
+      "unresolved_question": "Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-DUMMY",
+      "control_name": "Symmetrical Zero-Asymmetry Dummy Load Control",
+      "h0_prediction": "Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics.",
+      "h1_prediction": "Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF.",
+      "h2_confounder_signature": "Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE).",
+      "linked_missing_parameters": [
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1.",
+      "observable_and_units": "Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance",
+      "pre_test_evidence_requirement": "Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article.",
+      "primary_confounders": [
+        "H2-DRIFT",
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF.",
+      "unresolved_question": "Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF?"
+    },
+    {
+      "case_specific_2d_model_caveat": null,
+      "control_id": "NC-ISO",
+      "control_name": "Self-Contained Battery & Wireless Telemetry Isolation",
+      "h0_prediction": "Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only.",
+      "h1_prediction": "True propellantless thrust must persist without external HV or power leads crossing Boundary A.",
+      "h2_confounder_signature": "Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE).",
+      "linked_missing_parameters": [
+        "wiring_geometry"
+      ],
+      "non_unique_inference_qualification": "Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic.",
+      "observable_and_units": "Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A",
+      "pre_test_evidence_requirement": "Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass.",
+      "primary_confounders": [
+        "H2-WIRE"
+      ],
+      "required_co_controls": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "uncertainty_requirement": "Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F.",
+      "unresolved_question": "Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F?"
+    }
+  ],
+  "num_blades": 1,
+  "overall_readiness_status": "NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION",
+  "parameters": [
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "25000 V (+25 kVDC patent nominal; supply up to +40 kVDC)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 25000,
+      "modeling_surrogate_disclosure": null,
+      "name": "Applied voltage difference Delta_V",
+      "override_context": null,
+      "patent_nominal_si": 25000,
+      "planner_categories": [
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": 25000,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test)",
+      "source_reference_nominal_si": 25000,
+      "symbol": "V",
+      "units": "V"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade height 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade height (protrusion from distal base to proximal tip 100a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "P",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade pitch / inter-blade spacing",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('spaced 0.25 inches apart')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "N",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (0.05 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade conductive thickness 0.05 in (1.27 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade thickness / first electrode thickness",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100')",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "T1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "101.6 mm (4.0 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade length 4.0 in (101.6 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.1016,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade length along z (extrusion dimension Lz)",
+      "override_context": null,
+      "patent_nominal_si": 0.1016,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.1016,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('each blade being substantially four inches in length')",
+      "source_reference_nominal_si": 0.1016,
+      "symbol": "Q",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "6.35 mm (0.25 in patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Minimum inter-electrode gap 0.25 in (6.35 mm).",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.00635,
+      "modeling_surrogate_disclosure": null,
+      "name": "Inter-electrode gap spacing (proximal 100a to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.00635,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00635,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches')",
+      "source_reference_nominal_si": 0.00635,
+      "symbol": "S",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "12.7 mm (0.50 in derived S + P)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.0127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Distal separation distance (distal base front to ground 102a)",
+      "override_context": null,
+      "patent_nominal_si": 0.0127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches)",
+      "source_reference_nominal_si": 0.0127,
+      "symbol": "S1",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "13.97 mm (0.55 in derived S1 + T1)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Derived core depth S + P + T1 = 0.55 in (13.97 mm).",
+      "missing_info_status": "DERIVED_FROM_PATENT_NOMINALS",
+      "model_consumed_si": 0.01397,
+      "modeling_surrogate_disclosure": null,
+      "name": "Total electrode assembly core depth along x",
+      "override_context": null,
+      "patent_nominal_si": 0.01397,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.01397,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches)",
+      "source_reference_nominal_si": 0.01397,
+      "symbol": "T",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0.25 mm (external copper-tape thickness estimate)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm.",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 0.00025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Second electrode (ground plane) thickness",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.00025,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "FIG. 21 ('copper tape that only covered the electrode area')",
+      "source_reference_nominal_si": 0.00025,
+      "symbol": "T2",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "1.27 mm (derived M = T1, untapered rectangular assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm.",
+      "missing_info_status": "DERIVED_ASSUMES_UNTAPERED_PROFILE",
+      "model_consumed_si": 0.00127,
+      "modeling_surrogate_disclosure": null,
+      "name": "Width of proximal electrode tip 100a",
+      "override_context": null,
+      "patent_nominal_si": 0.00127,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.00127,
+      "provenance_category": "DERIVED_FROM_PATENT",
+      "source_citation": "FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1)",
+      "source_reference_nominal_si": 0.00127,
+      "symbol": "M",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "0 m (centered baseline modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0,
+      "modeling_surrogate_disclosure": null,
+      "name": "Lateral electrode offset / overlap",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges)",
+      "source_reference_nominal_si": 0,
+      "symbol": "O",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "PUBLISHED HYPOTHESIS"
+      ],
+      "display_value": "50.8 mm (2.0 in initial copper tape patent nominal)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O.",
+      "missing_info_status": "PARTIALLY_SPECIFIED_TOLERANCES_OMITTED",
+      "model_consumed_si": 0.0508,
+      "modeling_surrogate_disclosure": null,
+      "name": "Ground plane (second electrode 102a) lateral width",
+      "override_context": null,
+      "patent_nominal_si": 0.0508,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.0508,
+      "provenance_category": "PATENT_EXPLICIT_VALUE",
+      "source_citation": "Col. 14 / FIG. 21 ('two inches wide copper tape')",
+      "source_reference_nominal_si": 0.0508,
+      "symbol": "W_gnd",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "25 mm (enclosure clearance modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies).",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.025,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric extent / enclosure clearance margin",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": 0.025,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 2, 3, 5, 21 (Symbol U margin)",
+      "source_reference_nominal_si": 0.025,
+      "symbol": "U",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "30 mm (single-stage FIGS. 4-8 schematic modeling assumption)",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article.",
+      "missing_info_status": "MODELING_ASSUMPTION_UNBOUNDED",
+      "model_consumed_si": 0.03,
+      "modeling_surrogate_disclosure": null,
+      "name": "Base plate lateral width (distal electrode 101a width)",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": 0.03,
+      "provenance_category": "MODELING_ASSUMPTION",
+      "source_citation": "FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span",
+      "source_reference_nominal_si": 0.03,
+      "symbol": "W_base",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": false,
+      "charter_categories": [
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "1 (vacuum schematic baseline override)",
+      "is_override_from_source_reference_nominal": true,
+      "known_limitations": "Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic).",
+      "missing_info_status": "UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE",
+      "model_consumed_si": 1,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric material relative permittivity",
+      "override_context": {
+        "consumed_value_si": 1,
+        "embodiment_id": "FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC",
+        "override_reason": "Single-stage FIGS. 4-8 schematic uses vacuum baseline (1) overriding FIG. 21 epoxy estimate (3.8)",
+        "source_reference_nominal_si": 3.8
+      },
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": 1,
+      "provenance_category": "EXTERNAL_ESTIMATE_FOR_UNSPECIFIED",
+      "source_citation": "Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric')",
+      "source_reference_nominal_si": 3.8,
+      "symbol": "epsilon_r",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Blade tip edge fillet radius",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrode_assembly",
+        "evidence_grade",
+        "geometry"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "r_tip",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Dielectric loss factor and volume/surface conductivity omitted in patent specification.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "Dielectric loss tangent / bulk DC leakage conductivity",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "dielectric",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "Not specified in patent text (omitted)",
+      "source_reference_nominal_si": null,
+      "symbol": "tan_delta",
+      "units": "dimensionless"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": {
+        "note": "Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2.",
+        "surrogate_scope": "NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC",
+        "surrogate_value_si": 0.025,
+        "units": "m"
+      },
+      "name": "ITO-lined box dimensions and pendulum stand clearances",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "environment",
+        "evidence_grade"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded')",
+      "source_reference_nominal_si": null,
+      "symbol": "D_enclosure",
+      "units": "m"
+    },
+    {
+      "blocks_physical_specification": true,
+      "charter_categories": [
+        "UNVERIFIED NUMERICAL OUTPUT",
+        "WHAT-IF PARAMETER"
+      ],
+      "display_value": "UNKNOWN / OMITTED IN PATENT",
+      "is_override_from_source_reference_nominal": false,
+      "known_limitations": "Lead wire diameter, stiffness, insulation, and routing omitted in patent.",
+      "missing_info_status": "OMITTED_IN_PATENT_UNKNOWN",
+      "model_consumed_si": null,
+      "modeling_surrogate_disclosure": null,
+      "name": "High voltage lead wire routing and feedthroughs",
+      "override_context": null,
+      "patent_nominal_si": null,
+      "planner_categories": [
+        "confounders",
+        "electrical_input",
+        "evidence_grade",
+        "safety"
+      ],
+      "planner_value_si": null,
+      "provenance_category": "PATENT_OMITTED_UNKNOWN",
+      "source_citation": "FIG. 21 ('wire carrying V+ was connected... through the back of the device')",
+      "source_reference_nominal_si": null,
+      "symbol": "wiring_geometry",
+      "units": "m"
+    }
+  ],
+  "planner_categories": [
+    {
+      "category_id": "geometry",
+      "category_label": "Geometry",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings.",
+      "recorded_scope_summary": "Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry."
+    },
+    {
+      "category_id": "electrode_assembly",
+      "category_label": "Electrode assembly",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "N",
+        "P",
+        "Q",
+        "T1",
+        "T2",
+        "W_base",
+        "W_gnd",
+        "r_tip"
+      ],
+      "missing_input_and_safety_boundary": "Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe.",
+      "recorded_scope_summary": "Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections."
+    },
+    {
+      "category_id": "dielectric",
+      "category_label": "Dielectric",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "epsilon_r",
+        "tan_delta"
+      ],
+      "missing_input_and_safety_boundary": "tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions.",
+      "recorded_scope_summary": "Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties."
+    },
+    {
+      "category_id": "electrical_input",
+      "category_label": "Electrical input",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures.",
+      "recorded_scope_summary": "Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits."
+    },
+    {
+      "category_id": "environment",
+      "category_label": "Environment",
+      "linked_control_ids": [
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U"
+      ],
+      "missing_input_and_safety_boundary": "D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans.",
+      "recorded_scope_summary": "Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths."
+    },
+    {
+      "category_id": "instrumentation",
+      "category_label": "Instrumentation",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [],
+      "missing_input_and_safety_boundary": "Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED.",
+      "recorded_scope_summary": "Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations)."
+    },
+    {
+      "category_id": "confounders",
+      "category_label": "Confounders",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2).",
+      "recorded_scope_summary": "All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO)."
+    },
+    {
+      "category_id": "evidence_grade",
+      "category_label": "Evidence grade",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "T2",
+        "U",
+        "V",
+        "W_base",
+        "W_gnd",
+        "epsilon_r",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations.",
+      "recorded_scope_summary": "Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses."
+    },
+    {
+      "category_id": "safety",
+      "category_label": "Safety",
+      "linked_control_ids": [
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC"
+      ],
+      "linked_symbols": [
+        "V",
+        "wiring_geometry"
+      ],
+      "missing_input_and_safety_boundary": "Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims.",
+      "recorded_scope_summary": "Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports."
+    }
+  ],
+  "research_readiness_checklist": [
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "ESTABLISHED MODEL",
+      "evidence_realm": "THEORETICAL_PREDICTION_ESTABLISHED_MODEL",
+      "item_id": "RR-01",
+      "linked_control_ids": [
+        "NC-POL",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "V"
+      ],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus).",
+      "title": "Conventional Electrostatics Conservation Law (H0)"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "SCOPED_NUMERICAL_BASELINE_UNRESOLVED",
+      "item_id": "RR-02",
+      "linked_control_ids": [
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "U",
+        "W_base",
+        "epsilon_r"
+      ],
+      "readiness_status": "BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY",
+      "summary": "Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3.",
+      "title": "Scoped P2 Computational Resolution Status"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "PUBLISHED HYPOTHESIS",
+      "evidence_realm": "PUBLISHED_PATENT_HYPOTHESIS",
+      "item_id": "RR-03",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-POL"
+      ],
+      "linked_symbols": [
+        "M",
+        "N",
+        "P",
+        "Q",
+        "S",
+        "S1",
+        "T",
+        "T1",
+        "V",
+        "W_gnd"
+      ],
+      "readiness_status": "REQUIRED_BEFORE_ANY_PHYSICAL_TESTING",
+      "summary": "US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation.",
+      "title": "Published Patent Proposition & Contested Derivations (H1)"
+    },
+    {
+      "blocks_experimental_interpretation": false,
+      "charter_category": "EXPERIMENTAL MEASUREMENT",
+      "evidence_realm": "PEER_REVIEWED_LITERATURE_MEASUREMENT",
+      "item_id": "RR-04",
+      "linked_control_ids": [
+        "NC-VAC"
+      ],
+      "linked_symbols": [],
+      "readiness_status": "REFERENCE_ONLY_NOT_DUT_MEASUREMENT",
+      "summary": "Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article.",
+      "title": "Peer-Reviewed Laboratory Null Benchmark"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "WHAT-IF PARAMETER",
+      "evidence_realm": "UNKNOWN_OMITTED_PARAMETER",
+      "item_id": "RR-05",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS",
+      "summary": "r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound.",
+      "title": "Four Patent-Omitted Physical Parameters"
+    },
+    {
+      "blocks_experimental_interpretation": true,
+      "charter_category": "UNVERIFIED NUMERICAL OUTPUT",
+      "evidence_realm": "PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED",
+      "item_id": "RR-06",
+      "linked_control_ids": [
+        "NC-DUMMY",
+        "NC-FLIP",
+        "NC-ISO",
+        "NC-POL",
+        "NC-VAC",
+        "NC-WALL"
+      ],
+      "linked_symbols": [
+        "D_enclosure",
+        "r_tip",
+        "tan_delta",
+        "wiring_geometry"
+      ],
+      "readiness_status": "NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY",
+      "summary": "All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized.",
+      "title": "Proposed Discriminating Null-Control Campaign (Unexecuted)"
+    }
+  ],
+  "schema_version": "v3.0",
+  "source_provenance": {
+    "computational_outputs_ingested": false,
+    "frozen_kernel_blobs": {
+      "docs/V1_SOLVER_INTEGRATION_SPEC.md": "3ccf8ae0e8caa4d367d93eddd173dda98a13f00a",
+      "docs/V2_FORCE_STORY_SPEC.md": "7d4b66be574b937f3750d135f351d3b1e6e3f142",
+      "electrostatics_baseline.py": "97f65dfa25db7730323edd5e52c98b17371fdeaa",
+      "electrostatics_numerics.py": "a29f1f3a55946f33760179677dd3dbeb6a2ebde2"
+    },
+    "p2_r18_documentary_citation": {
+      "canonical_payload_sha256": "e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e",
+      "evidence_path": "docs/evidence/p2_r18_full_article_evidence.json",
+      "raw_file_sha256": "993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571",
+      "review_url": "https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736"
+    },
+    "patent_geometry_source_blob_sha1": "18ae4dc40c59dbaaa6a985c6260f9435daa4e272",
+    "patent_geometry_source_path": "exodus_patent_geometry.py",
+    "planner_asset_projection_sha256": "4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d",
+    "repository": "aguacatero/scalar-wave-viz",
+    "source_commit_sha": "1111111111111111111111111111111111111111",
+    "v3_spec_blob_sha1": "2222222222222222222222222222222222222222",
+    "v3_spec_path": "docs/V3_TEST_ARTICLE_PLANNER_SPEC.md"
+  }
+}
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIGS48-EXPORT-JSON -->
+
+#### 6.5.5 `G-FULL-FIG21-EXPORT-MD` — Complete `V3-CANON-MD-1.0` Markdown Research Plan (`FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE`, rendered from §6.5.3)
+
+- **Full Serialized Payload:** `33550` UTF-8 bytes — SHA-256 `6d19da1e51b416e65c6b799708c94e94c1f6101525a3fdf086f1edb94ca743fe`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIG21-EXPORT-MD -->
+````markdown
+# V3 Provisional Research Plan — US11511891B2 FIG. 21 Nine-Blade Epoxy Test Article (NOT A MANUFACTURING SPECIFICATION)
+
+> PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.
+
+## 1. Source & Governance Provenance
+
+- **Export Kind:** `PROVISIONAL_RESEARCH_PLAN_NOT_MANUFACTURING_SPEC`
+- **Repository:** `aguacatero/scalar-wave-viz`
+- **Embodiment ID:** `FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE`
+- **Blade Count:** `9`
+- **Schema Version:** `v3.0`
+- **Source Commit SHA:** `1111111111111111111111111111111111111111`
+- **V3-Spec Path:** `docs/V3_TEST_ARTICLE_PLANNER_SPEC.md`
+- **V3-Spec Blob SHA-1:** `2222222222222222222222222222222222222222`
+- **Patent Geometry Source:** `exodus_patent_geometry.py`
+- **Patent Geometry Blob SHA-1:** `18ae4dc40c59dbaaa6a985c6260f9435daa4e272`
+- **Computational Outputs Ingested:** `false`
+- **Planner Asset Projection SHA-256:** `9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4`
+- **Export Payload SHA-256:** `8d7483d3c184b44c5f0061e4a157ac0d50b75c59ed2da66b33b751ed5f7ebd7c`
+- **P2 R18 Documentary Citation:** `docs/evidence/p2_r18_full_article_evidence.json | payload e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e | raw 993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571 | https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736`
+- **Frozen Kernel & Spec Blobs:**
+  - `docs/V1_SOLVER_INTEGRATION_SPEC.md`: `3ccf8ae0e8caa4d367d93eddd173dda98a13f00a`
+  - `docs/V2_FORCE_STORY_SPEC.md`: `7d4b66be574b937f3750d135f351d3b1e6e3f142`
+  - `electrostatics_baseline.py`: `97f65dfa25db7730323edd5e52c98b17371fdeaa`
+  - `electrostatics_numerics.py`: `a29f1f3a55946f33760179677dd3dbeb6a2ebde2`
+
+## 2. Scientific Limitations, Governance Disclosures & Contested Derivations
+
+### 2.1 Governance Disclosures
+
+| Field | Machine Value | Display / Status |
+| --- | --- | --- |
+| p2_computational_resolution_code | NOT_RESOLVED | P2 Computational Resolution: NOT RESOLVED |
+| whole_body_thrust_code | NOT_MEASURED_NOT_ESTABLISHED | WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED |
+| combined_uncertainty_rss_n | null | Fail-closed null (never coerced to 0 or replaced by partial diagnostics) |
+| conservative_uncertainty_linear_n | null | Fail-closed null (never coerced to 0 or replaced by partial diagnostics) |
+| qualification_mode | PRODUCTION_STRICT_REGISTRY_CERTIFICATION | Strict fail-closed registry qualification preserved untouched |
+| covariance_exception_enabled | false | COVARIANCE_EXCEPTION_ENABLED = False |
+| v2_ui_3d_exodus_literal_preserved | PENDING_SCIENTIFIC_ACCEPTANCE | Frozen V2 UI literal preserved untouched |
+| explorer_p2_computational_integration_status | NOT_AUTHORIZED | Owner prohibition against P2 computational output integration into Explorer |
+| physical_propulsion_validation_established | false | Computational acceptance and patent grants are not experimental validation |
+| eq4_eq11_proof_obligations_preserved | true | Paired with substantive Eq. 4 and Eq. 11 contested-derivation obligations below |
+
+### 2.2 Contested-Derivation Proof Obligations (Eq. 4 & Eq. 11)
+
+| Equation | Disposition | Source Contract | Substantive Proof-Obligation Summary |
+| --- | --- | --- | --- |
+| US11511891B2_EQ_4 | CONTESTED_DERIVATION_PROOF_OBLIGATION | docs/EXODUS_MODEL_CONTRACT.md | Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces. |
+| US11511891B2_EQ_11 | PUBLISHED_HYPOTHESIS | docs/EXODUS_MODEL_CONTRACT.md | Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries. |
+
+## 3. Nine-Category Provisional Planner Coverage
+
+| Category ID | Label | Linked Symbols | Linked Controls | Recorded Scope Summary | Missing-Input & Safety Boundary |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **`G-FULL-FIG21-ASSET`** | [fig21_complete_planner_asset.json](fixtures/v3_spec_r4_golden/fig21_complete_planner_asset.json) | `V3PlannerAsset` (14 keys, 19 params, `num_blades=9`) / `V3-CANON-JSON-1.0` | `48323` bytes — `9d0857d5c8386c4e9b85d4207f6b0805b98a80cc2dab7560c41631e64d7d30c4` | `48422` bytes — `60e0b694a92bdc1d746ab40deb21bfb083d0896eeaf3ff7b394143c108332473` |
-| 2 | **`G-FULL-FIGS48-ASSET`** | [figs48_complete_planner_asset.json](fixtures/v3_spec_r4_golden/figs48_complete_planner_asset.json) | `V3PlannerAsset` (14 keys, 19 params, `num_blades=1`) / `V3-CANON-JSON-1.0` | `48304` bytes — `4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d` | `48403` bytes — `55837585f1a84a3599f87382946ab6766691fa697bb71813845060d1e699aa96` |
-| 3 | **`G-FULL-FIG21-EXPORT-JSON`** | [fig21_complete_research_plan_export.json](fixtures/v3_spec_r4_golden/fig21_complete_research_plan_export.json) | `V3ResearchPlanExport` (14 keys, derived from #1) / `V3-CANON-JSON-1.0` | `48453` bytes — `8d7483d3c184b44c5f0061e4a157ac0d50b75c59ed2da66b33b751ed5f7ebd7c` | `48548` bytes — `4fa8dfa340d88ff2e01f480a5495bba86267fb30a02e9410adb4e02f9f21da3b` |
-| 4 | **`G-FULL-FIGS48-EXPORT-JSON`** | [figs48_complete_research_plan_export.json](fixtures/v3_spec_r4_golden/figs48_complete_research_plan_export.json) | `V3ResearchPlanExport` (14 keys, derived from #2) / `V3-CANON-JSON-1.0` | `48434` bytes — `3dc9f94a674df93a428b9814107a129591f78799e79de19bbdf7a0b101f76989` | `48529` bytes — `1c8c6820141d4d579f921981947db7ad1047e6b1e93b28c4a12e5daab42bc867` |
-| 5 | **`G-FULL-FIG21-EXPORT-MD`** | [fig21_complete_research_plan_export.md](fixtures/v3_spec_r4_golden/fig21_complete_research_plan_export.md) | `V3-CANON-MD-1.0` (lossless, rendered from #3) | *(deterministic full Markdown output)* | `33550` bytes — `6d19da1e51b416e65c6b799708c94e94c1f6101525a3fdf086f1edb94ca743fe` |
-| 6 | **`G-FULL-FIGS48-EXPORT-MD`** | [figs48_complete_research_plan_export.md](fixtures/v3_spec_r4_golden/figs48_complete_research_plan_export.md) | `V3-CANON-MD-1.0` (lossless, rendered from #4) | *(deterministic full Markdown output)* | `33528` bytes — `ffda96ee1eef7b64114a4fee24ee08b464a33e0c20297ca8f59c42b015804728` |
+| geometry | Geometry | M, N, O, P, Q, S, S1, T, T1, W_base, W_gnd, r_tip | NC-DUMMY, NC-FLIP | Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry. | r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings. |
+| electrode_assembly | Electrode assembly | N, P, Q, T1, T2, W_base, W_gnd, r_tip | NC-DUMMY, NC-POL | Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections. | Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe. |
+| dielectric | Dielectric | epsilon_r, tan_delta | NC-DUMMY, NC-POL | Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties. | tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions. |
+| electrical_input | Electrical input | V, wiring_geometry | NC-ISO, NC-POL | Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits. | Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures. |
+| environment | Environment | D_enclosure, U | NC-VAC, NC-WALL | Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths. | D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans. |
+| instrumentation | Instrumentation | none | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations). | Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED. |
+| confounders | Confounders | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO). | Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2). |
+| evidence_grade | Evidence grade | D_enclosure, M, N, O, P, Q, S, S1, T, T1, T2, U, V, W_base, W_gnd, epsilon_r, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses. | Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations. |
+| safety | Safety | V, wiring_geometry | NC-ISO, NC-POL, NC-VAC | Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports. | Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims. |
 
-**Mandatory Acceptance Requirement:** Future Slices `V3-A` and `V3-D` MUST enforce **complete schema validation AND bit-for-bit full asset/export/Markdown parity** against all 6 complete golden fixtures above (not merely excerpt parity).
+## 4. Parameter Provenance Ledger (19 Parameters)
 
-*Supplementary Note on R3 Minimal Excerpts:* The 4 minimal illustration excerpts from R3 (`G-EMB-FIG21-JSON`, `G-EMB-FIGS48-JSON`, `G-EMB-FIG21-MD`, `G-EMB-FIGS48-MD`) are superseded as normative schema acceptance fixtures by the **6 complete schema-valid golden fixtures** above; `G-EDGE-01` through `G-EDGE-04` (§6.4) remain mandatory supplementary serializer edge-case fixtures.
+| Symbol | Name | SI Units | Provenance Category | Charter Categories | Planner Categories | Source Ref Nominal (SI) | Patent Nominal (SI) | Model Consumed (SI) | Planner Value (SI) | Display Value | Missing-Info Status | Blocks Physical Spec | Override | Modeling Surrogate | Source Citation | Known Limitations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| V | Applied voltage difference Delta_V | V | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrical_input, evidence_grade, safety | 25000 | 25000 | 25000 | 25000 | 25000 V (+25 kVDC patent nominal; supply up to +40 kVDC) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test) | Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC. |
+| P | Blade height (protrusion from distal base to proximal tip 100a) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height') | Blade height 0.25 in (6.35 mm). |
+| N | Blade pitch / inter-blade spacing | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('spaced 0.25 inches apart') | Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment. |
+| T1 | Blade thickness / first electrode thickness | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00127 | 0.00127 | 0.00127 | 0.00127 | 1.27 mm (0.05 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100') | Blade conductive thickness 0.05 in (1.27 mm). |
+| Q | Blade length along z (extrusion dimension Lz) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.1016 | 0.1016 | 0.1016 | 0.1016 | 101.6 mm (4.0 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('each blade being substantially four inches in length') | Blade length 4.0 in (101.6 mm). |
+| S | Inter-electrode gap spacing (proximal 100a to ground 102a) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches') | Minimum inter-electrode gap 0.25 in (6.35 mm). |
+| S1 | Distal separation distance (distal base front to ground 102a) | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.0127 | 0.0127 | 0.0127 | 0.0127 | 12.7 mm (0.50 in derived S + P) | DERIVED_FROM_PATENT_NOMINALS | false | false | null | FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches) | Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm). |
+| T | Total electrode assembly core depth along x | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.01397 | 0.01397 | 0.01397 | 0.01397 | 13.97 mm (0.55 in derived S1 + T1) | DERIVED_FROM_PATENT_NOMINALS | false | false | null | FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches) | Derived core depth S + P + T1 = 0.55 in (13.97 mm). |
+| T2 | Second electrode (ground plane) thickness | m | EXTERNAL_ESTIMATE_FOR_UNSPECIFIED | WHAT-IF PARAMETER | electrode_assembly, evidence_grade | 0.00025 | null | 0.00025 | 0.00025 | 0.25 mm (external copper-tape thickness estimate) | UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE | false | false | null | FIG. 21 ('copper tape that only covered the electrode area') | Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm. |
+| M | Width of proximal electrode tip 100a | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.00127 | 0.00127 | 0.00127 | 0.00127 | 1.27 mm (derived M = T1, untapered rectangular assumption) | DERIVED_ASSUMES_UNTAPERED_PROFILE | false | false | null | FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1) | For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm. |
+| O | Lateral electrode offset / overlap | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | evidence_grade, geometry | 0 | null | 0 | 0 | 0 m (centered baseline modeling assumption) | MODELING_ASSUMPTION_UNBOUNDED | false | false | null | FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges) | Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in. |
+| W_gnd | Ground plane (second electrode 102a) lateral width | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.0508 | 0.0508 | 0.0508 | 0.0508 | 50.8 mm (2.0 in initial copper tape patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | Col. 14 / FIG. 21 ('two inches wide copper tape') | Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O. |
+| U | Dielectric extent / enclosure clearance margin | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | environment, evidence_grade | 0.025 | null | 0.025 | 0.025 | 25 mm (enclosure clearance modeling assumption) | MODELING_ASSUMPTION_UNBOUNDED | false | false | null | FIGS. 2, 3, 5, 21 (Symbol U margin) | Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies). |
+| W_base | Base plate lateral width (distal electrode 101a width) | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | electrode_assembly, evidence_grade, geometry | 0.03 | null | 0.05715 | 0.05715 | 57.15 mm (2.25 in; 9-blade FIG. 21 span override) | MODELING_ASSUMPTION_UNBOUNDED | false | true (embodiment=FIG_21_NINE_BLADE_EPOXY_TEST_ARTICLE; 0.03 -> 0.05715: 9-blade FIG. 21 span (9 x 0.25 in = 57.15 mm) overrides single-stage schematic 0.03 m assumption) | null | FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span | 30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article. |
+| epsilon_r | Dielectric material relative permittivity | dimensionless | EXTERNAL_ESTIMATE_FOR_UNSPECIFIED | WHAT-IF PARAMETER | dielectric, evidence_grade | 3.8 | null | 3.8 | 3.8 | 3.8 (generic HV potting epoxy external estimate) | UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE | false | false | null | Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric') | Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic). |
+| r_tip | Blade tip edge fillet radius | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, electrode_assembly, evidence_grade, geometry | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | Not specified in patent text (omitted) | Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells. |
+| tan_delta | Dielectric loss tangent / bulk DC leakage conductivity | dimensionless | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, dielectric, evidence_grade | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | Not specified in patent text (omitted) | Dielectric loss factor and volume/surface conductivity omitted in patent specification. |
+| D_enclosure | ITO-lined box dimensions and pendulum stand clearances | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, environment, evidence_grade | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | 0.025 m (NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC): Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2. | FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded') | Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent. |
+| wiring_geometry | High voltage lead wire routing and feedthroughs | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, electrical_input, evidence_grade, safety | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | FIG. 21 ('wire carrying V+ was connected... through the back of the device') | Lead wire diameter, stiffness, insulation, and routing omitted in patent. |
 
-### 6.6 Mandatory Negative Serialization & Export Invariance Fixtures (`V3S-R3-F2`)
+## 5. Research-Readiness Checklist (6 Epistemic Realms)
+
+**Overall Readiness Status:** `NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION`
+
+| Item ID | Title | Evidence Realm | Charter Category | Readiness Status | Blocks Interpretation | Linked Symbols | Linked Controls | Summary |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RR-01 | Conventional Electrostatics Conservation Law (H0) | THEORETICAL_PREDICTION_ESTABLISHED_MODEL | ESTABLISHED MODEL | REFERENCE_ONLY_NOT_DUT_MEASUREMENT | false | V | NC-POL, NC-WALL | Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus). |
+| RR-02 | Scoped P2 Computational Resolution Status | SCOPED_NUMERICAL_BASELINE_UNRESOLVED | UNVERIFIED NUMERICAL OUTPUT | BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY | true | D_enclosure, U, W_base, epsilon_r | NC-WALL | Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3. |
+| RR-03 | Published Patent Proposition & Contested Derivations (H1) | PUBLISHED_PATENT_HYPOTHESIS | PUBLISHED HYPOTHESIS | REQUIRED_BEFORE_ANY_PHYSICAL_TESTING | true | M, N, P, Q, S, S1, T, T1, V, W_gnd | NC-DUMMY, NC-FLIP, NC-POL | US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation. |
+| RR-04 | Peer-Reviewed Laboratory Null Benchmark | PEER_REVIEWED_LITERATURE_MEASUREMENT | EXPERIMENTAL MEASUREMENT | REFERENCE_ONLY_NOT_DUT_MEASUREMENT | false | none | NC-VAC | Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article. |
+| RR-05 | Four Patent-Omitted Physical Parameters | UNKNOWN_OMITTED_PARAMETER | WHAT-IF PARAMETER | BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS | true | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound. |
+| RR-06 | Proposed Discriminating Null-Control Campaign (Unexecuted) | PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED | UNVERIFIED NUMERICAL OUTPUT | NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY | true | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized. |
+
+## 6. Discriminating Null-Control Research Plan (6 Controls)
+
+### 6.1 NC-VAC — Vacuum Pressure Sweep
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-VAC |
+| control_name | Vacuum Pressure Sweep |
+| primary_confounders | H2-DRIFT, H2-ION |
+| linked_missing_parameters | r_tip, tan_delta |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-ISO, NC-WALL |
+| observable_and_units | Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa) |
+| h0_prediction | F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded. |
+| h1_prediction | Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2). |
+| h2_confounder_signature | Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT). |
+| non_unique_inference_qualification | Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT). |
+| uncertainty_requirement | Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization. |
+| pre_test_evidence_requirement | Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum. |
+| unresolved_question | Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded? |
+| case_specific_2d_model_caveat | null |
+
+### 6.2 NC-POL — Voltage Polarity Inversion
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-POL |
+| control_name | Voltage Polarity Inversion |
+| primary_confounders | H2-DRIFT, H2-ION, H2-WIRE |
+| linked_missing_parameters | r_tip, tan_delta |
+| required_co_controls | NC-DUMMY, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit |
+| h0_prediction | Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN. |
+| h1_prediction | US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling. |
+| h2_confounder_signature | Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion. |
+| non_unique_inference_qualification | Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1. |
+| uncertainty_requirement | Requires matched \|+V\| = \|-V\| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF. |
+| pre_test_evidence_requirement | Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs. |
+| unresolved_question | Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles? |
+| case_specific_2d_model_caveat | null |
+
+### 6.3 NC-FLIP — 180° Physical Orientation Flip
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-FLIP |
+| control_name | 180° Physical Orientation Flip |
+| primary_confounders | H2-DRIFT, H2-WALL |
+| linked_missing_parameters | D_enclosure, wiring_geometry |
+| required_co_controls | NC-DUMMY, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN) |
+| h0_prediction | Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal. |
+| h1_prediction | Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°). |
+| h2_confounder_signature | Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts. |
+| non_unique_inference_qualification | Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic. |
+| uncertainty_requirement | Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F. |
+| pre_test_evidence_requirement | Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations. |
+| unresolved_question | Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry? |
+| case_specific_2d_model_caveat | null |
+
+### 6.4 NC-WALL — Chamber Wall Clearance Sweep
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-WALL |
+| control_name | Chamber Wall Clearance Sweep |
+| primary_confounders | H2-WALL |
+| linked_missing_parameters | D_enclosure |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-ISO, NC-VAC |
+| observable_and_units | Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue) |
+| h0_prediction | In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements. |
+| h1_prediction | Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible. |
+| h2_confounder_signature | Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling. |
+| non_unique_inference_qualification | Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism. |
+| uncertainty_requirement | Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled. |
+| pre_test_evidence_requirement | Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements. |
+| unresolved_question | Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled? |
+| case_specific_2d_model_caveat | Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements. |
+
+### 6.5 NC-DUMMY — Symmetrical Zero-Asymmetry Dummy Load Control
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-DUMMY |
+| control_name | Symmetrical Zero-Asymmetry Dummy Load Control |
+| primary_confounders | H2-DRIFT, H2-WIRE |
+| linked_missing_parameters | tan_delta, wiring_geometry |
+| required_co_controls | NC-FLIP, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance |
+| h0_prediction | Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics. |
+| h1_prediction | Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF. |
+| h2_confounder_signature | Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE). |
+| non_unique_inference_qualification | Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1. |
+| uncertainty_requirement | Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF. |
+| pre_test_evidence_requirement | Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article. |
+| unresolved_question | Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF? |
+| case_specific_2d_model_caveat | null |
+
+### 6.6 NC-ISO — Self-Contained Battery & Wireless Telemetry Isolation
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-ISO |
+| control_name | Self-Contained Battery & Wireless Telemetry Isolation |
+| primary_confounders | H2-WIRE |
+| linked_missing_parameters | wiring_geometry |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-VAC, NC-WALL |
+| observable_and_units | Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A |
+| h0_prediction | Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only. |
+| h1_prediction | True propellantless thrust must persist without external HV or power leads crossing Boundary A. |
+| h2_confounder_signature | Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE). |
+| non_unique_inference_qualification | Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic. |
+| uncertainty_requirement | Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F. |
+| pre_test_evidence_requirement | Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass. |
+| unresolved_question | Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F? |
+| case_specific_2d_model_caveat | null |
+
+## 7. Epistemic Classifications & Non-Construction Safety Boundary
+
+- **Charter Categories:** `ESTABLISHED MODEL, EXPERIMENTAL MEASUREMENT, PUBLISHED HYPOTHESIS, UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER`
+- **Provenance Categories:** `DERIVED_FROM_PATENT, EXTERNAL_ESTIMATE_FOR_UNSPECIFIED, MODELING_ASSUMPTION, PATENT_EXPLICIT_VALUE, PATENT_OMITTED_UNKNOWN`
+- **Computational Acceptance Is Not Experimental Validation:** `true`
+- **ChatGPT Review Is Not Independent Solver Execution:** `true`
+- **P3 Scalar and Nuclear Hypotheses Excluded:** `true`
+- **Whole-Body Propulsion Not Established:** `true`
+
+This exported provisional research plan does NOT authorize physical construction, manufacturing, safe high-voltage operation, experimental execution, or P3 scalar/nuclear hypothesis claims, and does NOT establish anomalous propulsion.
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIG21-EXPORT-MD -->
+
+#### 6.5.6 `G-FULL-FIGS48-EXPORT-MD` — Complete `V3-CANON-MD-1.0` Markdown Research Plan (`FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC`, rendered from §6.5.4)
+
+- **Full Serialized Payload:** `33528` UTF-8 bytes — SHA-256 `ffda96ee1eef7b64114a4fee24ee08b464a33e0c20297ca8f59c42b015804728`
+
+<!-- BEGIN_NORMATIVE_FIXTURE: G-FULL-FIGS48-EXPORT-MD -->
+````markdown
+# V3 Provisional Research Plan — US11511891B2 FIGS. 4–8 Single-Stage Schematic (NOT A MANUFACTURING SPECIFICATION)
+
+> PROVISIONAL RESEARCH PLAN ONLY — NOT A MANUFACTURING SPECIFICATION, FABRICATION DRAWING, OPERATIONAL HIGH-VOLTAGE PROCEDURE, OR SAFETY CERTIFICATION. High-voltage electrostatic apparatuses (e.g., 25–40 kVDC) present severe lethal shock, arc-flash, stored-energy capacitor discharge, X-ray/corona ozone, and dielectric-breakdown hazards. Any future physical laboratory evaluation requires independent qualified electrical-engineering, mechanical, and institutional laboratory/high-voltage safety review and approval. P2 computational resolution remains NOT RESOLVED, and whole-body thrust is NOT MEASURED / NOT ESTABLISHED.
+
+## 1. Source & Governance Provenance
+
+- **Export Kind:** `PROVISIONAL_RESEARCH_PLAN_NOT_MANUFACTURING_SPEC`
+- **Repository:** `aguacatero/scalar-wave-viz`
+- **Embodiment ID:** `FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC`
+- **Blade Count:** `1`
+- **Schema Version:** `v3.0`
+- **Source Commit SHA:** `1111111111111111111111111111111111111111`
+- **V3-Spec Path:** `docs/V3_TEST_ARTICLE_PLANNER_SPEC.md`
+- **V3-Spec Blob SHA-1:** `2222222222222222222222222222222222222222`
+- **Patent Geometry Source:** `exodus_patent_geometry.py`
+- **Patent Geometry Blob SHA-1:** `18ae4dc40c59dbaaa6a985c6260f9435daa4e272`
+- **Computational Outputs Ingested:** `false`
+- **Planner Asset Projection SHA-256:** `4d9973ca1f09ffe225680a79af8e6b88777f81ef09b670e62b7084d857afbd1d`
+- **Export Payload SHA-256:** `3dc9f94a674df93a428b9814107a129591f78799e79de19bbdf7a0b101f76989`
+- **P2 R18 Documentary Citation:** `docs/evidence/p2_r18_full_article_evidence.json | payload e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e | raw 993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571 | https://github.com/aguacatero/scalar-wave-viz/pull/11#pullrequestreview-6265903736`
+- **Frozen Kernel & Spec Blobs:**
+  - `docs/V1_SOLVER_INTEGRATION_SPEC.md`: `3ccf8ae0e8caa4d367d93eddd173dda98a13f00a`
+  - `docs/V2_FORCE_STORY_SPEC.md`: `7d4b66be574b937f3750d135f351d3b1e6e3f142`
+  - `electrostatics_baseline.py`: `97f65dfa25db7730323edd5e52c98b17371fdeaa`
+  - `electrostatics_numerics.py`: `a29f1f3a55946f33760179677dd3dbeb6a2ebde2`
+
+## 2. Scientific Limitations, Governance Disclosures & Contested Derivations
+
+### 2.1 Governance Disclosures
+
+| Field | Machine Value | Display / Status |
+| --- | --- | --- |
+| p2_computational_resolution_code | NOT_RESOLVED | P2 Computational Resolution: NOT RESOLVED |
+| whole_body_thrust_code | NOT_MEASURED_NOT_ESTABLISHED | WHOLE-BODY THRUST: NOT MEASURED / NOT ESTABLISHED |
+| combined_uncertainty_rss_n | null | Fail-closed null (never coerced to 0 or replaced by partial diagnostics) |
+| conservative_uncertainty_linear_n | null | Fail-closed null (never coerced to 0 or replaced by partial diagnostics) |
+| qualification_mode | PRODUCTION_STRICT_REGISTRY_CERTIFICATION | Strict fail-closed registry qualification preserved untouched |
+| covariance_exception_enabled | false | COVARIANCE_EXCEPTION_ENABLED = False |
+| v2_ui_3d_exodus_literal_preserved | PENDING_SCIENTIFIC_ACCEPTANCE | Frozen V2 UI literal preserved untouched |
+| explorer_p2_computational_integration_status | NOT_AUTHORIZED | Owner prohibition against P2 computational output integration into Explorer |
+| physical_propulsion_validation_established | false | Computational acceptance and patent grants are not experimental validation |
+| eq4_eq11_proof_obligations_preserved | true | Paired with substantive Eq. 4 and Eq. 11 contested-derivation obligations below |
+
+### 2.2 Contested-Derivation Proof Obligations (Eq. 4 & Eq. 11)
+
+| Equation | Disposition | Source Contract | Substantive Proof-Obligation Summary |
+| --- | --- | --- | --- |
+| US11511891B2_EQ_4 | CONTESTED_DERIVATION_PROOF_OBLIGATION | docs/EXODUS_MODEL_CONTRACT.md | Stationary action (delta integral L dt = 0) yields dynamical equations of motion along time trajectories; it does not establish pointwise spatial energy invariance d(U_t) = 0 across configuration displacements and omits power-supply electrical work (dW = V dQ) and structural reaction forces. |
+| US11511891B2_EQ_11 | PUBLISHED_HYPOTHESIS | docs/EXODUS_MODEL_CONTRACT.md | Claimed force F = epsilon_0 (E_2^2 A_2 - E_1^2 A_1) omits the standard Maxwell stress factor of 1/2 in T_n = (1/2) epsilon_0 E_n^2 and evaluates only two opposed electrode faces while omitting lateral/rear surfaces, feedthroughs, solid dielectric polarization stress, structural mount reactions, and return flux to external grounded boundaries. |
+
+## 3. Nine-Category Provisional Planner Coverage
+
+| Category ID | Label | Linked Symbols | Linked Controls | Recorded Scope Summary | Missing-Input & Safety Boundary |
+| --- | --- | --- | --- | --- | --- |
+| geometry | Geometry | M, N, O, P, Q, S, S1, T, T1, W_base, W_gnd, r_tip | NC-DUMMY, NC-FLIP | Patent/figure reference, nominal SI dimensions, derived relations (S1, T, M), blade count (num_blades), explicit tolerance omissions, and uncertain/omitted geometry. | r_tip strictly null (UNKNOWN / OMITTED IN PATENT); zero machining tolerances or CAD/STEP fabrication drawings. |
+| electrode_assembly | Electrode assembly | N, P, Q, T1, T2, W_base, W_gnd, r_tip | NC-DUMMY, NC-POL | Conductor roles (proximal tips 100a, distal base 101a, ground 102a), embodiment blade count (9 in FIG. 21; 1 in FIGS. 4-8), and unspecified finish, mounts, and connections. | Copper-tape thickness T2 flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); no assembly sequence or fabrication recipe. |
+| dielectric | Dielectric | epsilon_r, tan_delta | NC-DUMMY, NC-POL | Cited potting medium ('high voltage epoxy' in FIG. 21; vacuum schematic in FIGS. 4-8), external permittivity estimate (epsilon_r), and omitted loss tangent, conductivity, and breakdown properties. | tan_delta strictly null; epsilon_r flagged EXTERNAL_ESTIMATE_FOR_UNSPECIFIED (WHAT-IF PARAMETER); zero epoxy mixing, potting, or curing instructions. |
+| electrical_input | Electrical input | V, wiring_geometry | NC-ISO, NC-POL | Cited nominal DC test potential (V = 25000 V; supply up to +40 kVDC) and omitted ripple, ramp rate, polarity dwell, and leakage current limits. | Patent nominal +25 kV is PUBLISHED HYPOTHESIS claim, not calibrated test telemetry; zero HV supply hookup or energization procedures. |
+| environment | Environment | D_enclosure, U | NC-VAC, NC-WALL | Atmospheric air versus high-vacuum regime distinction, grounded conductive ITO/chamber walls, clearances, and ground paths. | D_enclosure strictly null (UNKNOWN / OMITTED IN PATENT; 0.025 m modeling surrogate strictly segregated); U flagged MODELING_ASSUMPTION; zero vacuum-chamber fabrication plans. |
+| instrumentation | Instrumentation | none | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | Required observable types (balance force µN, leakage current µA, pressure Torr/Pa, temperature), combined uncertainty ± sigma_F requirement, and peer-reviewed benchmark (Tajmar & Schreiber 2020 ±0.3 mg ≈ ±3 µN under studied configurations). | Peer-reviewed literature benchmarks tagged EXPERIMENTAL MEASUREMENT; apparatus-specific calibration remains PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED. |
+| confounders | Confounders | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | All four competing ordinary mechanisms (H2-ION, H2-WIRE, H2-WALL, H2-DRIFT) mapped to all six null controls (NC-VAC through NC-ISO). | Preserves non-unique inference qualification on every control and frozen V2 §5 NC-WALL caveats (§4.1-§4.2). |
+| evidence_grade | Evidence grade | D_enclosure, M, N, O, P, Q, S, S1, T, T1, T2, U, V, W_base, W_gnd, epsilon_r, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | Canonical 5-category Scientific Charter epistemic labels, 5-category parameter provenance taxonomy, and qualitative fail-closed governance statuses. | Distinguishes established models, patent hypotheses, external estimates/assumptions, literature measurements, omitted unknowns, and unexecuted future observations. |
+| safety | Safety | V, wiring_geometry | NC-ISO, NC-POL, NC-VAC | Mandatory non-removable high-voltage and experimental-laboratory safety review disclaimer across all views and exports. | Explicitly requires independent qualified HV, electrical, mechanical, and institutional laboratory safety review; zero safety certification claims. |
+
+## 4. Parameter Provenance Ledger (19 Parameters)
+
+| Symbol | Name | SI Units | Provenance Category | Charter Categories | Planner Categories | Source Ref Nominal (SI) | Patent Nominal (SI) | Model Consumed (SI) | Planner Value (SI) | Display Value | Missing-Info Status | Blocks Physical Spec | Override | Modeling Surrogate | Source Citation | Known Limitations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| V | Applied voltage difference Delta_V | V | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrical_input, evidence_grade, safety | 25000 | 25000 | 25000 | 25000 | 25000 V (+25 kVDC patent nominal; supply up to +40 kVDC) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | Col. 14 / FIGS. 21-22 ('up to +40 kVDC', '+25 kV' test) | Nominal test voltage is +25 kVDC; power supply capability up to +40 kVDC. |
+| P | Blade height (protrusion from distal base to proximal tip 100a) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('each blade being substantially 0.25 inches in height') | Blade height 0.25 in (6.35 mm). |
+| N | Blade pitch / inter-blade spacing | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('spaced 0.25 inches apart') | Blade spacing 0.25 in (6.35 mm) in multi-blade embodiment. |
+| T1 | Blade thickness / first electrode thickness | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.00127 | 0.00127 | 0.00127 | 0.00127 | 1.27 mm (0.05 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('The 0.05 inch thick blades 100') | Blade conductive thickness 0.05 in (1.27 mm). |
+| Q | Blade length along z (extrusion dimension Lz) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.1016 | 0.1016 | 0.1016 | 0.1016 | 101.6 mm (4.0 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('each blade being substantially four inches in length') | Blade length 4.0 in (101.6 mm). |
+| S | Inter-electrode gap spacing (proximal 100a to ground 102a) | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.00635 | 0.00635 | 0.00635 | 0.00635 | 6.35 mm (0.25 in patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | FIG. 5 / FIG. 21 ('gap between surfaces 100a and 102a was 0.25 inches') | Minimum inter-electrode gap 0.25 in (6.35 mm). |
+| S1 | Distal separation distance (distal base front to ground 102a) | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.0127 | 0.0127 | 0.0127 | 0.0127 | 12.7 mm (0.50 in derived S + P) | DERIVED_FROM_PATENT_NOMINALS | false | false | null | FIGS. 2, 3, 5, 21 (Derived relation S1 = S + P = 0.50 inches) | Derived sum of gap S (0.25 in) and blade height P (0.25 in) = 0.50 in (12.7 mm). |
+| T | Total electrode assembly core depth along x | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.01397 | 0.01397 | 0.01397 | 0.01397 | 13.97 mm (0.55 in derived S1 + T1) | DERIVED_FROM_PATENT_NOMINALS | false | false | null | FIGS. 2, 3, 5 (Derived relation T = S1 + T1 = 0.55 inches) | Derived core depth S + P + T1 = 0.55 in (13.97 mm). |
+| T2 | Second electrode (ground plane) thickness | m | EXTERNAL_ESTIMATE_FOR_UNSPECIFIED | WHAT-IF PARAMETER | electrode_assembly, evidence_grade | 0.00025 | null | 0.00025 | 0.00025 | 0.25 mm (external copper-tape thickness estimate) | UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE | false | false | null | FIG. 21 ('copper tape that only covered the electrode area') | Copper tape thickness not quantified in patent text; external engineering estimate 0.25 mm. |
+| M | Width of proximal electrode tip 100a | m | DERIVED_FROM_PATENT | PUBLISHED HYPOTHESIS | evidence_grade, geometry | 0.00127 | 0.00127 | 0.00127 | 0.00127 | 1.27 mm (derived M = T1, untapered rectangular assumption) | DERIVED_ASSUMES_UNTAPERED_PROFILE | false | false | null | FIGS. 2, 3, 5 (Derived from rectangular blade thickness M = T1) | For rectangular blade profile without taper, proximal tip width M equals T1 = 1.27 mm. |
+| O | Lateral electrode offset / overlap | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | evidence_grade, geometry | 0 | null | 0 | 0 | 0 m (centered baseline modeling assumption) | MODELING_ASSUMPTION_UNBOUNDED | false | false | null | FIGS. 2, 3, 5 (Symbol O: lateral offset between electrode edges) | Lateral electrode offset/overlap between 100a and 102a edges; symmetric centered alignment assumed in baseline (O = 0.0 m). Distinct from ground plane width W_gnd = 2.0 in. |
+| W_gnd | Ground plane (second electrode 102a) lateral width | m | PATENT_EXPLICIT_VALUE | PUBLISHED HYPOTHESIS | electrode_assembly, evidence_grade, geometry | 0.0508 | 0.0508 | 0.0508 | 0.0508 | 50.8 mm (2.0 in initial copper tape patent nominal) | PARTIALLY_SPECIFIED_TOLERANCES_OMITTED | false | false | null | Col. 14 / FIG. 21 ('two inches wide copper tape') | Second electrode 102a width 2.0 inches (50.8 mm) initial copper tape in FIG. 21 (tested up to 3.0 in). Distinct from electrode offset O. |
+| U | Dielectric extent / enclosure clearance margin | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | environment, evidence_grade | 0.025 | null | 0.025 | 0.025 | 25 mm (enclosure clearance modeling assumption) | MODELING_ASSUMPTION_UNBOUNDED | false | false | null | FIGS. 2, 3, 5, 21 (Symbol U margin) | Clearance from electrodes to outer grounded shield box; modeled at 25 mm (and swept in sensitivity studies). |
+| W_base | Base plate lateral width (distal electrode 101a width) | m | MODELING_ASSUMPTION | WHAT-IF PARAMETER | electrode_assembly, evidence_grade, geometry | 0.03 | null | 0.03 | 0.03 | 30 mm (single-stage FIGS. 4-8 schematic modeling assumption) | MODELING_ASSUMPTION_UNBOUNDED | false | false | null | FIGS. 4-8 single-stage schematic / FIG. 21 9-blade span | 30 mm width assumed for single-blade FIGS. 4-8 schematic; 57.15 mm (2.25 in) for 9-blade FIG. 21 article. |
+| epsilon_r | Dielectric material relative permittivity | dimensionless | EXTERNAL_ESTIMATE_FOR_UNSPECIFIED | WHAT-IF PARAMETER | dielectric, evidence_grade | 3.8 | null | 1 | 1 | 1 (vacuum schematic baseline override) | UNSPECIFIED_IN_PATENT_EXTERNAL_ESTIMATE | false | true (embodiment=FIGS_4_TO_8_SINGLE_STAGE_SCHEMATIC; 3.8 -> 1: Single-stage FIGS. 4-8 schematic uses vacuum baseline (1) overriding FIG. 21 epoxy estimate (3.8)) | null | Col. 14 / FIG. 21 ('filled with high voltage epoxy dielectric') | Specific epoxy formulation omitted in patent; generic high-voltage potting epoxy is ~3.5-4.5 (1.0 in vacuum schematic). |
+| r_tip | Blade tip edge fillet radius | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, electrode_assembly, evidence_grade, geometry | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | Not specified in patent text (omitted) | Blade tip sharpness / curvature radius omitted in patent; modeled as rectangular grid cells. |
+| tan_delta | Dielectric loss tangent / bulk DC leakage conductivity | dimensionless | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, dielectric, evidence_grade | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | Not specified in patent text (omitted) | Dielectric loss factor and volume/surface conductivity omitted in patent specification. |
+| D_enclosure | ITO-lined box dimensions and pendulum stand clearances | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, environment, evidence_grade | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | 0.025 m (NUMERICAL_MODELING_SURROGATE_ONLY_NOT_PHYSICAL_SPEC): Frozen exodus_patent_geometry.py assigns a 0.025 m default enclosure margin surrogate solely for domain construction; exact physical ITO-lined box dimensions and stand clearances are omitted in US11511891B2. | FIG. 21 ('transparent box lined with ITO-coated PET film that was grounded') | Exact dimensions and clearances of ITO-coated PET box and plastic bag omitted in patent. |
+| wiring_geometry | High voltage lead wire routing and feedthroughs | m | PATENT_OMITTED_UNKNOWN | UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER | confounders, electrical_input, evidence_grade, safety | null | null | null | null | UNKNOWN / OMITTED IN PATENT | OMITTED_IN_PATENT_UNKNOWN | true | false | null | FIG. 21 ('wire carrying V+ was connected... through the back of the device') | Lead wire diameter, stiffness, insulation, and routing omitted in patent. |
+
+## 5. Research-Readiness Checklist (6 Epistemic Realms)
+
+**Overall Readiness Status:** `NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION`
+
+| Item ID | Title | Evidence Realm | Charter Category | Readiness Status | Blocks Interpretation | Linked Symbols | Linked Controls | Summary |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RR-01 | Conventional Electrostatics Conservation Law (H0) | THEORETICAL_PREDICTION_ESTABLISHED_MODEL | ESTABLISHED MODEL | REFERENCE_ONLY_NOT_DUT_MEASUREMENT | false | V | NC-POL, NC-WALL | Accepted P0/P1 Maxwell stress accounting establishes closed-system momentum conservation (1D N and 2D N/m benchmarks strictly segregated from 3D apparatus). |
+| RR-02 | Scoped P2 Computational Resolution Status | SCOPED_NUMERICAL_BASELINE_UNRESOLVED | UNVERIFIED NUMERICAL OUTPUT | BLOCKED_BY_UNRESOLVED_COMPUTATIONAL_UNCERTAINTY | true | D_enclosure, U, W_base, epsilon_r | NC-WALL | Merged P2 R18 computational baseline remains NOT RESOLVED with null combined RSS/linear uncertainty totals; computational outputs are excluded from Explorer V3. |
+| RR-03 | Published Patent Proposition & Contested Derivations (H1) | PUBLISHED_PATENT_HYPOTHESIS | PUBLISHED HYPOTHESIS | REQUIRED_BEFORE_ANY_PHYSICAL_TESTING | true | M, N, P, Q, S, S1, T, T1, V, W_gnd | NC-DUMMY, NC-FLIP, NC-POL | US11511891B2 Eqs. (4) and (11) carry unresolved proof obligations (docs/EXODUS_MODEL_CONTRACT.md); patent grant is not experimental validation. |
+| RR-04 | Peer-Reviewed Laboratory Null Benchmark | PEER_REVIEWED_LITERATURE_MEASUREMENT | EXPERIMENTAL MEASUREMENT | REFERENCE_ONLY_NOT_DUT_MEASUREMENT | false | none | NC-VAC | Tajmar & Schreiber (2020, J. Electrostat. 107, 103477) reports null force bounds down to ±0.3 mg ≈ ±3 µN under studied high-vacuum configurations; not a measurement of the cited Exodus article. |
+| RR-05 | Four Patent-Omitted Physical Parameters | UNKNOWN_OMITTED_PARAMETER | WHAT-IF PARAMETER | BLOCKED_BY_OMITTED_PHYSICAL_PARAMETERS | true | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | r_tip, tan_delta, D_enclosure, and wiring_geometry are omitted in US11511891B2 (planner_value_si = null), blocking any closed physical specification or confounder bound. |
+| RR-06 | Proposed Discriminating Null-Control Campaign (Unexecuted) | PROPOSED_FUTURE_OBSERVATION_NOT_EXECUTED | UNVERIFIED NUMERICAL OUTPUT | NOT_AUTHORIZED_PROVISIONAL_PLAN_ONLY | true | D_enclosure, r_tip, tan_delta, wiring_geometry | NC-DUMMY, NC-FLIP, NC-ISO, NC-POL, NC-VAC, NC-WALL | All six null controls (NC-VAC through NC-ISO) with combined uncertainty ± sigma_F and independent HV/laboratory safety review remain unexecuted and unauthorized. |
+
+## 6. Discriminating Null-Control Research Plan (6 Controls)
+
+### 6.1 NC-VAC — Vacuum Pressure Sweep
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-VAC |
+| control_name | Vacuum Pressure Sweep |
+| primary_confounders | H2-DRIFT, H2-ION |
+| linked_missing_parameters | r_tip, tan_delta |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-ISO, NC-WALL |
+| observable_and_units | Balance force F_x(P) ± sigma_F (µN), leakage current I(P) (µA), pressure P (Torr / Pa) |
+| h0_prediction | F_propellantless = 0 µN; atmospheric corona/ion-wind artifacts vanish as gas density drops ~7.9 orders of magnitude from 760 Torr to < 1e-5 Torr; residual wall or lead forces persist if unshielded. |
+| h1_prediction | Purported vacuum electrostatic effect should persist at < 1e-5 Torr (exact pressure dependence is not derived in US11511891B2). |
+| h2_confounder_signature | Corona ion wind (H2-ION, strictly atmospheric collisional regime only; never extrapolated into vacuum via mu ~ 1/P) and air convection collapse sharply below Paschen/rarefied transition; transient outgassing jets may spike during pumpdown (H2-DRIFT). |
+| non_unique_inference_qualification | Signal collapse from 760 Torr to < 1e-5 Torr is consistent with, not uniquely diagnostic of, atmospheric ion wind (H2-ION) and gas convection; persistence in high vacuum does not eliminate chamber image charges (H2-WALL), HV cable forces (H2-WIRE), thermal radiation recoil, or outgassing bursts (H2-DRIFT). |
+| uncertainty_requirement | Any residual vacuum signal or pressure-sweep delta must exceed full combined experimental measurement uncertainty ± sigma_F after pumpdown outgassing stabilization. |
+| pre_test_evidence_requirement | Calibrated pressure gauge trace, simultaneous HV leakage current log I(P), and stabilized baseline drift characterization in vacuum. |
+| unresolved_question | Does any statistically significant force persist below 1e-5 Torr once gas collisions are suppressed and leakage current is bounded? |
+| case_specific_2d_model_caveat | null |
+
+### 6.2 NC-POL — Voltage Polarity Inversion
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-POL |
+| control_name | Voltage Polarity Inversion |
+| primary_confounders | H2-DRIFT, H2-ION, H2-WIRE |
+| linked_missing_parameters | r_tip, tan_delta |
+| required_co_controls | NC-DUMMY, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Polarity asymmetry Delta_F = F(+V) - F(-V) ± sigma_DeltaF (µN), 0 V null, F(V) vs V^2 fit |
+| h0_prediction | Pure Maxwell electrostatic traction is strictly even in voltage (F ~ V^2, Delta_F = 0 µN); 0 V baseline yields 0 µN. |
+| h1_prediction | US11511891B2 Eq. (11) scales with E^2 ~ V^2 (even in V, Delta_F = 0 µN); polarity-odd net shifts contradict pure E^2 scaling. |
+| h2_confounder_signature | Unipolar corona onset asymmetry (H2-ION), trapped dielectric space charge (H2-DRIFT), and DC Lorentz wire force F ~ I x B (H2-WIRE) shift magnitude or sign under polarity inversion. |
+| non_unique_inference_qualification | Polarity-odd shifts are consistent with, not uniquely diagnostic of, asymmetric corona onset (H2-ION), DC wire Lorentz force (H2-WIRE), or trapped dielectric charge (H2-DRIFT); polarity-even scaling (F ~ V^2) is shared by conventional H0 wall/lead attraction and H1, so evenness alone is never uniquely diagnostic of H1. |
+| uncertainty_requirement | Requires matched \|+V\| = \|-V\| supply stability, full dielectric discharge rest periods, and statistical significance exceeding combined uncertainty ± sigma_DeltaF. |
+| pre_test_evidence_requirement | Symmetric bipolar HV calibration log, dielectric discharge relaxation schedule, and 0 V zero-drift baseline runs. |
+| unresolved_question | Is any observed force strictly even in V with zero trapped-charge hysteresis across alternating polarity cycles? |
+| case_specific_2d_model_caveat | null |
+
+### 6.3 NC-FLIP — 180° Physical Orientation Flip
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-FLIP |
+| control_name | 180° Physical Orientation Flip |
+| primary_confounders | H2-DRIFT, H2-WALL |
+| linked_missing_parameters | D_enclosure, wiring_geometry |
+| required_co_controls | NC-DUMMY, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Lab-frame force F_lab(0°) vs F_lab(180°) ± sigma_F (µN) |
+| h0_prediction | Zero true device-fixed thrust (F_device = 0 µN); lab-fixed environmental drifts remain invariant under DUT reversal. |
+| h1_prediction | Genuine device-fixed force must invert cleanly in lab coordinates: F_lab(180°) = -F_lab(0°). |
+| h2_confounder_signature | Thermal room gradients, floor tilt, pump vibration, and fixed feedthrough drag do not invert cleanly; off-center wall asymmetry changes if DUT position shifts. |
+| non_unique_inference_qualification | Clean sign inversion F_lab(180°) = -F_lab(0°) is a necessary but not sufficient condition for a device-fixed force; off-center wall asymmetry (H2-WALL), device-attached cable stiffness (H2-WIRE), or directional thermal outgassing (H2-DRIFT) can rotate partially or fully with the test article, so NC-FLIP alone is not uniquely diagnostic. |
+| uncertainty_requirement | Requires identical center-of-mass, cable routing, and wall clearances before and after 180° rotation, evaluated against combined uncertainty ± sigma_F. |
+| pre_test_evidence_requirement | Verified symmetric mounting fixture preserving center-of-mass and wall clearances at both 0° and 180° orientations. |
+| unresolved_question | Does any candidate force invert cleanly in lab coordinates without shifting chamber-wall or cable geometry? |
+| case_specific_2d_model_caveat | null |
+
+### 6.4 NC-WALL — Chamber Wall Clearance Sweep
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-WALL |
+| control_name | Chamber Wall Clearance Sweep |
+| primary_confounders | H2-WALL |
+| linked_missing_parameters | D_enclosure |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-ISO, NC-VAC |
+| observable_and_units | Measured balance force F_x(d_wall) ± sigma_F (µN) vs grounded enclosure clearance d_wall (m) (strictly separate from 2D N/m benchmark analogue) |
+| h0_prediction | In the distant-wall limit (d_wall -> infinity), external electrostatic wall coupling vanishes (F_wall -> 0 µN). Separate 2D P1 benchmark analogue is strictly case-specific and never equated to 3D µN balance measurements. |
+| h1_prediction | Internal-only claimed thrust should remain invariant within combined experimental uncertainty ± sigma_F once grounded walls are far enough away that external field coupling is negligible. |
+| h2_confounder_signature | Qualification-preserving synthesis of frozen V2 §5 (L170) & explorer/v2_force_story_data.js (L2165): a measured reduction in µN balance force as grounded chamber walls move farther away — after controlling radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and cable routing and exceeding combined measurement uncertainty ± sigma_F — is consistent with, not uniquely diagnostic of, Boundary A <-> B capacitive image-charge coupling. |
+| non_unique_inference_qualification | Moving grounded walls can simultaneously alter radiative thermal view factors, vacuum pumping conductance, stray magnetic shielding, and feedthrough geometry; observed force reduction is consistent with, not uniquely diagnostic of, H2-WALL image-charge coupling and must be combined with NC-DUMMY and NC-ISO and full uncertainty propagation before attributing the mechanism. |
+| uncertainty_requirement | Any wall-clearance force dependence must exceed full combined experimental measurement uncertainty ± sigma_F with thermal view factors, pumping conductance, stray magnetic shielding, and cable routing controlled. |
+| pre_test_evidence_requirement | Calibrated enclosure-clearance metrology, simultaneous thermal/pumping/magnetic shielding controls, and companion NC-DUMMY and NC-ISO measurements. |
+| unresolved_question | Does observed force vary with grounded-enclosure clearance beyond ± sigma_F once thermal, pumping, magnetic, and routing confounders are controlled? |
+| case_specific_2d_model_caveat | Qualification-preserving synthesis anchored to frozen V2 §5 (L170) and V2 DOM gate (tests/test_v2_browser_smoke.py L1144, L1709-1711): any modeled 2D N/m wall-clearance trend (including the separate accepted P1/V2 2D asymmetric_hv_80mm_bench n = 101 benchmark) is a case-specific 2D numerical trend, NOT a universal monotonicity theorem across arbitrary 3D geometries, does NOT establish universal monotonicity, and is NEVER equated with 3D µN balance measurements. |
+
+### 6.5 NC-DUMMY — Symmetrical Zero-Asymmetry Dummy Load Control
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-DUMMY |
+| control_name | Symmetrical Zero-Asymmetry Dummy Load Control |
+| primary_confounders | H2-DRIFT, H2-WIRE |
+| linked_missing_parameters | tan_delta, wiring_geometry |
+| required_co_controls | NC-FLIP, NC-ISO, NC-VAC, NC-WALL |
+| observable_and_units | Differential force F_asym - F_dummy ± sigma_DeltaF (µN) at matched mass, voltage, power dissipation, and capacitance |
+| h0_prediction | Both symmetric dummy and isolated asymmetric DUT produce zero propellantless thrust; any shared residual reflects common thermal, wire, or EMI systematics. |
+| h1_prediction | Symmetric dummy has E_1^2 A_1 = E_2^2 A_2 -> F_H1_dummy = 0 µN, whereas asymmetric DUT should depart above combined uncertainty ± sigma_DeltaF. |
+| h2_confounder_signature | Nonzero force on a symmetric dummy exposes Joule heating, thermal convection/outgassing, HV lead pull, or balance EMI pickup (H2-DRIFT / H2-WIRE). |
+| non_unique_inference_qualification | Nonzero force on a symmetric dummy is consistent with, not uniquely diagnostic of, shared thermal, wire, or EMI artifacts; conversely, F_asym != F_dummy can still arise from geometry-dependent wall coupling (H2-WALL) or sharp-tip corona (H2-ION), so NC-DUMMY alone is not uniquely diagnostic of H1. |
+| uncertainty_requirement | Dummy must match spatial heat dissipation, total HV capacitance, and surface area; differential F_asym - F_dummy must exceed combined uncertainty ± sigma_DeltaF. |
+| pre_test_evidence_requirement | Calibrated mass, capacitance, thermal-dissipation, and surface-area parity between asymmetric DUT and symmetric dummy article. |
+| unresolved_question | Does any asymmetric DUT signal exceed a thermally and electrically matched symmetric dummy control beyond ± sigma_DeltaF? |
+| case_specific_2d_model_caveat | null |
+
+### 6.6 NC-ISO — Self-Contained Battery & Wireless Telemetry Isolation
+
+| Field | Value |
+| --- | --- |
+| control_id | NC-ISO |
+| control_name | Self-Contained Battery & Wireless Telemetry Isolation |
+| primary_confounders | H2-WIRE |
+| linked_missing_parameters | wiring_geometry |
+| required_co_controls | NC-DUMMY, NC-FLIP, NC-VAC, NC-WALL |
+| observable_and_units | Isolated balance force F_isolated ± sigma_F (µN) with zero external HV/power leads crossing Boundary A |
+| h0_prediction | Eliminates external wire Lorentz/electrostatic forces crossing Boundary A; isolated DUT net force equals remaining chamber, radiation, or outgassing coupling only. |
+| h1_prediction | True propellantless thrust must persist without external HV or power leads crossing Boundary A. |
+| h2_confounder_signature | Force disappearance when external HV feedthroughs are removed exposes lead-wire Lorentz, electrostatic, or mechanical stiffness artifacts (H2-WIRE). |
+| non_unique_inference_qualification | Force disappearance upon lead removal is consistent with, not uniquely diagnostic of, H2-WIRE feedthrough artifacts; persistence under self-contained battery/wireless isolation does not eliminate chamber-wall image coupling (H2-WALL), thermal radiation, or on-board battery thermal drift (H2-DRIFT), so NC-ISO alone is not uniquely diagnostic. |
+| uncertainty_requirement | Must account for added on-board mass (reduced balance sensitivity), internal battery heat dissipation, and full combined uncertainty ± sigma_F. |
+| pre_test_evidence_requirement | Optical/RF telemetry link verification, on-board thermal monitoring, and recalibrated balance sensitivity under added mass. |
+| unresolved_question | Does any candidate signal survive complete removal of external HV/power leads crossing Boundary A beyond ± sigma_F? |
+| case_specific_2d_model_caveat | null |
+
+## 7. Epistemic Classifications & Non-Construction Safety Boundary
+
+- **Charter Categories:** `ESTABLISHED MODEL, EXPERIMENTAL MEASUREMENT, PUBLISHED HYPOTHESIS, UNVERIFIED NUMERICAL OUTPUT, WHAT-IF PARAMETER`
+- **Provenance Categories:** `DERIVED_FROM_PATENT, EXTERNAL_ESTIMATE_FOR_UNSPECIFIED, MODELING_ASSUMPTION, PATENT_EXPLICIT_VALUE, PATENT_OMITTED_UNKNOWN`
+- **Computational Acceptance Is Not Experimental Validation:** `true`
+- **ChatGPT Review Is Not Independent Solver Execution:** `true`
+- **P3 Scalar and Nuclear Hypotheses Excluded:** `true`
+- **Whole-Body Propulsion Not Established:** `true`
+
+This exported provisional research plan does NOT authorize physical construction, manufacturing, safe high-voltage operation, experimental execution, or P3 scalar/nuclear hypothesis claims, and does NOT establish anomalous propulsion.
+````
+<!-- END_NORMATIVE_FIXTURE: G-FULL-FIGS48-EXPORT-MD -->
+
+### 6.6 Mandatory Negative Serialization, Binary64 & Export Invariance Fixtures (`V3S-R4-F2`)
 
 | Fixture ID | Adversarial Input / Scenario | Required Outcome & Exact Error Code |
 | --- | --- | --- |
 | **`G-NEG-DUP-RAW`** | Raw JSON text `{"a": 1, "a": 2}` | Reject fail-closed (`RAW_DUPLICATE_JSON_KEY`, `digest_computable: false`) |
 | **`G-NEG-DUP-NFC`** | Raw JSON text `{"\u00e9": 1, "e\u0301": 2}` (distinct raw keys colliding after NFC) | Reject fail-closed (`NORMALIZED_KEY_COLLISION`, `digest_computable: false`) |
 | **`G-NEG-SURROGATE`** | Key or string value containing lone UTF-16 surrogate `"\ud800"` or `"\udfff"` | Reject fail-closed (`INVALID_UNICODE_SURROGATE`, `digest_computable: false`) |
-| **`G-NEG-NONFINITE`** | `NaN`, `+Infinity`, `-Infinity`, `BigInt` / unsafe int `9007199254740993`, or boolean in numeric slot | Reject fail-closed (`INVALID_NON_FINITE_OR_TYPE`, `digest_computable: false`) |
-| **`G-NEG-OVERFLOW`** | Decimal JSON literal overflowing IEEE-754 binary64 (e.g., `1e400`) | Reject fail-closed (`INVALID_NON_FINITE_OR_TYPE`, `digest_computable: false`) |
+| **`G-NEG-NONFINITE`** | `NaN`, `+Infinity`, `-Infinity`, JS `BigInt(1)`, boolean in numeric slot, or non-representable raw integer / Python `int` (`±9007199254740993`, `100000000000000000001`, `10^23` raw int) | Reject fail-closed (`INVALID_NON_FINITE_OR_TYPE`, `digest_computable: false`) |
+| **`G-NEG-OVERFLOW`** | Decimal/exponent JSON literal or integer overflowing IEEE-754 binary64 (e.g., `1e400`, `1.7976931348623159e+308`) | Reject fail-closed (`INVALID_NON_FINITE_OR_TYPE`, `digest_computable: false`) |
+| **`G-NEG-UNDERFLOW`** | Nonzero-mantissa decimal/exponent JSON literal underflowing to `±0.0` (e.g., `1e-400`, `1e-324`) at `*JsonText` boundary | Reject fail-closed (`INVALID_NON_FINITE_OR_TYPE`, `digest_computable: false`) |
+| **`G-ROUNDTRIP-B64`** | Canonical `serialize → parse → serialize` round-trip over ALL accepted Table 6.1A vectors (`-0.0 → 0`, `1e20 → 100000000000000000000`, `1e21`, `1e-6`, `1e-7`, `±9007199254740991`, `9007199254740992`, `1.7976931348623157e+308`, `2.2250738585072014e-308`, `5e-324`) | Exact byte-for-byte invariance `serialize(parse(serialize(x))) === serialize(x)` in BOTH Python and Node.js |
 | **`G-NEG-ORDER-PARAMS`** | Swap indices of `V` and `P` in `parameters` (same 19 symbols, non-canonical order) | Reject fail-closed (`primary_error_code: "ARRAY_ORDER_OR_SET_INVALID"`, `errors: ["ARRAY_ORDER_OR_SET_INVALID", "PROJECTION_DIGEST_MISMATCH"]`) |
 | **`G-NEG-ORDER-CONTROLS`** | Swap indices of `NC-VAC` and `NC-POL` in `null_control_requirements` (same 6 IDs, non-canonical order) | Reject fail-closed (`primary_error_code: "ARRAY_ORDER_OR_SET_INVALID"`, `errors: ["ARRAY_ORDER_OR_SET_INVALID", "NULL_CONTROL_LINKAGE_TAMPERED", "PROJECTION_DIGEST_MISMATCH"]`) |
 | **`G-NEG-ORDER-SET`** | Set `r_tip.charter_categories` to unsorted `["WHAT-IF PARAMETER", "UNVERIFIED NUMERICAL OUTPUT"]` | Reject fail-closed (`primary_error_code: "ARRAY_ORDER_OR_SET_INVALID"`, `errors: ["ARRAY_ORDER_OR_SET_INVALID", "PARAMETER_TABLE_TAMPERED", "PROJECTION_DIGEST_MISMATCH"]`) |
@@ -970,45 +5710,45 @@ All **six complete normative golden fixtures** below satisfy their complete clos
 
 ---
 
-## 7. Four-Slice Future Implementation Architecture & Verification Contract (`V3S-R1-L1` Preserved)
+## 7. Four-Slice Future Implementation Architecture & Verification Contract (`V3S-R1-L1` Preserved; `V3S-R4-F2` Reconciled)
 
-*Describing these four future slices does **NOT** authorize implementing any of them. Each slice requires: (1) independent ChatGPT acceptance (`0 HIGH, 0 MEDIUM/BLOCKING`) of this `V3-Spec` and owner-authorized merge of PR #38, AND (2) separate explicit owner kickoff authorization for that slice.*
+*Describing these four future slices does **NOT** authorize implementing any of them. Each slice requires: (1) independent ChatGPT acceptance (`0 HIGH, 0 MEDIUM/BLOCKING`) of this `V3-Spec` and owner-authorized merge of PR #38, AND (2) separate explicit owner kickoff authorization for that slice. No earlier slice requires implementation of any later slice.*
 
 ### 7.1 Four Separately Gated Future Implementation Slices *(ALL NOT AUTHORIZED)*
 
 1. **`V3-A` — Parameter Provenance, Missing-Input Data Model, Dual-Embodiment Read-Only Projection & Integrity Validation:**
-   - **Deliverables:** `scripts/generate_v3_planner_data.py` (`--check-committed`), `v3_planner_validator.py`, `explorer/v3_planner_data.json` & `.js` (`window.V3_PLANNER_DATA_RAW_JSON` encoding exact `V3PlannerBundle` covering BOTH `FIG_21` and `FIGS_4_TO_8`), `explorer/v3_planner_validator.js` (with `PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT` + pure-JS SHA-256 + `V3-CANON-JSON-1.0` serializer), `tests/test_v3_planner_contracts.py`, CI `--check-committed` hook.
-   - **Exclusions:** Zero UI components, zero HTML/CSS edits, zero exporters, zero P2 computational-output ingestion, zero frozen baseline edits.
-   - **Acceptance & Gate:** Passes ALL 28 single-asset fixtures (`F1-POS-*`, `F1-NEG-01`..`18`), ALL 6 bundle fixtures (`B-POS-01`, `B-NEG-01`..`05`), `G-EDGE-01`..`04`, `G-FULL-FIG21-ASSET` & `G-FULL-FIGS48-ASSET` schema/digest parity under isolated fixture trust root, `G-NEG-*`, and exact Python-vs-JS canonical byte parity; independent ChatGPT review (`0 HIGH, 0 MEDIUM/BLOCKING`) + owner merge authorization required before `V3-B`.
+   - **Deliverables:** `scripts/generate_v3_planner_data.py` (`--check-committed`), `v3_planner_validator.py`, `explorer/v3_planner_data.json` & `.js` (`window.V3_PLANNER_DATA_RAW_JSON` encoding exact `V3PlannerBundle` covering BOTH `FIG_21` and `FIGS_4_TO_8`), `explorer/v3_planner_validator.js` (with `PINNED_V3_PLANNER_PAYLOAD_SHA256_BY_EMBODIMENT`, recursive `v3StructurallyEqual` & `projectClosed`, recursive Phase-0 structural validation, pure-JS SHA-256, and `V3-CANON-JSON-1.0` serializer), `tests/test_v3_planner_contracts.py`, CI `--check-committed` hook.
+   - **Exclusions:** Zero UI components, zero HTML/CSS edits, zero exporters, zero export golden fixtures, zero P2 computational-output ingestion, zero frozen baseline edits.
+   - **Acceptance & Gate:** Passes ALL 40 single-asset fixtures (`F1-POS-*` incl. separately parsed copies, `F1-NEG-01`..`20C`), ALL 7 bundle fixtures (`B-POS-01`, `B-NEG-01`..`06`), `G-EDGE-01`..`04`, Table 6.1A binary64 matrix + `G-ROUNDTRIP-B64`, **`G-FULL-FIG21-ASSET` (§6.5.1) & `G-FULL-FIGS48-ASSET` (§6.5.2)** schema/digest parity under isolated documentary trust root, `G-NEG-*`, and exact Python-vs-JS canonical byte parity; independent ChatGPT review (`0 HIGH, 0 MEDIUM/BLOCKING`) + owner merge authorization required before `V3-B`.
 2. **`V3-B` — Interactive 3D Educational Planner, Component Inspector, Provenance Presentation & Interface Acceptance Tests:**
    - **Deliverables:** `explorer/v3_planner_ui.js`, minimal additive tab/panel wiring in `explorer/index.html` & `explorer/explorer.css`, `tests/test_v3_browser_smoke.py`.
-   - **Exclusions:** Sub-view 3 renders `READINESS_PLANNER_UNAVAILABLE_PENDING_V3_C`; Sub-view 4 renders `EXPORT_UNAVAILABLE_PENDING_V3_D` (zero premature readiness or exporter code); zero P2 computational figures; zero new HTTP endpoints.
+   - **Exclusions:** Planner UI only; Sub-view 3 renders `READINESS_PLANNER_UNAVAILABLE_PENDING_V3_C`; Sub-view 4 renders non-functional placeholder `EXPORT_UNAVAILABLE_PENDING_V3_D` (zero premature readiness or exporter code); zero P2 computational figures; zero new HTTP endpoints.
    - **Acceptance & Gate:** Both embodiments selectable, 4-state machine (`INITIAL`, `VALID`, `INVALID`, `UNAVAILABLE`) verified including `VALID → INVALID` synchronous clearing, `<= 1 px` mobile/desktop overflow, offline `file://` verification, Chapter 5 isolation, frozen V2 `PENDING_SCIENTIFIC_ACCEPTANCE` preserved; independent ChatGPT review + owner merge authorization required before `V3-C`.
 3. **`V3-C` — Research-Readiness Assessment, Missing-Information Identification, Hypothesis Distinctions & Null-Control Research Planning:**
    - **Deliverables:** Additive readiness (`RR-01`..`RR-06`) & 6-control Null-Control Planner (`NC-VAC`..`NC-ISO`) UI wiring, extended contract & browser tests in `tests/test_v3_planner_contracts.py` & `tests/test_v3_browser_smoke.py`.
    - **Exclusions:** Sub-view 4 MUST STILL remain non-functional `EXPORT_UNAVAILABLE_PENDING_V3_D` placeholder; zero exporter implementation; zero P2 computational outputs; zero construction/HV operational steps.
    - **Acceptance & Gate:** Verbatim V2 §5 `NC-WALL` excerpts & qualification-preserving synthesis verified in DOM, all 6 evidence realms separated, `NOT_READY_FOR_PHYSICAL_CONSTRUCTION_OR_EXECUTION` invariant; independent ChatGPT review + owner merge authorization required before `V3-D`.
-4. **`V3-D` — Deterministic JSON & Markdown Research-Plan Exporters, Canonical Serialization & Cross-Language Parity Verification:**
+4. **`V3-D` — Separately Authorized Deterministic JSON & Markdown Research-Plan Exporters, Canonical Serialization & End-to-End Acceptance Regression:**
    - **Deliverables:** `v3_research_plan_export.py`, `explorer/v3_planner_export.js`, Sub-view 4 validated preview & download wiring, `tests/test_v3_research_plan_exports.py`, extended browser invalidation/export-blocking tests in `tests/test_v3_browser_smoke.py`.
    - **Exclusions:** Zero P2 computational diagnostic numbers in previews or exports; zero wall-clock timestamps; zero manufacturing/HV operational guidance.
-   - **Acceptance & Gate:** Bit-for-bit Python 3.12 vs. Chromium JS parity on BOTH embodiments (`FIG_21` & `FIGS_4_TO_8`) across `V3-CANON-JSON-1.0` and `V3-CANON-MD-1.0` including full parity against all 4 complete golden export fixtures (`G-FULL-FIG21-EXPORT-{JSON,MD}`, `G-FULL-FIGS48-EXPORT-{JSON,MD}`), lossless 17-column ledger & 14-field null controls, `G-INV-FILTER` invariance, `EXPORT_BLOCKED_INVALID_OR_UNAVAILABLE_STATE` after invalidation; independent ChatGPT review + owner merge authorization required before marking V3 complete.
+   - **Acceptance & Gate:** Bit-for-bit Python 3.12 vs. Chromium JS parity on BOTH embodiments (`FIG_21` & `FIGS_4_TO_8`) across `V3-CANON-JSON-1.0` and `V3-CANON-MD-1.0` owning all **4 complete export golden fixtures** (`G-FULL-FIG21-EXPORT-JSON` §6.5.3, `G-FULL-FIGS48-EXPORT-JSON` §6.5.4, `G-FULL-FIG21-EXPORT-MD` §6.5.5, `G-FULL-FIGS48-EXPORT-MD` §6.5.6) PLUS full **6-fixture end-to-end acceptance regression** (from §6.5.1–§6.5.2 assets through §6.5.3–§6.5.6 exports), lossless 17-column ledger & 14-field null controls, `G-INV-FILTER` invariance, and `EXPORT_BLOCKED_INVALID_OR_UNAVAILABLE_STATE` after invalidation; independent ChatGPT review + owner merge authorization required before marking V3 complete.
 
 ### 7.2 Required Fail-Closed Future Acceptance Matrix & Proposed Test Identifiers (`V3-VER-01`)
 
 *(Specification only — zero frozen tests modified and zero new test files implemented during `V3-Spec`.)*
 
-| # | Verification Domain | Proposed Test File | Proposed Test Identifier(s) |
-| --- | --- | --- | --- |
-| 1 | Dual-embodiment positive controls, bundle validation & pinned digest map | `tests/test_v3_planner_contracts.py` | `test_v3a_dual_embodiment_and_bundle_positive_and_negative_controls` |
-| 2 | All 26 single-asset negative fixtures (`F1-NEG-01`..`18`) & single production pipeline | `tests/test_v3_planner_contracts.py` | `test_v3a_single_production_pipeline_all_26_negative_fixtures_and_precedence` |
-| 3 | All 4 omitted parameters incl. nonzero `D_enclosure` surrogate | `tests/test_v3_planner_contracts.py` | `test_v3a_enforces_null_for_all_four_omitted_parameters_and_isolated_surrogate` |
-| 4 | Source-ref nominal vs. patent nominal vs. consumed overrides | `tests/test_v3_planner_contracts.py` | `test_v3a_distinguishes_source_ref_patent_nominal_and_override_non_inheritance` |
-| 5 | Unauthorized P2 computational fields vs. generic extra keys | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3a_rejects_unauthorized_p2_computational_fields`, `test_v3d_exports_zero_p2_computational_figures` |
-| 6 | `V3-CANON-JSON-1.0` edge cases (`G-EDGE-01`..`04`, binary64 overflow, duplicates, NFC, surrogates) | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3a_canon_json_edge_vectors_binary64_and_duplicate_surrogate_rejection` |
-| 7 | Full 6-fixture schema-valid golden asset/export/Markdown Python==JS parity | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3_complete_dual_embodiment_golden_assets_exports_and_markdown_parity` |
-| 8 | Lossless 17-column Markdown ledger, Eq. 4/11 & 14-field `NC-WALL` caveats | `tests/test_v3_research_plan_exports.py`, `tests/test_v3_browser_smoke.py` | `test_v3d_markdown_lossless_fields_and_python_js_parity`, `test_v3c_nc_wall_non_unique_inference_and_2d_caveat_parity` |
-| 9 | Filtered export invariance & anti-construction/anti-certification policy | `tests/test_v3_research_plan_exports.py` | `test_v3d_filtered_export_digest_invariance_and_anti_construction_policy` |
-| 10 | 4-state machine, stale clearing, offline `file://`, accessibility & frozen baselines | `tests/test_v3_browser_smoke.py`, `tests/test_v3_planner_contracts.py` | `test_v3b_four_state_machine_and_valid_to_invalid_synchronous_clear`, `test_v3b_offline_responsive_keyboard_aria_chapter5_isolation`, `test_v3_preserves_frozen_blobs_v2_pending_literal_and_v1_bridge_allowlist` |
+| # | Verification Domain | Owning Slice | Proposed Test File | Proposed Test Identifier(s) |
+| --- | --- | --- | --- | --- |
+| 1 | Dual-embodiment separately parsed positive controls, bundle validation (`B-POS-01`, `B-NEG-01`..`06`) & pinned digest map | `V3-A` | `tests/test_v3_planner_contracts.py` | `test_v3a_dual_embodiment_separately_parsed_and_bundle_controls` |
+| 2 | Recursive `v3StructurallyEqual`, recursive Phase-0 nested schema validation, all 36 negative asset fixtures (`F1-NEG-01`..`20C`) & zero-bypass pipeline | `V3-A` | `tests/test_v3_planner_contracts.py` | `test_v3a_recursive_structural_equality_nested_malformed_and_compound_fatal_fixtures` |
+| 3 | All 4 omitted parameters incl. nonzero `D_enclosure` surrogate | `V3-A` | `tests/test_v3_planner_contracts.py` | `test_v3a_enforces_null_for_all_four_omitted_parameters_and_isolated_surrogate` |
+| 4 | Source-ref nominal vs. patent nominal vs. consumed overrides | `V3-A` | `tests/test_v3_planner_contracts.py` | `test_v3a_distinguishes_source_ref_patent_nominal_and_override_non_inheritance` |
+| 5 | Unauthorized P2 computational fields vs. generic extra keys | `V3-A`, `V3-D` | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3a_rejects_unauthorized_p2_computational_fields`, `test_v3d_exports_zero_p2_computational_figures` |
+| 6 | `V3-CANON-JSON-1.0` binary64 Class A/B/programmatic matrix (Table 6.1A), `G-ROUNDTRIP-B64`, `G-EDGE-01`..`04` & duplicate/surrogate rejection | `V3-A`, `V3-D` | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3a_binary64_domain_roundtrip_edge_vectors_and_duplicate_surrogate_rejection` |
+| 7 | Embedded golden asset parity (`G-FULL-FIG21-ASSET`, `G-FULL-FIGS48-ASSET`) in `V3-A`; all 4 export golden fixtures & 6-fixture E2E parity in `V3-D` | `V3-A` (2 assets), `V3-D` (4 exports + 6 E2E) | `tests/test_v3_planner_contracts.py`, `tests/test_v3_research_plan_exports.py` | `test_v3a_embedded_golden_assets_parity`, `test_v3d_embedded_golden_exports_markdown_and_e2e_parity` |
+| 8 | Lossless 17-column Markdown ledger, Eq. 4/11 & 14-field `NC-WALL` caveats | `V3-C`, `V3-D` | `tests/test_v3_research_plan_exports.py`, `tests/test_v3_browser_smoke.py` | `test_v3d_markdown_lossless_fields_and_python_js_parity`, `test_v3c_nc_wall_non_unique_inference_and_2d_caveat_parity` |
+| 9 | Filtered export invariance & anti-construction/anti-certification policy | `V3-D` | `tests/test_v3_research_plan_exports.py` | `test_v3d_filtered_export_digest_invariance_and_anti_construction_policy` |
+| 10 | 4-state machine, stale clearing, offline `file://`, accessibility & frozen baselines | `V3-B`, `V3-A` | `tests/test_v3_browser_smoke.py`, `tests/test_v3_planner_contracts.py` | `test_v3b_four_state_machine_and_valid_to_invalid_synchronous_clear`, `test_v3b_offline_responsive_keyboard_aria_chapter5_isolation`, `test_v3_preserves_frozen_blobs_v2_pending_literal_and_v1_bridge_allowlist` |
 
 ### 7.3 Explicit Separation from Subsequent `P3` Research
 
@@ -1016,24 +5756,25 @@ Track B **P3 (Physical Scalar-Field & Nuclear Hypotheses)** remains strictly out
 
 ---
 
-## 8. Internal Pre-Submission Remediation Traceability Matrix (R4 — Not Self-Closed)
+## 8. Internal Pre-Submission Remediation Traceability Matrix (R5 — Not Self-Closed)
 
-*Disclaimer: Internal pre-submission audit against [Review #6321153348](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6321153348). Does **NOT** self-close independent findings or claim independent ChatGPT acceptance.*
+*Disclaimer: Internal pre-submission audit against [Review #6322539889](https://github.com/aguacatero/scalar-wave-viz/pull/38#pullrequestreview-6322539889). Does **NOT** self-close independent findings or claim independent ChatGPT acceptance.*
 
-| Governing Finding / Preserved Gate | Disposition in R3 `#6321153348` | R4 Specification Remediation & Evidence | Current Status |
+| Governing Finding / Preserved Gate | Predecessor Traceability | R5 Specification Remediation & Independent Verification Evidence | Current Status |
 | --- | --- | --- | --- |
-| **`V3S-R3-F1`** (MEDIUM / BLOCKING — Production validation pipeline & fixture conflicts) | OPEN in R3 | §2.1 (JSON/JS loading boundary using raw JSON string `window.V3_PLANNER_DATA_RAW_JSON`), §2.5 (`V3AssetValidationResult` with `digest_computable`, `V3BundleValidationResult`), §2.6 (single zero-bypass Three-Phase production validator separating Phase-0 fatal structural typing from Phase-1 extra-key/semantic predicates & Phase-2 digest check; explicit Suppression Rules S1–S4; bundle validation incl. `BUNDLE_EMBODIMENT_KEY_MISMATCH`; single 26-code total precedence), §2.7 (28 split concrete asset fixtures `F1-POS-*`, `F1-NEG-01`..`18` + 6 bundle fixtures `B-POS-01`, `B-NEG-01`..`05`, all independently executed through one uncommitted Python production reference implementation with 100% match). | Remediated in R4; **awaiting independent ChatGPT R4 review (not self-closed).** |
-| **`V3S-R3-F2`** (MEDIUM / BLOCKING — Closed schemas, complete golden fixtures, Markdown completeness & binary64/exponent rules) | OPEN in R3 | §1.5 (independent normative `MANDATORY_SAFETY_AND_NON_CONSTRUCTION_DISCLAIMER` constant), §2.3–§2.4 (authoritative per-record metadata projection rules & complete 19-row `display_value` table; inverse-index `planner_categories`), §2.5 (closed 6-key `EpistemicClassifications`, `overall_readiness_status` reconciled on BOTH 14-key `V3PlannerAsset` and 14-key `V3ResearchPlanExport`), §6.1 (binary64 round-to-nearest ties-to-even, finite range, overflow rejection, safe-int bounds, zero-leading-zero exponents), §6.2 (14-to-14 export map), §6.3 (Header + 7 numbered sections, 15 bullets + 4 sub-bullets, exact §3.1 display literals, lossless 17-column parameter table rendering ALL 18 fields incl. `charter_categories`, `planner_categories`, `missing_info_status`, `blocks_physical_specification`, `override_context.embodiment_id`, all 14 null-control fields, all 6 epistemic fields), §6.4 (`G-EDGE-01`..`04`), §6.5 (**6 complete schema-valid golden fixture files** in `docs/fixtures/v3_spec_r4_golden/` with isolated documentary trust root, preimage/full byte lengths & SHA-256 digests, verified 100% Python 3.12.2 == Node.js v22.23.1). | Remediated in R4; **awaiting independent ChatGPT R4 review (not self-closed).** |
-| **`V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1`, Owner P2 Exclusion** | `CLOSED_IN_SCOPED_REVIEW` / Preserved at spec level | §1.3, §1.4, §4.1–§4.2, §5.1–§5.2, §7.1: `NC-WALL` verbatim excerpts & caveats, 4-state machine, 4-slice architecture (`V3-A`..`V3-D`), historical vision note, and complete exclusion of P2 computational diagnostic figures preserved untouched (audited zero P2 numeric leaks across spec and all 6 golden files). | Preserved; **awaiting independent ChatGPT R4 confirmation.** |
-| **Issue #39 Body & Status Reconciliation** | Noted in R3 review | Reconciled [Issue #39](https://github.com/aguacatero/scalar-wave-viz/issues/39) body (updating stale R1/R2 reference to R4 remediation) + posted R4 status comment; synchronized `README.md`, `AGENTS.md`, and `docs/ROADMAP.md` at `60%` (`3/5` Track A, `3/5` Track B, `6/10` overall). | Synchronized; **awaiting independent ChatGPT R4 verification.** |
+| **`V3S-R4-F1`** (MEDIUM / BLOCKING — Deterministic structural comparison & safe traversal) | Traces to `V3S-R3-F1` / `V3S-R2-F1` / `V3S-R1-F1` | §2.6.0 (normative recursive typed `v3StructurallyEqual` & recursive `projectClosed` across Python & JS, explicitly replacing JS `!==` reference inequality in `P4f` and standardizing all `P3`–`P7` comparisons), §2.6.2 (complete recursive Phase-0 structural validation covering every nested schema incl. `NullControlPlanRecord.primary_confounders: string[]`, nullable `OverrideContext` & `ModelingSurrogateDisclosure`, nested `SourceProvenanceAsset`, `GovernanceAndScientificDisclosures`, `EpistemicClassifications`, `PlannerCategoryRecord`, `ResearchReadinessItem`; deterministic compound fatal short-circuiting), §2.6.3 (explicit bundle zero-partial-acceptance), §2.7 (40 asset + 7 bundle fixtures incl. separately parsed copies `F1-POS-FIG21-PARSED`/`F1-POS-FIGS48-PARSED`, nested malformed `F1-NEG-19A`..`19G`, compound fatal `F1-NEG-20A`..`20C`, and `B-NEG-06` — independently reproduced with 100% identical ordered error sets in separate temporary Python 3.12.2 and Node.js v22.23.1 harnesses). | **`REMEDIATED_PENDING_INDEPENDENT_REVIEW`** *(not self-closed)* |
+| **`V3S-R4-F2`** (MEDIUM / BLOCKING — Binary64 input-domain & slice acceptance consistency) | Traces to `V3S-R3-F2` / `V3S-R2-F2` / `V3S-R1-F3` | §6.1 & Table 6.1A (complete IEEE-754 binary64 input-domain contract distinguishing Class A raw JSON integer tokens [exact representability `int(float64(N)) == N`, accepting `100000000000000000000` (`1e20`) and `9007199254740992` while rejecting `±9007199254740993`, `10^20+1`, `10^23` raw int], Class B decimal/exponent tokens [overflow & nonzero-mantissa underflow rejection], programmatic Python `int`/`float`, programmatic JS `Number` [explicit honesty clause: zero impossible lexical-origin recovery claims], and JS `BigInt` rejection; formal proof & Python/Node verification of universal `serialize(parse(serialize(x))) === serialize(x)`), §6.5 & §7.1–§7.2 (reconciled slice ownership: `V3-A` owns 2 asset fixtures & asset/bundle validation with zero exporters; `V3-B` owns planner UI only; `V3-C` owns readiness/null-control UI with export still unavailable; `V3-D` owns exporters, all 4 export fixtures, and full 6-fixture E2E regression). | **`REMEDIATED_PENDING_INDEPENDENT_REVIEW`** *(not self-closed)* |
+| **Option B+ Allowlist Correction & Golden Preservation** | Owner R5 direction | Relocated all 6 complete normative golden fixtures verbatim into §6.5.1–§6.5.6 with deterministic extraction delimiters, deleted all 6 standalone files under `docs/fixtures/v3_spec_r4_golden/`, archived R4 review `#6322539889` verbatim in `docs/reviews/2026-12-13-V3-SPEC-CHATGPT-R4-REVIEW.md`, restored exact **8-file** PR diff allowlist, and verified 10/10 SHA-256 digests (`6` full payloads + `4` JSON preimages) byte-for-byte identical before and after relocation in both Python 3.12.2 and Node.js v22.23.1. | **`REMEDIATED_PENDING_INDEPENDENT_REVIEW`** |
+| **`V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1`, Owner P2 Exclusion** | `CLOSED_IN_SCOPED_REVIEW` / Preserved at spec level | §1.3, §1.4, §4.1–§4.2, §5.1–§5.2, §7.1: `NC-WALL` verbatim excerpts & caveats, 4-state machine, 4-slice architecture (`V3-A`..`V3-D`), historical vision note, and complete exclusion of P2 computational diagnostic figures preserved untouched. | Preserved **`CLOSED_IN_SCOPED_REVIEW`** |
+| **README, AGENTS, ROADMAP & Issue #39 Reconciliation** | Standing governance rule | Synchronized `README.md`, `AGENTS.md`, `docs/ROADMAP.md`, and [Issue #39](https://github.com/aguacatero/scalar-wave-viz/issues/39) body + R5 status comment at `60%` (`3/5` Track A, `3/5` Track B, `6/10` overall, `[ ] V3` unchecked, `assets/research-progress.svg` unchanged). | Synchronized; awaiting R5 verification |
 
 ---
 
-## 9. Independent Review Acceptance Criteria (V3-Spec R4)
+## 9. Independent Review Acceptance Criteria (V3-Spec R5)
 
-This R4 specification is ready for independent ChatGPT acceptance (`V3-Spec`) when:
+This R5 specification is ready for independent ChatGPT acceptance (`V3-Spec`) when:
 
-1. Independent ChatGPT R4 review verifies that both blocking R3 findings (`V3S-R3-F1` and `V3S-R3-F2`) are fully resolved while preserving all closed R1 findings (`V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1`) and complete exclusion of P2 computational diagnostic figures from V3.
-2. All 6 complete schema-valid golden fixtures under `docs/fixtures/v3_spec_r4_golden/` conform to their closed schemas, satisfy exact preimage/full-file byte & SHA-256 digests under the isolated documentation-only trust root, and remain strictly docs-only (zero runtime serializers/validators/exporters/tests committed).
-3. All frozen baselines (`electrostatics_baseline.py` `97f65dfa...`, `electrostatics_numerics.py` `a29f1f3a...`, `docs/V1_SOLVER_INTEGRATION_SPEC.md` `3ccf8ae0...`, `docs/V2_FORCE_STORY_SPEC.md` `7d4b66be...`), `exodus_patent_geometry.py` (`18ae4dc4...`), active P2 R18 evidence (`e0058a78...` / `993ca4a6...`), all 8 historical R10–R17 artifacts, `assets/research-progress.svg`, and all `357` existing regression tests remain completely untouched; Track A remains `3/5 (60%)`, Track B `3/5 (60%)`, overall `6/10 (60%)`; `V3-A`/`V3-B`/`V3-C`/`V3-D`, `V4`, `P3`/`P4`, Explorer P2 computational-output integration, and physical construction remain explicitly `NOT AUTHORIZED`.
-4. **Required Independent Acceptance Gate:** **`0 HIGH` and `0 MEDIUM/BLOCKING` findings** from independent ChatGPT R4 review before requesting a separate explicit owner merge decision.
+1. Independent ChatGPT R5 review verifies that both blocking R4 findings (`V3S-R4-F1` and `V3S-R4-F2`) are fully resolved while preserving all previously closed findings (`V3S-R1-F2`, `V3S-R1-F4`, `V3S-R1-L1`) and complete exclusion of P2 computational diagnostic figures from V3.
+2. All 6 complete schema-valid golden fixtures embedded verbatim in §6.5.1–§6.5.6 satisfy their closed schemas, preserve all 10 verified preimage/full-file SHA-256 digests under the isolated documentation-only fixture trust root, and the PR #38 diff strictly respects the authorized **8-file** documentation-only allowlist (zero standalone fixture files, zero runtime serializers/validators/exporters/tests committed).
+3. All frozen baselines (`electrostatics_baseline.py` `97f65dfa...`, `electrostatics_numerics.py` `a29f1f3a...`, `docs/V1_SOLVER_INTEGRATION_SPEC.md` `3ccf8ae0...`, `docs/V2_FORCE_STORY_SPEC.md` `7d4b66be...`), `exodus_patent_geometry.py` (`18ae4dc4...`), active P2 R18 evidence (`e0058a78...` / `993ca4a6...`), all 8 historical R10–R17 artifacts, `assets/research-progress.svg` (`9f4c54ad...`), R1–R3 review archives, and all `357` existing regression tests remain completely untouched; Track A remains `3/5 (60%)`, Track B `3/5 (60%)`, overall `6/10 (60%)`; `V3-A`/`V3-B`/`V3-C`/`V3-D`, `V4`, `P3`/`P4`, P2 R19, Explorer P2 computational-output integration, and physical construction remain explicitly `NOT AUTHORIZED`.
+4. **Required Independent Acceptance Gate:** **`0 HIGH` and `0 MEDIUM/BLOCKING` findings** from independent ChatGPT R5 review before requesting a separate explicit owner merge decision.
