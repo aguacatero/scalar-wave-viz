@@ -21,6 +21,7 @@ import copy
 import hashlib
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,22 @@ from scripts.run_p2_r18_full_article_study import (
     compare_stripped_payloads,
     strip_nondeterministic_metadata,
 )
+try:
+    from tests.test_p2_exodus_patent import (
+        HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256,
+        HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT,
+        HISTORICAL_P2_R18_PR11_DESCRIPTION_SHA256,
+        load_immutable_historical_p2_r18_test_count,
+        validate_historical_p2_pr_description_metadata,
+    )
+except ModuleNotFoundError:
+    from test_p2_exodus_patent import (
+        HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256,
+        HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT,
+        HISTORICAL_P2_R18_PR11_DESCRIPTION_SHA256,
+        load_immutable_historical_p2_r18_test_count,
+        validate_historical_p2_pr_description_metadata,
+    )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "physics-tests.yml"
@@ -307,6 +324,86 @@ class TestP2R18ReproducibilityEnv(unittest.TestCase):
         self.assertEqual(audit_gci["failing_fields_count"], 1)
         self.assertGreater(audit_gci["max_normalized_diff"], 1.07)
         self.assertLess(audit_gci["min_remaining_margin_fraction"], 0.0)
+
+    def test_p2r18_rep_r1_f1_historical_pr_metadata_provenance_and_regressions(self) -> None:
+        """P2R18-REP-R1-F1: Historical 357-test provenance passes, stale counts fail, future tests do not break it."""
+        pr_desc_path = REPO_ROOT / "docs" / "PR_DESCRIPTION.md"
+        raw_pr_bytes = pr_desc_path.read_bytes()
+        self.assertEqual(
+            hashlib.sha256(raw_pr_bytes).hexdigest(),
+            HISTORICAL_P2_R18_PR11_DESCRIPTION_SHA256,
+            "docs/PR_DESCRIPTION.md must remain untouched",
+        )
+        pr_text = raw_pr_bytes.decode("utf-8")
+
+        # 1. Correct historical metadata passes against immutable R18 acceptance archive (357 tests)
+        hist_count = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
+        self.assertEqual(hist_count, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+        self.assertEqual(hist_count, 357)
+        validate_historical_p2_pr_description_metadata(
+            pr_text, expected_historical_test_count=hist_count
+        )
+
+        # 2. Incorrect historical test-count metadata fails closed
+        for bad_pr_text in (
+            pr_text.replace("357 tests passed", "365 tests passed"),
+            pr_text.replace("357 tests passed", "356 tests passed"),
+            pr_text.replace("357 tests passed", "all tests passed"),
+            pr_text + "\n- Conflicting duplicate claim: 365 tests passed\n",
+        ):
+            with self.assertRaises(AssertionError):
+                validate_historical_p2_pr_description_metadata(
+                    bad_pr_text, expected_historical_test_count=hist_count
+                )
+
+        # Tampered immutable archive also fails closed
+        with tempfile.TemporaryDirectory() as td:
+            fake_rev = Path(td) / "docs" / "reviews" / "2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md"
+            fake_rev.parent.mkdir(parents=True, exist_ok=True)
+            fake_rev.write_text("reported 365 tests", encoding="utf-8")
+            self.assertNotEqual(
+                hashlib.sha256(fake_rev.read_bytes()).hexdigest(),
+                HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256,
+            )
+            with self.assertRaises(AssertionError):
+                load_immutable_historical_p2_r18_test_count(td)
+
+        # 3. Adding future test modules does not invalidate correct historical metadata,
+        #    and normal repository-wide unittest discovery includes these reproducibility tests
+        with tempfile.TemporaryDirectory() as td:
+            future_mod = Path(td) / "test_future_v3_placeholder.py"
+            future_mod.write_text(
+                "import unittest\n"
+                "class FutureTests(unittest.TestCase):\n"
+                "    def test_future_placeholder_a(self): pass\n"
+                "    def test_future_placeholder_b(self): pass\n",
+                encoding="utf-8",
+            )
+            discovered_future = unittest.TestLoader().discover(td, pattern="test_*.py")
+            self.assertEqual(discovered_future.countTestCases(), 2)
+            # Historical validation still passes unchanged
+            validate_historical_p2_pr_description_metadata(
+                pr_text, expected_historical_test_count=hist_count
+            )
+
+        repo_suite = unittest.TestLoader().discover(str(REPO_ROOT / "tests"), pattern="test_*.py")
+        discovered_count = repo_suite.countTestCases()
+        self.assertGreater(discovered_count, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+        self.assertGreaterEqual(discovered_count, 365)
+
+        # 4. Existing unrelated adversarial metadata rejection behavior remains intact
+        adversarial_mutations = (
+            pr_text + "\nMeasured in high vacuum.\n",
+            pr_text + "\nOverlap O = 2.0 in.\n",
+            pr_text.replace("W_{\\text{gnd}} = 2.0", "W_width = 2.0"),
+            pr_text.replace("O = 0.0", "O = unspecified"),
+            pr_text.replace("NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION", "RESOLVED"),
+        )
+        for mutated in adversarial_mutations:
+            with self.assertRaises(AssertionError):
+                validate_historical_p2_pr_description_metadata(
+                    mutated, expected_historical_test_count=hist_count
+                )
 
 
 if __name__ == "__main__":
