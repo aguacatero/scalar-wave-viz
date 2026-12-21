@@ -159,6 +159,15 @@ class TestP2R18ReproducibilityEnv(unittest.TestCase):
         self.assertIn("56c1e26c150397e58c4926da8eeee87533b1e32bef131bd4bf6a2f45f3185467", lock_text)
 
         wf_text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        try:
+            import yaml  # type: ignore
+
+            parsed_wf = yaml.safe_load(wf_text)
+            self.assertIsInstance(parsed_wf, dict)
+            self.assertIn("baseline", parsed_wf["jobs"])
+            self.assertIn("r18-reproducibility-matrix", parsed_wf["jobs"])
+        except ImportError:
+            pass
         self.assertNotIn("ubuntu-latest", wf_text)
         self.assertIn("runs-on: ubuntu-24.04", wf_text)
         self.assertIn("python-version: '3.12.16'", wf_text)
