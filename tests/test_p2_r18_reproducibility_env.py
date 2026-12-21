@@ -1,0 +1,304 @@
+"""Regression & fail-closed negative tests for P2 R18 CI reproducibility remediation (Issue #41).
+
+Verifies:
+1. All 4 TRACKED_SCIENTIFIC_FILES, frozen P0/P1/V1/V2 blobs, progress SVG, and committed R18
+   evidence remain completely untouched (zero scientific changes).
+2. CI wheel hash manifest and workflow configuration enforce pinned ubuntu-24.04, exact Python
+   patch version, hash-verified binary wheels, deterministic OpenBLAS HASWELL/4-thread settings,
+   unmodified R18 full regeneration gate, and >=3-slot fail-fast=false verification matrix.
+3. Unmodified frozen comparator (compare_stripped_payloads) still fails closed on real force,
+   GCI, and exact-reference discrepancies, and the read-only margin auditor reports accurate
+   normalized diffs and remaining margins.
+4. Runtime environment validator fails closed on unsupported architecture, missing AVX2/FMA,
+   missing/wrong BLAS env vars, mismatched Python/package versions, non-manylinux builds,
+   missing BLAS libraries, or mismatched live OpenBLAS architecture/thread counts (proving
+   environment-variable presence alone is insufficient).
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+from scripts.check_p2_r18_repro_env import (
+    EXPECTED_ENV_VARS,
+    EXPECTED_PACKAGES,
+    compute_payload_margin_audit,
+    validate_pre_import_environment,
+    validate_runtime_environment,
+)
+from scripts.run_p2_r18_full_article_study import (
+    EXPECTED_FROZEN_BLOBS,
+    REGEN_ATOL,
+    REGEN_RTOL,
+    R18_EVIDENCE_PATH,
+    TRACKED_SCIENTIFIC_FILES,
+    _propagated_observed_order_p_atol,
+    compare_stripped_payloads,
+    strip_nondeterministic_metadata,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "physics-tests.yml"
+WHEEL_LOCK_PATH = REPO_ROOT / "ci" / "numerical-wheels-linux-x86_64-py312.txt"
+
+
+def _valid_cpu_info() -> dict:
+    return {
+        "architecture": "x86_64",
+        "system": "Linux",
+        "model_name": "Synthetic x86_64 AVX2+FMA CPU",
+        "cpu_count_logical": 4,
+        "cpu_affinity": [0, 1, 2, 3],
+        "cpu_affinity_count": 4,
+        "has_avx2": True,
+        "has_fma": True,
+        "required_flags_present": {"avx2": True, "fma": True},
+        "flag_count": 42,
+    }
+
+
+def _valid_env() -> dict:
+    env = dict(EXPECTED_ENV_VARS)
+    env["OPENBLAS_VERBOSE"] = "2"
+    return env
+
+
+def _valid_package_provenance() -> dict:
+    return {
+        "numpy": {
+            "installed": True,
+            "version": "1.26.4",
+            "installer": "pip",
+            "wheel_tags": ["cp312-cp312-manylinux_2_17_x86_64", "cp312-cp312-manylinux2014_x86_64"],
+            "has_direct_url": False,
+        },
+        "scipy": {
+            "installed": True,
+            "version": "1.13.1",
+            "installer": "pip",
+            "wheel_tags": ["cp312-cp312-manylinux_2_17_x86_64", "cp312-cp312-manylinux2014_x86_64"],
+            "has_direct_url": False,
+        },
+        "threadpoolctl": {
+            "installed": True,
+            "version": "3.5.0",
+            "installer": "pip",
+            "wheel_tags": ["py3-none-any"],
+            "has_direct_url": False,
+        },
+    }
+
+
+def _valid_threadpool_entries() -> list:
+    return [
+        {
+            "user_api": "blas",
+            "internal_api": "openblas",
+            "num_threads": 4,
+            "prefix": "libopenblas",
+            "filepath": "/opt/venv/lib/python3.12/site-packages/numpy.libs/libopenblas64_p.so",
+            "version": "0.3.23.dev",
+            "threading_layer": "pthreads",
+            "architecture": "Haswell",
+        },
+        {
+            "user_api": "blas",
+            "internal_api": "openblas",
+            "num_threads": 4,
+            "prefix": "libopenblas",
+            "filepath": "/opt/venv/lib/python3.12/site-packages/scipy.libs/libopenblas.so",
+            "version": "0.3.26.dev",
+            "threading_layer": "pthreads",
+            "architecture": "Haswell",
+        },
+    ]
+
+
+class TestP2R18ReproducibilityEnv(unittest.TestCase):
+    """Fail-closed environment, integrity, and unmodified-comparator regression tests."""
+
+    def test_frozen_scientific_files_and_evidence_untouched(self) -> None:
+        raw_evidence = R18_EVIDENCE_PATH.read_bytes()
+        self.assertEqual(
+            hashlib.sha256(raw_evidence).hexdigest(),
+            "993ca4a6803e76a5548f4d3787302331e434b5fca245456df4ff463ff9c0d571",
+        )
+        parsed = json.loads(raw_evidence.decode("utf-8"))
+        self.assertEqual(
+            parsed["artifact_sha256"],
+            "e0058a780ae451ffb4398851a78368002d3f4eb8e257bba8a5fcf383a80f680e",
+        )
+        rec_sci = parsed["payload"]["provenance"]["scientific_code_files"]
+        for rel in TRACKED_SCIENTIFIC_FILES:
+            blob = subprocess.check_output(
+                ["git", "hash-object", rel], cwd=str(REPO_ROOT), text=True
+            ).strip()
+            self.assertEqual(blob, rec_sci[rel]["git_blob_sha1"], f"Scientific file {rel} modified!")
+        for rel, exp_blob in EXPECTED_FROZEN_BLOBS.items():
+            blob = subprocess.check_output(
+                ["git", "hash-object", rel], cwd=str(REPO_ROOT), text=True
+            ).strip()
+            self.assertEqual(blob, exp_blob, f"Frozen blob {rel} modified!")
+        svg_blob = subprocess.check_output(
+            ["git", "hash-object", "assets/research-progress.svg"], cwd=str(REPO_ROOT), text=True
+        ).strip()
+        self.assertEqual(svg_blob, "9f4c54ad0862a985af948c26b29f69e97f2ce0f6")
+
+    def test_wheel_lockfile_and_workflow_reproducibility_controls(self) -> None:
+        lock_text = WHEEL_LOCK_PATH.read_text(encoding="utf-8")
+        self.assertIn("numpy==1.26.4", lock_text)
+        self.assertIn("675d61ffbfa78604709862923189bad94014bef562cc35cf61d3a07bba02a7ed", lock_text)
+        self.assertIn("scipy==1.13.1", lock_text)
+        self.assertIn("de3ade0e53bc1f21358aa74ff4830235d716211d7d077e340c7349bc3542e884", lock_text)
+        self.assertIn("threadpoolctl==3.5.0", lock_text)
+        self.assertIn("56c1e26c150397e58c4926da8eeee87533b1e32bef131bd4bf6a2f45f3185467", lock_text)
+
+        wf_text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("ubuntu-latest", wf_text)
+        self.assertIn("runs-on: ubuntu-24.04", wf_text)
+        self.assertIn("python-version: '3.12.16'", wf_text)
+        self.assertIn("--require-hashes --only-binary=:all: --no-deps -r ci/numerical-wheels-linux-x86_64-py312.txt", wf_text)
+        self.assertIn("OPENBLAS_CORETYPE: HASWELL", wf_text)
+        self.assertIn("OPENBLAS_NUM_THREADS: '4'", wf_text)
+        self.assertIn("OMP_NUM_THREADS: '1'", wf_text)
+        self.assertIn("MKL_NUM_THREADS: '1'", wf_text)
+        self.assertIn("NUMEXPR_NUM_THREADS: '1'", wf_text)
+        self.assertIn("OPENBLAS_VERBOSE: '2'", wf_text)
+        self.assertIn("fail-fast: false", wf_text)
+        self.assertIn("slot: [1, 2, 3]", wf_text)
+        self.assertIn("python scripts/run_p2_r18_full_article_study.py --verify-full-regeneration", wf_text)
+
+    def test_valid_runtime_environment_passes(self) -> None:
+        errors = validate_runtime_environment(
+            cpu_info=_valid_cpu_info(),
+            env=_valid_env(),
+            python_version="3.12.16",
+            package_provenance=_valid_package_provenance(),
+            threadpool_entries=_valid_threadpool_entries(),
+            expected_python="3.12.16",
+            require_manylinux_wheels=True,
+        )
+        self.assertEqual(errors, [])
+
+    def test_fail_closed_on_non_x86_64_or_missing_avx2_fma(self) -> None:
+        arm_cpu = _valid_cpu_info()
+        arm_cpu["architecture"] = "aarch64"
+        errs_arm = validate_pre_import_environment(arm_cpu, _valid_env(), "3.12.16", "3.12.16")
+        self.assertTrue(any("x86_64" in e for e in errs_arm))
+
+        no_avx2 = _valid_cpu_info()
+        no_avx2["required_flags_present"] = {"avx2": False, "fma": True}
+        errs_avx2 = validate_pre_import_environment(no_avx2, _valid_env(), "3.12.16", "3.12.16")
+        self.assertTrue(any("avx2" in e for e in errs_avx2))
+
+        no_fma = _valid_cpu_info()
+        no_fma["required_flags_present"] = {"avx2": True, "fma": False}
+        errs_fma = validate_pre_import_environment(no_fma, _valid_env(), "3.12.16", "3.12.16")
+        self.assertTrue(any("fma" in e for e in errs_fma))
+
+    def test_fail_closed_on_env_var_and_python_mismatch(self) -> None:
+        for key in EXPECTED_ENV_VARS:
+            bad_env = _valid_env()
+            bad_env.pop(key)
+            errs = validate_pre_import_environment(_valid_cpu_info(), bad_env, "3.12.16", "3.12.16")
+            self.assertTrue(any(key in e for e in errs), f"Missing {key} did not fail closed")
+
+        errs_py = validate_pre_import_environment(_valid_cpu_info(), _valid_env(), "3.12.2", "3.12.16")
+        self.assertTrue(any("Python patch version mismatch" in e for e in errs_py))
+
+    def test_fail_closed_when_env_vars_set_but_runtime_blas_mismatches(self) -> None:
+        """Env-var presence alone is insufficient: live dispatched architecture & threads must match."""
+        # Case A: OpenBLAS silently fell back to Core2 despite OPENBLAS_CORETYPE=HASWELL
+        core2_entries = copy.deepcopy(_valid_threadpool_entries())
+        core2_entries[1]["architecture"] = "Core2"
+        errs_arch = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", _valid_package_provenance(), core2_entries, "3.12.16", True
+        )
+        self.assertTrue(any("Core2" in e and "architecture" in e for e in errs_arch))
+
+        # Case B: Thread count mismatch (1 instead of 4)
+        t1_entries = copy.deepcopy(_valid_threadpool_entries())
+        t1_entries[0]["num_threads"] = 1
+        errs_thr = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", _valid_package_provenance(), t1_entries, "3.12.16", True
+        )
+        self.assertTrue(any("num_threads" in e for e in errs_thr))
+
+        # Case C: Non-OpenBLAS backend (e.g. MKL / Accelerate)
+        mkl_entries = copy.deepcopy(_valid_threadpool_entries())
+        mkl_entries[0]["internal_api"] = "mkl"
+        errs_api = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", _valid_package_provenance(), mkl_entries, "3.12.16", True
+        )
+        self.assertTrue(any("openblas" in e for e in errs_api))
+
+        # Case D: No BLAS libraries detected at all
+        errs_empty = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", _valid_package_provenance(), [], "3.12.16", True
+        )
+        self.assertTrue(any("No active BLAS" in e for e in errs_empty))
+
+    def test_fail_closed_on_package_version_or_non_manylinux_source_build(self) -> None:
+        bad_ver = _valid_package_provenance()
+        bad_ver["numpy"]["version"] = "2.0.0"
+        errs_ver = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", bad_ver, _valid_threadpool_entries(), "3.12.16", True
+        )
+        self.assertTrue(any("numpy" in e and "version mismatch" in e for e in errs_ver))
+
+        src_build = _valid_package_provenance()
+        src_build["scipy"]["wheel_tags"] = ["cp312-cp312-linux_x86_64"]
+        errs_src = validate_runtime_environment(
+            _valid_cpu_info(), _valid_env(), "3.12.16", src_build, _valid_threadpool_entries(), "3.12.16", True
+        )
+        self.assertTrue(any("manylinux" in e for e in errs_src))
+
+    def test_unmodified_frozen_comparator_rejects_real_force_and_gci_regressions(self) -> None:
+        committed = json.loads(R18_EVIDENCE_PATH.read_text(encoding="utf-8"))
+        exp = strip_nondeterministic_metadata(committed["payload"])
+
+        # 1. Exact identity produces 0 diffs and 0.0 max normalized diff
+        self.assertEqual(
+            compare_stripped_payloads(exp, copy.deepcopy(exp), path="full_regeneration", allow_propagated_order_p_tol=True),
+            [],
+        )
+        clean_audit = compute_payload_margin_audit(exp, copy.deepcopy(exp), REGEN_RTOL, REGEN_ATOL, _propagated_observed_order_p_atol)
+        self.assertEqual(clean_audit["failing_fields_count"], 0)
+        self.assertEqual(clean_audit["max_normalized_diff"], 0.0)
+        self.assertEqual(clean_audit["min_remaining_margin_fraction"], 1.0)
+
+        # 2. Real raw force perturbation (> REGEN_RTOL = 1e-7) MUST fail closed
+        tampered_force = copy.deepcopy(exp)
+        tampered_force["fig21_101p6mm_full_article_convergence"]["solves"][2]["blade_force_x_n"] += 1e-6
+        diffs_force = compare_stripped_payloads(
+            exp, tampered_force, path="full_regeneration", allow_propagated_order_p_tol=True
+        )
+        self.assertEqual(len(diffs_force), 1)
+        self.assertIn("blade_force_x_n", diffs_force[0])
+
+        # 3. Historical 3.946e-10 N GCI discrepancy MUST still fail closed on the unmodified comparator
+        tampered_gci = copy.deepcopy(exp)
+        tampered_gci["central_discrimination_gate_evaluation"]["uncertainty_budget_summary"]["axial_study_provenance"][
+            "per_body_records"
+        ]["blade_virtual_work"]["gci_error_estimate_n"] -= 3.9463206053663713e-10
+        diffs_gci = compare_stripped_payloads(
+            exp, tampered_gci, path="full_regeneration", allow_propagated_order_p_tol=True
+        )
+        self.assertEqual(len(diffs_gci), 1)
+        self.assertIn("blade_virtual_work.gci_error_estimate_n", diffs_gci[0])
+
+        audit_gci = compute_payload_margin_audit(
+            exp, tampered_gci, REGEN_RTOL, REGEN_ATOL, _propagated_observed_order_p_atol
+        )
+        self.assertEqual(audit_gci["failing_fields_count"], 1)
+        self.assertGreater(audit_gci["max_normalized_diff"], 1.07)
+        self.assertLess(audit_gci["min_remaining_margin_fraction"], 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
