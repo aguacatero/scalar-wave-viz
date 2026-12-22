@@ -17,6 +17,7 @@ Verifies:
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import copy
 import hashlib
 import importlib
@@ -24,6 +25,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -64,6 +66,131 @@ except ModuleNotFoundError:
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "physics-tests.yml"
 WHEEL_LOCK_PATH = REPO_ROOT / "ci" / "numerical-wheels-linux-x86_64-py312.txt"
+
+
+CONTROLLED_DISCOVERY_TEMP_MODULES = (
+    "test_controlled_baseline_alpha",
+    "test_controlled_baseline_beta",
+    "test_controlled_future_addition",
+)
+_SYS_MODULES_ABSENT = object()
+
+
+@contextmanager
+def _isolated_controlled_discovery_env(
+    module_names: tuple[str, ...] = CONTROLLED_DISCOVERY_TEMP_MODULES,
+):
+    """Isolate temporary discovery module names in sys.modules and sys.path with exact restoration.
+
+    Distinguishes pre-existing sys.modules entries (restored by object identity) from initially
+    absent entries (removed cleanly on exit), including on exceptional exit.
+    """
+    saved_modules = {name: sys.modules.get(name, _SYS_MODULES_ABSENT) for name in module_names}
+    orig_sys_path = list(sys.path)
+    try:
+        for mod_name in module_names:
+            sys.modules.pop(mod_name, None)
+        importlib.invalidate_caches()
+        yield
+    finally:
+        for mod_name, previous in saved_modules.items():
+            if previous is _SYS_MODULES_ABSENT:
+                sys.modules.pop(mod_name, None)
+            else:
+                sys.modules[mod_name] = previous
+        sys.path[:] = orig_sys_path
+        importlib.invalidate_caches()
+
+
+def _collect_unittest_ids(suite: unittest.TestSuite) -> list[str]:
+    ids: list[str] = []
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            ids.extend(_collect_unittest_ids(item))
+        else:
+            ids.append(item.id())
+    return ids
+
+
+def _run_controlled_discovery_fixture_check(
+    test_case: unittest.TestCase,
+    pr_text: str,
+) -> tuple[int, int, set[str], set[str]]:
+    """Run controlled 3 -> 5 isolated discovery check with historical 357-test validation before & after."""
+    expected_before_ids = {
+        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_one",
+        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_two",
+        "test_controlled_baseline_beta.ControlledBaselineBetaTests.test_baseline_three",
+    }
+    expected_new_ids = {
+        "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_a",
+        "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_b",
+    }
+    with _isolated_controlled_discovery_env(CONTROLLED_DISCOVERY_TEMP_MODULES):
+        with tempfile.TemporaryDirectory(prefix="p2_r18_controlled_discovery_") as td:
+            td_path = Path(td)
+            (td_path / "test_controlled_baseline_alpha.py").write_text(
+                "import unittest\n"
+                "class ControlledBaselineAlphaTests(unittest.TestCase):\n"
+                "    def test_baseline_one(self): pass\n"
+                "    def test_baseline_two(self): pass\n",
+                encoding="utf-8",
+            )
+            (td_path / "test_controlled_baseline_beta.py").write_text(
+                "import unittest\n"
+                "class ControlledBaselineBetaTests(unittest.TestCase):\n"
+                "    def test_baseline_three(self): pass\n",
+                encoding="utf-8",
+            )
+
+            # Before addition: discover controlled baseline population (3 tests)
+            for mod_name in CONTROLLED_DISCOVERY_TEMP_MODULES:
+                sys.modules.pop(mod_name, None)
+            importlib.invalidate_caches()
+            before_suite = unittest.TestLoader().discover(
+                td, pattern="test_*.py", top_level_dir=td
+            )
+            before_ids = set(_collect_unittest_ids(before_suite))
+            before_count = before_suite.countTestCases()
+            test_case.assertEqual(before_count, 3)
+            test_case.assertEqual(before_ids, expected_before_ids)
+
+            # Historical metadata validation passes BEFORE adding future tests
+            hist_count_before = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
+            test_case.assertEqual(hist_count_before, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+            validate_historical_p2_pr_description_metadata(
+                pr_text, expected_historical_test_count=hist_count_before
+            )
+
+            # Add a new discoverable module containing two additional tests
+            (td_path / "test_controlled_future_addition.py").write_text(
+                "import unittest\n"
+                "class ControlledFutureAdditionTests(unittest.TestCase):\n"
+                "    def test_future_addition_a(self): pass\n"
+                "    def test_future_addition_b(self): pass\n",
+                encoding="utf-8",
+            )
+
+            # After addition: clear cached temporary modules and rediscover with a fresh loader
+            for mod_name in CONTROLLED_DISCOVERY_TEMP_MODULES:
+                sys.modules.pop(mod_name, None)
+            importlib.invalidate_caches()
+            after_suite = unittest.TestLoader().discover(
+                td, pattern="test_*.py", top_level_dir=td
+            )
+            after_ids = set(_collect_unittest_ids(after_suite))
+            after_count = after_suite.countTestCases()
+            test_case.assertEqual(after_count, before_count + 2)
+            test_case.assertTrue(before_ids.issubset(after_ids))
+            test_case.assertEqual(after_ids - before_ids, expected_new_ids)
+
+            # Historical metadata validation still passes AFTER adding future tests
+            hist_count_after = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
+            test_case.assertEqual(hist_count_after, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+            validate_historical_p2_pr_description_metadata(
+                pr_text, expected_historical_test_count=hist_count_after
+            )
+            return before_count, after_count, before_ids, after_ids
 
 
 def _valid_cpu_info() -> dict:
@@ -370,105 +497,15 @@ class TestP2R18ReproducibilityEnv(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 load_immutable_historical_p2_r18_test_count(td)
 
-        # 3. Controlled isolated discovery fixture (P2R18-REP-R2-F1 & P2R18-REP-R2-F2):
-        #    Demonstrates an exact +2 increase in discovered test population inside an isolated
-        #    temporary directory without touching tracked tests/, without module/sys.path leakage,
-        #    and without coupling immutable historical metadata to any repository-wide test floor.
-        def _collect_test_ids(suite: unittest.TestSuite) -> list[str]:
-            ids: list[str] = []
-            for item in suite:
-                if isinstance(item, unittest.TestSuite):
-                    ids.extend(_collect_test_ids(item))
-                else:
-                    ids.append(item.id())
-            return ids
-
-        temp_module_names = (
-            "test_controlled_baseline_alpha",
-            "test_controlled_baseline_beta",
-            "test_controlled_future_addition",
+        # 3. Controlled isolated discovery fixture (P2R18-REP-R2-F1, R2-F2, R3-F1):
+        #    Demonstrates an exact 3 -> 5 (+2) increase in discovered test population inside an
+        #    isolated temporary directory without touching tracked tests/, restoring pre-existing
+        #    sys.modules entries by object identity, removing initially absent temporary entries,
+        #    restoring sys.path, and never coupling immutable historical metadata to any repo floor.
+        before_count, after_count, _before_ids, _after_ids = (
+            _run_controlled_discovery_fixture_check(self, pr_text)
         )
-        orig_sys_path = list(sys.path)
-        try:
-            with tempfile.TemporaryDirectory(prefix="p2_r18_controlled_discovery_") as td:
-                td_path = Path(td)
-                (td_path / "test_controlled_baseline_alpha.py").write_text(
-                    "import unittest\n"
-                    "class ControlledBaselineAlphaTests(unittest.TestCase):\n"
-                    "    def test_baseline_one(self): pass\n"
-                    "    def test_baseline_two(self): pass\n",
-                    encoding="utf-8",
-                )
-                (td_path / "test_controlled_baseline_beta.py").write_text(
-                    "import unittest\n"
-                    "class ControlledBaselineBetaTests(unittest.TestCase):\n"
-                    "    def test_baseline_three(self): pass\n",
-                    encoding="utf-8",
-                )
-
-                # Before addition: discover controlled baseline population (3 tests)
-                for mod_name in temp_module_names:
-                    sys.modules.pop(mod_name, None)
-                importlib.invalidate_caches()
-                before_suite = unittest.TestLoader().discover(
-                    td, pattern="test_*.py", top_level_dir=td
-                )
-                before_ids = set(_collect_test_ids(before_suite))
-                before_count = before_suite.countTestCases()
-                self.assertEqual(before_count, 3)
-                self.assertEqual(
-                    before_ids,
-                    {
-                        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_one",
-                        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_two",
-                        "test_controlled_baseline_beta.ControlledBaselineBetaTests.test_baseline_three",
-                    },
-                )
-
-                # Historical metadata validation passes BEFORE adding future tests
-                hist_count_before = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
-                self.assertEqual(hist_count_before, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
-                validate_historical_p2_pr_description_metadata(
-                    pr_text, expected_historical_test_count=hist_count_before
-                )
-
-                # Add a new discoverable module containing two additional tests
-                (td_path / "test_controlled_future_addition.py").write_text(
-                    "import unittest\n"
-                    "class ControlledFutureAdditionTests(unittest.TestCase):\n"
-                    "    def test_future_addition_a(self): pass\n"
-                    "    def test_future_addition_b(self): pass\n",
-                    encoding="utf-8",
-                )
-
-                # After addition: clear cached temporary modules and rediscover with a fresh loader
-                for mod_name in temp_module_names:
-                    sys.modules.pop(mod_name, None)
-                importlib.invalidate_caches()
-                after_suite = unittest.TestLoader().discover(
-                    td, pattern="test_*.py", top_level_dir=td
-                )
-                after_ids = set(_collect_test_ids(after_suite))
-                after_count = after_suite.countTestCases()
-                expected_new_ids = {
-                    "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_a",
-                    "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_b",
-                }
-                self.assertEqual(after_count, before_count + 2)
-                self.assertTrue(before_ids.issubset(after_ids))
-                self.assertEqual(after_ids - before_ids, expected_new_ids)
-
-                # Historical metadata validation still passes AFTER adding future tests
-                hist_count_after = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
-                self.assertEqual(hist_count_after, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
-                validate_historical_p2_pr_description_metadata(
-                    pr_text, expected_historical_test_count=hist_count_after
-                )
-        finally:
-            for mod_name in temp_module_names:
-                sys.modules.pop(mod_name, None)
-            sys.path[:] = orig_sys_path
-            importlib.invalidate_caches()
+        self.assertEqual((before_count, after_count), (3, 5))
 
         # 4. Existing unrelated adversarial metadata rejection behavior remains intact
         adversarial_mutations = (
@@ -483,6 +520,70 @@ class TestP2R18ReproducibilityEnv(unittest.TestCase):
                 validate_historical_p2_pr_description_metadata(
                     mutated, expected_historical_test_count=hist_count
                 )
+
+    def test_p2r18_rep_r3_f1_controlled_discovery_restores_preexisting_modules_and_handles_exceptions(
+        self,
+    ) -> None:
+        """P2R18-REP-R3-F1: Pre-existing sys.modules entries survive by identity, absent entries stay absent, and cleanup holds on exception."""
+        pr_text = (REPO_ROOT / "docs" / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
+        sentinel = types.ModuleType("test_controlled_baseline_alpha")
+        sentinel.sentinel_marker = "preexisting_owner_module"  # type: ignore[attr-defined]
+
+        # Capture outer state cleanly in case anything was already loaded
+        outer_saved = {
+            name: sys.modules.get(name, _SYS_MODULES_ABSENT)
+            for name in CONTROLLED_DISCOVERY_TEMP_MODULES
+        }
+        outer_path = list(sys.path)
+        try:
+            sys.modules["test_controlled_baseline_alpha"] = sentinel
+            sys.modules.pop("test_controlled_baseline_beta", None)
+            sys.modules.pop("test_controlled_future_addition", None)
+            path_before_normal = list(sys.path)
+
+            # 1. Normal execution: 3 -> 5 discovery & 357 historical check preserve pre-existing sentinel
+            before_count, after_count, before_ids, after_ids = (
+                _run_controlled_discovery_fixture_check(self, pr_text)
+            )
+            self.assertEqual(before_count, 3)
+            self.assertEqual(after_count, 5)
+            self.assertEqual(len(before_ids), 3)
+            self.assertEqual(len(after_ids), 5)
+            self.assertIn("test_controlled_baseline_alpha", sys.modules)
+            self.assertIs(sys.modules["test_controlled_baseline_alpha"], sentinel)
+            self.assertNotIn("test_controlled_baseline_beta", sys.modules)
+            self.assertNotIn("test_controlled_future_addition", sys.modules)
+            self.assertEqual(sys.path, path_before_normal)
+
+            # 2. Exceptional exit: cleanup still restores pre-existing sentinel, removes absent modules, and restores sys.path
+            path_before_exc = list(sys.path)
+            with self.assertRaises(RuntimeError):
+                with _isolated_controlled_discovery_env(CONTROLLED_DISCOVERY_TEMP_MODULES):
+                    sys.path.insert(0, "/nonexistent/p2_r18_r4_temp_path")
+                    sys.modules["test_controlled_baseline_alpha"] = types.ModuleType(
+                        "test_controlled_baseline_alpha"
+                    )
+                    sys.modules["test_controlled_baseline_beta"] = types.ModuleType(
+                        "test_controlled_baseline_beta"
+                    )
+                    sys.modules["test_controlled_future_addition"] = types.ModuleType(
+                        "test_controlled_future_addition"
+                    )
+                    raise RuntimeError("simulated controlled discovery exception")
+
+            self.assertIn("test_controlled_baseline_alpha", sys.modules)
+            self.assertIs(sys.modules["test_controlled_baseline_alpha"], sentinel)
+            self.assertNotIn("test_controlled_baseline_beta", sys.modules)
+            self.assertNotIn("test_controlled_future_addition", sys.modules)
+            self.assertEqual(sys.path, path_before_exc)
+        finally:
+            for mod_name, previous in outer_saved.items():
+                if previous is _SYS_MODULES_ABSENT:
+                    sys.modules.pop(mod_name, None)
+                else:
+                    sys.modules[mod_name] = previous
+            sys.path[:] = outer_path
+            importlib.invalidate_caches()
 
 
 if __name__ == "__main__":
