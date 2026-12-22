@@ -1,0 +1,11 @@
+# Hash-verified binary wheels for Linux x86_64 CPython 3.12 CI reproducibility (Issue #41).
+# Installed via:
+#   python -m pip install --require-hashes --only-binary=:all: --no-deps -r ci/numerical-wheels-linux-x86_64-py312.txt
+# before installing remaining non-numerical dependencies from requirements.txt.
+# Source builds and wheel substitution are explicitly rejected.
+numpy==1.26.4 \
+    --hash=sha256:675d61ffbfa78604709862923189bad94014bef562cc35cf61d3a07bba02a7ed
+scipy==1.13.1 \
+    --hash=sha256:de3ade0e53bc1f21358aa74ff4830235d716211d7d077e340c7349bc3542e884
+threadpoolctl==3.5.0 \
+    --hash=sha256:56c1e26c150397e58c4926da8eeee87533b1e32bef131bd4bf6a2f45f3185467
