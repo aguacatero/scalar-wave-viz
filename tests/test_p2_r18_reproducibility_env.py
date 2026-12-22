@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -368,28 +370,105 @@ class TestP2R18ReproducibilityEnv(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 load_immutable_historical_p2_r18_test_count(td)
 
-        # 3. Adding future test modules does not invalidate correct historical metadata,
-        #    and normal repository-wide unittest discovery includes these reproducibility tests
-        with tempfile.TemporaryDirectory() as td:
-            future_mod = Path(td) / "test_future_v3_placeholder.py"
-            future_mod.write_text(
-                "import unittest\n"
-                "class FutureTests(unittest.TestCase):\n"
-                "    def test_future_placeholder_a(self): pass\n"
-                "    def test_future_placeholder_b(self): pass\n",
-                encoding="utf-8",
-            )
-            discovered_future = unittest.TestLoader().discover(td, pattern="test_*.py")
-            self.assertEqual(discovered_future.countTestCases(), 2)
-            # Historical validation still passes unchanged
-            validate_historical_p2_pr_description_metadata(
-                pr_text, expected_historical_test_count=hist_count
-            )
+        # 3. Controlled isolated discovery fixture (P2R18-REP-R2-F1 & P2R18-REP-R2-F2):
+        #    Demonstrates an exact +2 increase in discovered test population inside an isolated
+        #    temporary directory without touching tracked tests/, without module/sys.path leakage,
+        #    and without coupling immutable historical metadata to any repository-wide test floor.
+        def _collect_test_ids(suite: unittest.TestSuite) -> list[str]:
+            ids: list[str] = []
+            for item in suite:
+                if isinstance(item, unittest.TestSuite):
+                    ids.extend(_collect_test_ids(item))
+                else:
+                    ids.append(item.id())
+            return ids
 
-        repo_suite = unittest.TestLoader().discover(str(REPO_ROOT / "tests"), pattern="test_*.py")
-        discovered_count = repo_suite.countTestCases()
-        self.assertGreater(discovered_count, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
-        self.assertGreaterEqual(discovered_count, 365)
+        temp_module_names = (
+            "test_controlled_baseline_alpha",
+            "test_controlled_baseline_beta",
+            "test_controlled_future_addition",
+        )
+        orig_sys_path = list(sys.path)
+        try:
+            with tempfile.TemporaryDirectory(prefix="p2_r18_controlled_discovery_") as td:
+                td_path = Path(td)
+                (td_path / "test_controlled_baseline_alpha.py").write_text(
+                    "import unittest\n"
+                    "class ControlledBaselineAlphaTests(unittest.TestCase):\n"
+                    "    def test_baseline_one(self): pass\n"
+                    "    def test_baseline_two(self): pass\n",
+                    encoding="utf-8",
+                )
+                (td_path / "test_controlled_baseline_beta.py").write_text(
+                    "import unittest\n"
+                    "class ControlledBaselineBetaTests(unittest.TestCase):\n"
+                    "    def test_baseline_three(self): pass\n",
+                    encoding="utf-8",
+                )
+
+                # Before addition: discover controlled baseline population (3 tests)
+                for mod_name in temp_module_names:
+                    sys.modules.pop(mod_name, None)
+                importlib.invalidate_caches()
+                before_suite = unittest.TestLoader().discover(
+                    td, pattern="test_*.py", top_level_dir=td
+                )
+                before_ids = set(_collect_test_ids(before_suite))
+                before_count = before_suite.countTestCases()
+                self.assertEqual(before_count, 3)
+                self.assertEqual(
+                    before_ids,
+                    {
+                        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_one",
+                        "test_controlled_baseline_alpha.ControlledBaselineAlphaTests.test_baseline_two",
+                        "test_controlled_baseline_beta.ControlledBaselineBetaTests.test_baseline_three",
+                    },
+                )
+
+                # Historical metadata validation passes BEFORE adding future tests
+                hist_count_before = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
+                self.assertEqual(hist_count_before, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+                validate_historical_p2_pr_description_metadata(
+                    pr_text, expected_historical_test_count=hist_count_before
+                )
+
+                # Add a new discoverable module containing two additional tests
+                (td_path / "test_controlled_future_addition.py").write_text(
+                    "import unittest\n"
+                    "class ControlledFutureAdditionTests(unittest.TestCase):\n"
+                    "    def test_future_addition_a(self): pass\n"
+                    "    def test_future_addition_b(self): pass\n",
+                    encoding="utf-8",
+                )
+
+                # After addition: clear cached temporary modules and rediscover with a fresh loader
+                for mod_name in temp_module_names:
+                    sys.modules.pop(mod_name, None)
+                importlib.invalidate_caches()
+                after_suite = unittest.TestLoader().discover(
+                    td, pattern="test_*.py", top_level_dir=td
+                )
+                after_ids = set(_collect_test_ids(after_suite))
+                after_count = after_suite.countTestCases()
+                expected_new_ids = {
+                    "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_a",
+                    "test_controlled_future_addition.ControlledFutureAdditionTests.test_future_addition_b",
+                }
+                self.assertEqual(after_count, before_count + 2)
+                self.assertTrue(before_ids.issubset(after_ids))
+                self.assertEqual(after_ids - before_ids, expected_new_ids)
+
+                # Historical metadata validation still passes AFTER adding future tests
+                hist_count_after = load_immutable_historical_p2_r18_test_count(str(REPO_ROOT))
+                self.assertEqual(hist_count_after, HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT)
+                validate_historical_p2_pr_description_metadata(
+                    pr_text, expected_historical_test_count=hist_count_after
+                )
+        finally:
+            for mod_name in temp_module_names:
+                sys.modules.pop(mod_name, None)
+            sys.path[:] = orig_sys_path
+            importlib.invalidate_caches()
 
         # 4. Existing unrelated adversarial metadata rejection behavior remains intact
         adversarial_mutations = (
