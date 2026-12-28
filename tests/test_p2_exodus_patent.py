@@ -22,9 +22,11 @@ Validates:
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -75,6 +77,85 @@ from exodus_hypothesis_evaluator import (
     verify_control_assertions,
 )
 from examples.exodus_patent_demo import format_demo_bar_chart_labels
+
+
+HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT = 357
+HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_RELPATH = os.path.join(
+    "docs", "reviews", "2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md"
+)
+HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256 = (
+    "00c55c61fe23db1d6c46ef2122f836a7b29b43ef817c1d6989ed0570d56278ec"
+)
+HISTORICAL_P2_R18_PR11_DESCRIPTION_SHA256 = (
+    "1baa4ad4e623a82cef126cb2259f3f948d952379566ba9f387233aeb53dba295"
+)
+
+
+def load_immutable_historical_p2_r18_test_count(repo_root: str) -> int:
+    """Load and verify the immutable historical 357-test reference from the canonical P2 R18 acceptance archive.
+
+    Provenance:
+      - Canonical independent review #6265903736 (submitted 2026-12-09T17:37:36Z,
+        reviewed candidate HEAD 04e3fae49eae7888894d68f27a21a290d19611a5,
+        scientific implementation SHA f2bccf1c2d4a79732cf23682afe538cb6ac34d3a),
+        archived verbatim in docs/reviews/2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md.
+      - Merged PR #11 integrated main CI Run 48423536711 (main@548065d10b59d75a114df51b85a36cf52554526b)
+        and docs/handoffs/2026-12-09-P2-MERGED-POST-MERGE-CLOSEOUT.md record the same 357-test baseline.
+    """
+    review_path = os.path.join(repo_root, HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_RELPATH)
+    if not os.path.exists(review_path):
+        raise AssertionError(f"Immutable historical P2 R18 acceptance review archive missing: {review_path}")
+    with open(review_path, "rb") as f:
+        raw_bytes = f.read()
+    actual_sha = hashlib.sha256(raw_bytes).hexdigest()
+    if actual_sha != HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256:
+        raise AssertionError(
+            "Immutable historical P2 R18 acceptance review archive SHA-256 mismatch: "
+            f"expected {HISTORICAL_P2_R18_ACCEPTANCE_REVIEW_SHA256}, got {actual_sha}"
+        )
+    review_text = raw_bytes.decode("utf-8")
+    match = re.search(r"\breported\s+(\d+)\s+tests\b", review_text)
+    if match is None:
+        raise AssertionError(
+            "Immutable historical P2 R18 acceptance review archive missing 'reported <N> tests' reference"
+        )
+    archived_count = int(match.group(1))
+    if archived_count != HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT:
+        raise AssertionError(
+            f"Archived P2 R18 test count ({archived_count}) disagrees with immutable reference "
+            f"({HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT})"
+        )
+    return archived_count
+
+
+def validate_historical_p2_pr_description_metadata(
+    pr_text: str,
+    *,
+    expected_historical_test_count: int = HISTORICAL_P2_R18_PR11_ACCEPTED_TEST_COUNT,
+) -> None:
+    """Validate historical PR #11 description metadata against immutable P2 R18 scientific and test-count references."""
+    if "in high vacuum" in pr_text.lower():
+        raise AssertionError("PR description must not falsely claim Tajmar & Schreiber was in high vacuum")
+    if "o = 2.0 in" in pr_text.lower():
+        raise AssertionError("PR description must not conflate overlap O with ground plane width W_gnd")
+    if "W_{\\text{gnd}} = 2.0" not in pr_text:
+        raise AssertionError("PR description must explicitly identify W_gnd = 2.0 in")
+    if "o = 0.0" not in pr_text.lower():
+        raise AssertionError("PR description must state O = 0.0 m lateral offset")
+    if "NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION" not in pr_text:
+        raise AssertionError("PR description must retain NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION")
+
+    claimed_counts = [int(m) for m in re.findall(r"\b(\d+)\s+tests passed\b", pr_text)]
+    if not claimed_counts:
+        raise AssertionError(
+            f"PR description must claim exact historical P2 R18 test count "
+            f"({expected_historical_test_count} tests passed)"
+        )
+    if any(c != expected_historical_test_count for c in claimed_counts):
+        raise AssertionError(
+            f"PR description historical test count claim(s) {claimed_counts} do not match "
+            f"immutable P2 R18 acceptance reference ({expected_historical_test_count} tests passed)"
+        )
 
 
 class ExodusPatentParameterAuditTests(unittest.TestCase):
@@ -1710,25 +1791,19 @@ class ExodusMeshConvergenceAndManifestTests(unittest.TestCase):
         )
 
         # 3. Mechanically verify docs/PR_DESCRIPTION.md has no stale or conflicting claims (P2-R3-M1)
-        pr_desc_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "PR_DESCRIPTION.md")
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        pr_desc_path = os.path.join(repo_root, "docs", "PR_DESCRIPTION.md")
         self.assertTrue(os.path.exists(pr_desc_path), "docs/PR_DESCRIPTION.md must exist")
         with open(pr_desc_path, "r", encoding="utf-8") as f:
             pr_text = f.read()
-        self.assertNotIn("in high vacuum", pr_text.lower(), "PR description must not falsely claim Tajmar & Schreiber was in high vacuum")
-        self.assertNotIn("o = 2.0 in", pr_text.lower(), "PR description must not conflate overlap O with ground plane width W_gnd")
-        self.assertIn("W_{\\text{gnd}} = 2.0", pr_text, "PR description must explicitly identify W_gnd = 2.0 in")
-        self.assertIn("o = 0.0", pr_text.lower(), "PR description must state O = 0.0 m lateral offset")
-        self.assertIn("NOT_RESOLVED_AT_CURRENT_3D_GRID_RESOLUTION", pr_text)
 
-        # 4. Mechanically assert docs/PR_DESCRIPTION.md claims the exact number of passing tests (P2-R4-M1)
-        test_dir = os.path.dirname(os.path.abspath(__file__))
-        loader = unittest.TestLoader()
-        suite = loader.discover(test_dir, pattern="test_*.py")
-        total_tests = suite.countTestCases()
-        self.assertIn(
-            f"{total_tests} tests passed",
+        # 4. Mechanically assert docs/PR_DESCRIPTION.md preserves immutable historical P2 R18
+        #    PR #11 metadata and test count (357 tests passed, grounded in verbatim archive
+        #    docs/reviews/2026-12-09-P2-CHATGPT-R18-ACCEPTANCE-REVIEW.md; P2R18-REP-R1-F1)
+        expected_historical_count = load_immutable_historical_p2_r18_test_count(repo_root)
+        validate_historical_p2_pr_description_metadata(
             pr_text,
-            f"PR description must claim exact test count ({total_tests} tests passed) matching discovered suite",
+            expected_historical_test_count=expected_historical_count,
         )
 
     def test_demo_plot_dynamic_parameter_label_updating(self):
