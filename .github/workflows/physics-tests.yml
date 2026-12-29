@@ -45,6 +45,8 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Verify committed V1 reference snapshots fidelity gate
         run: python scripts/generate_v1_snapshots.py --check-committed
+      - name: Verify committed V3-A planner data and pinned Unicode 16.0.0 tables gate
+        run: python scripts/generate_v3_planner_data.py --check-committed
       - name: Run electrostatics demo & generate manifest
         env:
           PR_SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
